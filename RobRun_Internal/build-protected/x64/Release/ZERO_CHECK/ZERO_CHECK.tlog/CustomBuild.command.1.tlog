@@ -1,0 +1,10 @@
+^D:\ARCHIVIO_C_2026-12-06\DOCUMENTI\LO\ROBRUNINTERNAL\BUILD-PROTECTED\CMAKEFILES\CE38B4EC9BFC2F39CA8441FC1785184F\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BD:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/RobRunInternal.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

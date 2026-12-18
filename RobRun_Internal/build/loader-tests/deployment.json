@@ -1,0 +1,19 @@
+{
+  "UpdatedAtUtc": "2026-12-01T18:24:21.3761423Z",
+  "BackupDirectory": "C:\\Users\\space\\Documents\\lo\\RobRunInternal\\build\\loader-tests\\before-bin-20261201T182420Z",
+  "FullCTestResult": "21/21 passed",
+  "DeployedIntegrationResult": "PASS: 176 loader integration checks. Actual DLL smoke test used an isolated host; no live game validation.",
+  "InGameValidation": false,
+  "Files": [
+    {
+      "Path": "C:\\Users\\space\\Documents\\lo\\RobRunInternal\\bin\\RobRunLoader.exe",
+      "Length": 221184,
+      "SHA256": "FF0AD926711E865E23E452BB7A1DFBD3C552E800ABA3AC5F5F0DB428AFC942D9"
+    },
+    {
+      "Path": "C:\\Users\\space\\Documents\\lo\\RobRunInternal\\bin\\RobRunInternal.dll",
+      "Length": 1122304,
+      "SHA256": "2790DD66CEA3E08E05D7978DE725A1C44A53268DA1050066F9014D03428080B4"
+    }
+  ]
+}

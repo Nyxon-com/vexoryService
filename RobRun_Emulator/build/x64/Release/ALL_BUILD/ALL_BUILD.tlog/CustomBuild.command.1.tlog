@@ -1,0 +1,10 @@
+^C:\USERS\SPACE\DOCUMENTS\THEGOAT_\ROBRUN_EAC_EMU\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/thegoat_/robrun_eac_emu -BC:/Users/space/Documents/thegoat_/robrun_eac_emu/build --check-stamp-file C:/Users/space/Documents/thegoat_/robrun_eac_emu/build/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

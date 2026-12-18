@@ -1,7 +1,0 @@
-/build/
-*.obj
-*.pdb
-*.ilk
-*.exp
-*.lib
-eac_emu.log

@@ -1,0 +1,18 @@
+{
+  "RuntimeBuild": "3.4.3",
+  "LaunchMode": "Steam; no DLL injection",
+  "CheckedAt": "2026-12-01T19:00:09.6360635+01:00",
+  "RequestedAt": "2026-12-01T18:59:35.2343124+01:00",
+  "FreshLog": true,
+  "StartupFinished": true,
+  "MethodAccessException": false,
+  "SteamTicketTimeout": false,
+  "RunningProcesses": [
+    {
+      "ProcessId": 24808,
+      "CreationDate": "2026-12-01T18:59:38.524525+01:00",
+      "ExecutablePath": null
+    }
+  ],
+  "OverlayVerified": false
+}

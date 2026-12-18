@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\dllmain.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\proxy_version.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\detour.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\eos_ac_hooks.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\heartbeat_relay.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\include\detour.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\include\eos_ac_hooks.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\space\Documents\thegoat_\robrun_eac_emu\src\version.def">
+      <Filter>Source Files</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{9B2DE783-52B8-37AD-B445-5548CC7D9356}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{F082CC58-9FFB-33C2-BAB1-1D5B53F52279}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+{
+  "LaunchMode": "Steam protected startup; no DLL attachment attempted",
+  "RequestedAt": "2026-12-01T19:41:00.9537853+01:00",
+  "CheckedAt": "2026-12-01T19:42:16.5327177+01:00",
+  "FreshPlayerLog": true,
+  "FreshEacLog": true,
+  "EacInitialized": true,
+  "StartupFinished": true,
+  "E0501": false,
+  "LoaderRunning": false,
+  "GameRunning": true
+}

@@ -16,7 +16,7 @@ ROB RUN (Steam AppID 4262460) tooling monorepo: internal cheat DLL + loader, HWI
 - `dump/`, `analysis/` — IL2CPP dump output and EAC RVA analysis indexes
 - `friend/` — ready-to-ship loader package layout (see `friend/README.txt`)
 
-Run `build.bat` from the folder root. Outputs land in `build/` and `bin/` (not tracked). Tests: `ctest --test-dir build -C Release`.
+Run `build.bat` from the folder root. Outputs land in `build/` and `bin/`; prebuilt artifacts (`build/RobRunInternal.dll`, `build/RobRunLoader.exe`, test executables, `bin/` drop) are committed as-built. Tests: `ctest --test-dir build -C Release`.
 
 ## RobRun_Spoofer
 
@@ -25,7 +25,7 @@ Run `build.bat` from the folder root. Outputs land in `build/` and `bin/` (not t
 - `resources/` — ROB RUN plans, EAC analysis docs, manifest
 - `vmx86.sys` — bundled VMware driver used by the VM path
 
-Run `build.bat` from the folder root. Outputs: `build/NyxoriaSpoofer.exe`, `build/VerifyIdentity.exe`, `build/StorFilter.sys`.
+Run `build.bat` from the folder root. Prebuilt outputs are committed in `build/`: `NyxoriaSpoofer.exe`, `VerifyIdentity.exe`, `StorFilter.sys`, mapper and object files.
 
 ## RobRun_Emulator
 
@@ -33,9 +33,9 @@ Run `build.bat` from the folder root. Outputs: `build/NyxoriaSpoofer.exe`, `buil
 - `tools/` — `launch_usermode.ps1`, `launch_unwrapped.bat`, `diff_frames.py`
 - `config/emu_config.ini`, `docs/` — session notes
 
-See `RobRun_Emulator/README.md` for the current working launch path. Configure with CMake x64; output `version.dll` lands in `build/` (not tracked).
+See `RobRun_Emulator/README.md` for the current working launch path. Configure with CMake x64; prebuilt `build/bin/Release/version.dll` and the CMake tree are committed.
 
 ## Notes
 
-- Build outputs, `.obj`/`.pdb`/`.ilk` intermediates and local CMake trees stay untracked in every project.
-- `.git` metadata inside `vendor/SinMapper` is stripped; the vendored tree is the locally modified copy used by the spoofer build.
+- Whole working trees are committed as-built: build directories, compiled binaries, object intermediates, logs, archives, dumps and analysis caches included. No `.gitignore` filtering in this repo.
+- `.git` metadata inside `vendor/SinMapper` is stripped; the vendored tree is the locally modified copy used by the spoofer build, so the nested upstream git directory itself is not in the repo.

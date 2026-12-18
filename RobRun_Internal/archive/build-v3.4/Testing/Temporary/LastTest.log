@@ -1,0 +1,99 @@
+Start testing: Dec 01 21:56 ora solare Europa occidentale
+----------------------------------------------------------
+4/21 Testing: renderer_lifecycle
+4/21 Test: renderer_lifecycle
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRRendererTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"renderer_lifecycle" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 1108 renderer lifecycle checks
+<end of output>
+Test time =   0.57 sec
+----------------------------------------------------------
+Test Passed.
+"renderer_lifecycle" end time: Dec 01 21:56 ora solare Europa occidentale
+"renderer_lifecycle" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/21 Testing: feature_scheduling_and_models
+5/21 Test: feature_scheduling_and_models
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRFeatureTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"feature_scheduling_and_models" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 335 isolated feature checks
+<end of output>
+Test time =   0.31 sec
+----------------------------------------------------------
+Test Passed.
+"feature_scheduling_and_models" end time: Dec 01 21:56 ora solare Europa occidentale
+"feature_scheduling_and_models" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/21 Testing: esp_layout_and_styling
+10/21 Test: esp_layout_and_styling
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRESPVisualTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"esp_layout_and_styling" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 332 ESP visuals checks
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"esp_layout_and_styling" end time: Dec 01 21:56 ora solare Europa occidentale
+"esp_layout_and_styling" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/21 Testing: target_shot_obstructions
+13/21 Test: target_shot_obstructions
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRTargetVisibilityTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"target_shot_obstructions" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 208 target visibility checks
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"target_shot_obstructions" end time: Dec 01 21:56 ora solare Europa occidentale
+"target_shot_obstructions" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/21 Testing: instant_container_reveal
+15/21 Test: instant_container_reveal
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRToolsTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"instant_container_reveal" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 34 native inventory opening checks (14 original calls)
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"instant_container_reveal" end time: Dec 01 21:56 ora solare Europa occidentale
+"instant_container_reveal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/21 Testing: configuration_profiles
+16/21 Test: configuration_profiles
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-v3.4/RRSettingsTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-v3.4
+"configuration_profiles" start time: Dec 01 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 316 isolated profile checks
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"configuration_profiles" end time: Dec 01 21:56 ora solare Europa occidentale
+"configuration_profiles" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 01 21:56 ora solare Europa occidentale

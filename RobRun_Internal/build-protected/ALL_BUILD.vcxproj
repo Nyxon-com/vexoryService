@@ -1,0 +1,277 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ResolveNugetPackages>false</ResolveNugetPackages>
+  </PropertyGroup>
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="MinSizeRel|x64">
+      <Configuration>MinSizeRel</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="RelWithDebInfo|x64">
+      <Configuration>RelWithDebInfo</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{660DECCA-9327-3769-B868-6A7088701328}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+    <Platform>x64</Platform>
+    <ProjectName>ALL_BUILD</ProjectName>
+    <VCProjectUpgraderObjectName>NoUpgrade</VCProjectUpgraderObjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Utility</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Utility</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'" Label="Configuration">
+    <ConfigurationType>Utility</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'" Label="Configuration">
+    <ConfigurationType>Utility</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>10.0.20506.1</_ProjectFileVersion>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Midl>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Midl>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">
+    <Midl>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
+    <Midl>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <OutputDirectory>$(ProjectDir)/$(IntDir)</OutputDirectory>
+      <HeaderFileName>%(Filename).h</HeaderFileName>
+      <TypeLibraryName>%(Filename).tlb</TypeLibraryName>
+      <InterfaceIdentifierFileName>%(Filename)_i.c</InterfaceIdentifierFileName>
+      <ProxyFileName>%(Filename)_p.c</ProxyFileName>
+    </Midl>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\space\Documents\lo\RobRunInternal\CMakeLists.txt">
+      <UseUtf8Encoding>Always</UseUtf8Encoding>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building Custom Rule C:/Users/space/Documents/lo/RobRunInternal/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BD:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected --check-stamp-file D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython\Support.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython3.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeCXXCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeRCCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building Custom Rule C:/Users/space/Documents/lo/RobRunInternal/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BD:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected --check-stamp-file D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython\Support.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython3.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeCXXCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeRCCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">Building Custom Rule C:/Users/space/Documents/lo/RobRunInternal/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BD:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected --check-stamp-file D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython\Support.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython3.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeCXXCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeRCCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='MinSizeRel|x64'">false</LinkObjects>
+      <Message Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">Building Custom Rule C:/Users/space/Documents/lo/RobRunInternal/CMakeLists.txt</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BD:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected --check-stamp-file D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal &amp; call :cmErrorLevel %errorlevel% &amp; goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd</Command>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCXXInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeCommonLanguageInclude.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeGenericSystem.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeInitializeConfigs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeLanguageInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeRCInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\CMakeSystemSpecificInitialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\CMakeCommonCompilerMacros.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Compiler\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageHandleStandardArgs.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPackageMessage.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython\Support.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\FindPython3.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCXXLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Internal\CMakeCommonLinkerInformation.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Linker\MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Linker\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-Initialize.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC-CXX.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows-MSVC.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\Windows.cmake;C:\Program Files\CMake\share\cmake-4.3\Modules\Platform\WindowsPaths.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeCXXCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeRCCompiler.cmake;D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\4.3.2\CMakeSystem.cmake;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\CMakeFiles\generate.stamp</Outputs>
+      <LinkObjects Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">false</LinkObjects>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\ZERO_CHECK.vcxproj">
+      <Project>{ACD39139-0DDA-34E6-BD3F-52E66F4698EE}</Project>
+      <Name>ZERO_CHECK</Name>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRAimControlTests.vcxproj">
+      <Project>{42127B6A-75E1-375E-9B78-BA3D8C655112}</Project>
+      <Name>RRAimControlTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRCoreTests.vcxproj">
+      <Project>{8447F875-7162-3534-AACB-7CA7265C81D4}</Project>
+      <Name>RRCoreTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRCrashReportTests.vcxproj">
+      <Project>{DE7BCBE7-08D8-35A5-89EC-99FD139F468F}</Project>
+      <Name>RRCrashReportTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRESPGeometryTests.vcxproj">
+      <Project>{30844F24-8471-3B47-97F4-D15307DF0FCE}</Project>
+      <Name>RRESPGeometryTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRESPVisualTests.vcxproj">
+      <Project>{ADE8B9DA-E747-3652-B8BE-730E89D57233}</Project>
+      <Name>RRESPVisualTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RREacGuardTests.vcxproj">
+      <Project>{41603C05-92E9-32D7-8C01-241F92C434CD}</Project>
+      <Name>RREacGuardTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRFeatureTests.vcxproj">
+      <Project>{C6E168FF-07E8-389E-8111-F559EB000892}</Project>
+      <Name>RRFeatureTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRFrameSyncTests.vcxproj">
+      <Project>{84C9C0DC-6E01-36D0-9F59-AAB89F6C7F5C}</Project>
+      <Name>RRFrameSyncTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRIdentityTests.vcxproj">
+      <Project>{B69CA489-BF3D-3C66-9D92-58CA9D467FBB}</Project>
+      <Name>RRIdentityTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRLoaderIntegrationTests.vcxproj">
+      <Project>{7CDC1806-C96B-3E2D-8EDA-ACB375847AE0}</Project>
+      <Name>RRLoaderIntegrationTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRLoaderTestPayload.vcxproj">
+      <Project>{2295E953-24E2-3E58-8D17-7D82C229A928}</Project>
+      <Name>RRLoaderTestPayload</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRNoclipSafetyTests.vcxproj">
+      <Project>{BE737A22-60F1-3E86-8336-7EB3494F9B1D}</Project>
+      <Name>RRNoclipSafetyTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRPoseReflectionRuntime.vcxproj">
+      <Project>{4DEA7353-B9DB-3443-B734-1D26726CB231}</Project>
+      <Name>RRPoseReflectionRuntime</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRPoseReflectionTests.vcxproj">
+      <Project>{B9D6A442-7004-3D80-842F-4D2AD76F0EAD}</Project>
+      <Name>RRPoseReflectionTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRPoseTests.vcxproj">
+      <Project>{3239C350-04A0-3720-8C63-185DDC960401}</Project>
+      <Name>RRPoseTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRRendererTests.vcxproj">
+      <Project>{12366642-955B-3349-B9F8-C60B7286ECC0}</Project>
+      <Name>RRRendererTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRSettingsTests.vcxproj">
+      <Project>{09599E8B-EEEC-352E-A542-09B0D41387F6}</Project>
+      <Name>RRSettingsTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRSilentAimTests.vcxproj">
+      <Project>{1BD27476-9454-3088-9DC6-3EFD05089624}</Project>
+      <Name>RRSilentAimTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRTargetVisibilityTests.vcxproj">
+      <Project>{144E1EDF-72E8-32DF-98A3-F7941391A5F8}</Project>
+      <Name>RRTargetVisibilityTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRTestRuntime.vcxproj">
+      <Project>{08B97107-AA75-3553-ABDA-80266DB8EAD2}</Project>
+      <Name>RRTestRuntime</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRToolsTests.vcxproj">
+      <Project>{2B9BF08F-C80C-3C1C-9E79-D5293B3DEB9D}</Project>
+      <Name>RRToolsTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RRWeaponEspTests.vcxproj">
+      <Project>{A659A372-F41D-32AD-BD3E-289D171B31A0}</Project>
+      <Name>RRWeaponEspTests</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RobRunInternal.vcxproj">
+      <Project>{7D47CAB8-758F-358F-B4C3-23A4C51C0C6C}</Project>
+      <Name>RobRunInternal</Name>
+    </ProjectReference>
+    <ProjectReference Include="D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\RobRunLoader.vcxproj">
+      <Project>{D69C2894-68B7-306A-B5DC-25D8657D24B7}</Project>
+      <Name>RobRunLoader</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

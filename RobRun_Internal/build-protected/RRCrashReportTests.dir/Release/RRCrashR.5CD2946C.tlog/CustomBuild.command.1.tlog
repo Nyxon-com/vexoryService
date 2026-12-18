@@ -1,0 +1,10 @@
+^C:\USERS\SPACE\DOCUMENTS\LO\ROBRUNINTERNAL\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/space/Documents/lo/RobRunInternal -BC:/Users/space/Documents/lo/RobRunInternal/build-protected --check-stamp-file C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
