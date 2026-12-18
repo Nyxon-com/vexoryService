@@ -1665,6 +1665,22 @@ int main() {
     g_cfg.customFovEnabled = true;
     aimbot::OnMainThreadTick();
     Check(std::fabs(CameraFov(firstFovCamera) - 105.0f) < 0.001f, "apply custom FOV to the active camera");
+    g_cfg.customFov = 108.0f;
+    aimbot::OnMainThreadTick();
+    Check(std::fabs(CameraFov(firstFovCamera) - 108.0f) < 0.001f,
+        "custom FOV slider updates while the override stays enabled");
+    CameraFov(firstFovCamera) = 75.0f;   // simulate Cinemachine rewriting the camera lens after Update
+    aimbot::OnMainThreadTick();
+    Check(std::fabs(CameraFov(firstFovCamera) - 108.0f) < 0.001f,
+        "custom FOV reapplies after the native camera writer resets it");
+    g_cfg.customFov = 200.0f;
+    aimbot::OnMainThreadTick();
+    Check(std::fabs(CameraFov(firstFovCamera) - 120.0f) < 0.001f, "custom FOV clamps the upper bound");
+    g_cfg.customFov = 10.0f;
+    aimbot::OnMainThreadTick();
+    Check(std::fabs(CameraFov(firstFovCamera) - 60.0f) < 0.001f, "custom FOV clamps the lower bound");
+    g_cfg.customFov = 105.0f;
+    aimbot::OnMainThreadTick();
     g_status.mainCamera = replacementFovCamera.ptr();
     aimbot::OnMainThreadTick();
     Check(std::fabs(CameraFov(firstFovCamera) - 75.0f) < 0.001f &&

@@ -2,10 +2,10 @@
 <Project>
   <ProjectOutputs>
     <ProjectOutput>
-      <FullPath>D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\x64\Release\ZERO_CHECK</FullPath>
+      <FullPath>C:\Users\space\Documents\lo\RobRunInternal\build-protected\x64\Release\ZERO_CHECK</FullPath>
     </ProjectOutput>
     <ProjectOutput>
-      <FullPath>D:\Archivio_C_2026-12-06\Documenti\lo\RobRunInternal\build-protected\Release\RobRunInternal.dll</FullPath>
+      <FullPath>C:\Users\space\Documents\lo\RobRunInternal\build-protected\Release\RobRunInternal.dll</FullPath>
     </ProjectOutput>
   </ProjectOutputs>
   <ContentFiles />

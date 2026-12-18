@@ -1276,6 +1276,8 @@ void OnMainThreadTick(void* unityEntry) {
     g_activeNoclipBody.store(kInvalidBody,std::memory_order_release);
     if (g_unloadRequested.load()) {
         aimbot::ShutdownOnMainThread();
+        // Lets the chained feature dispatcher clean up Unity-side state on this thread.
+        if (auto extra = g_mainThreadExtraCallback.load(std::memory_order_acquire)) extra();
         g_mainThreadCleanupDone.store(true);
         return;
     }

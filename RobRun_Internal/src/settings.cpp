@@ -233,6 +233,9 @@ std::vector<Field> BuildFields() {
     addFloat(&Config::silentAimMaxDistance, 30, 500);
 
     addBool(&Config::instantLootReveal);
+    fields.push_back(Field{"tools", "characterModelSpin", Kind::Boolean, &Config::characterModelSpin});
+    fields.push_back({"tools", "characterModelSpinSpeed", Kind::Number, nullptr, nullptr, &Config::characterModelSpinSpeed, 0.1, 5.0});
+    fields.push_back({"appearance", "characterModel", Kind::Integer, nullptr, &Config::characterModel, nullptr, 0, 2});
 
     addBool(&Config::espEnabled); addBool(&Config::espSkeleton);
     addBool(&Config::espSmooth); addBool(&Config::espBoxes);

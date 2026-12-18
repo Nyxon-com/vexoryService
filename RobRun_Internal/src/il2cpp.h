@@ -263,5 +263,16 @@ bool SetMainCameraFov(float fovDeg);
 bool GetMainCameraFov(float& outFov);
 bool SetCameraFov(void* camera, float fovDeg);
 bool GetCameraFov(void* camera, float& outFov);
+bool ResetCameraProjectionMatrix(void* camera);
+bool GetCameraProjectionMatrix(void* camera, struct Matrix4x4f& outMatrix);
+bool SetCameraProjectionMatrix(void* camera, const struct Matrix4x4f& matrix);
+
+// Unity Matrix4x4 layout (m00, m10, ... column-major float fields).
+struct Matrix4x4f {
+    float m00, m10, m20, m30;
+    float m01, m11, m21, m31;
+    float m02, m12, m22, m32;
+    float m03, m13, m23, m33;
+};
 
 } // namespace rr::il2cpp

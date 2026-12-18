@@ -32,6 +32,13 @@ struct Config {
     int returnAnchorKey = VK_F7;
     int unloadKey = VK_END;
 
+    // Character model swap (Models page): 0 = own character, 1 = Garamaraman,
+    // 2 = Tung Tung Tung Sahur. Client-side visual only. Spin rotates the
+    // replacement model one full turn per second while enabled.
+    int characterModel = 0;
+    bool characterModelSpin = false;
+    float characterModelSpinSpeed = 1.0f;   // revolutions per second, 0.1..5.0
+
     // Noclip & Locked Area Access
     bool noclipEnabled = false;
     bool noclipThroughWalls = true;

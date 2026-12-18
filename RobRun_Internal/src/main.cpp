@@ -15,6 +15,7 @@
 #include "crash_report.h"
 #include "settings.h"
 #include "tools.h"
+#include "character_models.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -78,6 +79,13 @@ inline void PublishStatus(HandoffView* view, unsigned long result) {
     if (!view || !view->initName) return;
     auto* block = reinterpret_cast<volatile unsigned char*>(view->initName);
     *reinterpret_cast<volatile unsigned long*>(block + kStatusResult) = result;
+}
+
+// Unity main-thread work chained behind the BuiltInUpdater.Update hook. Both
+// features run on the game's own thread, in order with its updaters.
+void MainThreadFeatureTick() {
+    rr::tools::OnMainThreadTick();
+    rr::models::OnMainThreadTick();
 }
 
 // 0 = loaded/no profile, 1 = Initialize reported failure, 2 = faulted.
@@ -144,7 +152,7 @@ void TickWork(bool allowRendererInit) {
         if (rr::g_cfg.protectedLaunch) {
             // Protected mode installs only BuiltInUpdater.Update on startup;
             // feature hooks and world/aim execution run lazily on the Unity main thread.
-            rr::noclip::SetMainThreadExtraCallback(&rr::tools::OnMainThreadTick);
+            rr::noclip::SetMainThreadExtraCallback(&MainThreadFeatureTick);
             if (!rr::g_cfg.presentOnly && rr::g_cfg.guardEosAntiCheatStartup && !rr::g_status.eacGuardHooksActive) {
                 rr::eac_guard::Initialize();
             }
@@ -160,7 +168,7 @@ void TickWork(bool allowRendererInit) {
             }
             rr::runtime::Mark(0xD2);
 
-            rr::noclip::SetMainThreadExtraCallback(&rr::tools::OnMainThreadTick);
+            rr::noclip::SetMainThreadExtraCallback(&MainThreadFeatureTick);
 
             if (!rr::g_status.unityUpdateHookActive || !rr::g_status.broadPhaseHooksActive) {
                 rr::noclip::Initialize();
@@ -294,6 +302,7 @@ DWORD WINAPI InitThread(LPVOID /*param*/) {
     if (rr::g_status.mainTickCount.load() && !rr::g_mainThreadCleanupDone.load())
         rr::diagnostics::Log("Main-thread cleanup timed out; Unity callback is not advancing");
     rr::tools::ShutdownOnMainThread();
+    rr::models::ShutdownOnMainThread();
     rr::noclip::SetMainThreadExtraCallback(nullptr);
     rr::g_status.running = false;
     rr::renderer::Shutdown();

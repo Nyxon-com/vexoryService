@@ -39,7 +39,8 @@ Loader integration validation on December 1, 2026: all 21 CTest tests passed, in
 - **Aim:** camera tracking, activation binding, target bone, distance/obstacle filters, response settings, and separate weapon controls.
 - **ESP:** skeletons, boxes, health, role/distance labels, teammate filtering, equipped weapon names and icons.
 - **Movement:** existing movement settings and saved anchors.
-- **Tools:** instant container reveal with session diagnostics.
+- **Tools:** instant container reveal, 360 model spin, and session diagnostics.
+- **Models:** local character model tabs: Own character, Garamaraman, and Tung Tung Tung Sahur.
 - **Appearance:** Midnight, Graphite, or Light surfaces; five accent presets or custom HSV; opacity, scale, corners, role colors, and detailed overlay rendering controls.
 - **Profiles:** Default plus three independent configuration slots.
 - **System:** shortcut bindings and runtime status.
@@ -59,6 +60,20 @@ The optional compact status HUD appears while the menu is closed. Opening the me
 Open **Tools > Instant container reveal** to reveal available item details as soon as a container opens. Changes apply on the next inventory opening; reopen an already open container to apply a change. The setting starts disabled. Save the active profile to persist it; its INI entry is `instantLootReveal` under `[tools]`.
 
 The Tools runtime panel reports whether the reveal hook is connected, callback and instant-reveal request counts, and unavailable or invalid data encountered during the current session. The status banner shows the current feature state. Item data must arrive from the server before it can be displayed.
+
+## Character models
+
+The **Models** page swaps the local character's visual model with one of two baked meme models. The tabs themselves are the selector: **Own character**, **Garamaraman** (`garamararam-3d-model-free.zip`, `source/Garamraman.fbx`, the Garam figure) and **Tung Tung Tung Sahur** (`tung-tung-tung-sahur.zip`, `source/tung tung tung sahur.fbx`). Selecting a model tab applies it on the next Unity main-thread tick; selecting **Own character** clears `forceRenderingOff` from the character's renderers and hides the replacement parts. The selection is stored as `characterModel` (`0`, `1`, `2`) under `[appearance]` and saves with the active profile.
+
+How it works: `src/character_models.cpp` resolves the IL2CPP Unity APIs at runtime, builds one `Mesh` + `Texture2D` + `Material` + `MeshRenderer` object per baked part from `src/character_models_data.inl` (1024 px JPEG textures decoded with `stb_image` and uploaded as raw RGBA32 with mipmaps off), hides the original `CharacterCustomizationView.GetRenderers()` renderers with `Renderer.forceRenderingOff`, and drives the replacement parts from the character root transform's position and rotation every frame on the main thread. The root comes from `CharacterMovementView._transform`, foot bones anchor the mesh when that transform sits at capsule centre, and the shoulder yaw is only a fallback when the root rotation cannot be read. Garam's companion figure (Ramar) is excluded so the tab renders one character instead of two giant heads side by side. Sahur's source texture (`shaded.png`) ships as flat mosaic blocks; the baker pre-blurs it (radius 6 in source pixels), collapses it through a 192 px rebuild plus unsharp pass before JPEG encoding, and the runtime explicitly pins the Texture2D to Bilinear/Repeat so the close-up no longer shows glitched-looking blocks. Models are normalized to metres with feet at the local origin and face +Z. The swap is client-side only; the server and other players keep the normal character. Nothing is written to game files or game code; the parts are created with `DontDestroyOnLoad` so map and lobby transitions do not destroy them, and shutdown restores the original renderers before destroying the parts.
+
+**Tools > 360 spin** continuously rotates the active replacement model around the vertical axis at **360 spin speed** (0.1–5.0 revolutions per second, default 1.0). The toggle is stored as `characterModelSpin` and the speed as `characterModelSpinSpeed` under `[tools]`; the toggle defaults off and neither option affects the original character model.
+
+## Weapon FOV override
+
+**Aim > Weapon controls > Override field of view** pins the requested FOV (60–120°) by building a custom `Camera.projectionMatrix` from the desired vertical FOV every main-thread tick (and resetting it on disable, camera swap, and shutdown). Setting `Camera.fieldOfView` alone was overwritten by CinemachineBrain's LateUpdate before the frame rendered; the custom projection matrix survives that rewrite, so the game view zooms and the ESP/aim projection (which reads the same `Camera.projectionMatrix`) stays aligned instead of drifting. Both `projectionMatrix` and `nonJitteredProjectionMatrix` are pinned.
+
+The baked data is generated from the two FBX sources with `python scripts\bake_character_models.py` (needs Python, numpy, Pillow). It writes `src/character_models_data.inl` and software previews under `build/models-preview`. The FBX and texture sources live in `assets/models_src/`. Live-game rendering of these models has not been verified in this workspace; the renderer tests cover the tab wiring, previews and configuration round-trip only.
 
 ## Target distance and obstacles
 

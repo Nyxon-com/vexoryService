@@ -27,6 +27,8 @@ add_library(RobRunInternal SHARED
     src/target_visibility.cpp
     src/silent_aim.cpp
     src/tools.cpp
+    src/character_models.cpp
+    src/stb_image_impl.cpp
     src/weapon_esp.cpp
     src/esp_visuals.cpp
     src/settings.cpp
@@ -125,7 +127,7 @@ if(RR_BUILD_TESTS)
     target_include_directories(RREacGuardTests PRIVATE src)
     add_test(NAME eac_guard_security_surfacing COMMAND RREacGuardTests)
         add_executable(RRRendererTests tests/renderer_tests.cpp src/renderer.cpp src/menu.cpp
-        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
+        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/character_models.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
         src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp)
     target_include_directories(RRRendererTests PRIVATE src)
     target_compile_definitions(RRRendererTests PRIVATE RR_RENDERER_TESTING RR_SETTINGS_TESTING)

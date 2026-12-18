@@ -247,9 +247,23 @@ void CheckPageMemoryAndChoices(Surface& surface) {
     SendMessageW(surface.window,WM_KEYDOWN,VK_SPACE,0);
     Check(g_cfg.instantLootReveal == revealBefore && !menu::IsCapturingInput(),
         "focused Tools switch supports keyboard activation without entering capture");
-    float panel[4]{}, navigation[7][4]{};
+    const bool spinBefore = g_cfg.characterModelSpin;
+    Check(menu::testing::ControlBounds(&g_cfg.characterModelSpin,bounds),
+        "Tools exposes the 360 spin switch");
+    ClickControl(surface,&g_cfg.characterModelSpin);
+    Check(g_cfg.characterModelSpin != spinBefore && g_cfg.instantLootReveal == revealBefore,
+        "360 spin toggles independently from instant reveal");
+    ClickControl(surface,&g_cfg.characterModelSpin);
+    Check(g_cfg.characterModelSpin == spinBefore, "360 spin switch toggles back off");
+    const float speedBefore = g_cfg.characterModelSpinSpeed;
+    Check(menu::testing::ControlBounds(&g_cfg.characterModelSpinSpeed,bounds),
+        "Tools exposes the 360 spin speed slider");
+    ClickControl(surface,&g_cfg.characterModelSpinSpeed,0.75f);
+    Check(g_cfg.characterModelSpinSpeed > speedBefore && g_cfg.characterModelSpin == spinBefore,
+        "360 spin speed slider adjusts speed independently from the toggle");
+    float panel[4]{}, navigation[8][4]{};
     menu::testing::PanelBounds(panel);
-    for (int page = 0; page < 7; ++page) {
+    for (int page = 0; page < 8; ++page) {
         Check(menu::testing::NavigationBounds(page,navigation[page]), "every page is reachable from the navigation row");
         const auto& item = navigation[page];
         Check(item[0] >= panel[0] && item[1] >= panel[1] &&
@@ -276,6 +290,14 @@ void CheckPageMemoryAndChoices(Surface& surface) {
     SelectPage(surface,5); SelectSubpage(surface,2); SelectPage(surface,4); SelectPage(surface,5);
     Check(menu::testing::ControlBounds(&g_cfg.preferDataHooksOnly,bounds) && !menu::testing::ControlBounds(&g_cfg.toggleMenuKey,bounds),
         "System remembers its advanced subpage without retaining keybind controls");
+    SelectPage(surface,7); SelectSubpage(surface,2);
+    Check(g_cfg.characterModel == 2, "Models tab selection switches the live character model setting");
+    SelectPage(surface,0); SelectPage(surface,7);
+    Check(g_cfg.characterModel == 2, "Models page reopens on the active model tab");
+    SelectSubpage(surface,1);
+    Check(g_cfg.characterModel == 1, "Garamaraman tab selects the first baked model");
+    SelectSubpage(surface,0);
+    Check(g_cfg.characterModel == 0, "Own character tab restores the default model selection");
     g_cfg = config;
     SelectPage(surface,5); SelectSubpage(surface,0);
     SelectPage(surface,3); SelectSubpage(surface,0);
@@ -886,6 +908,10 @@ void CheckVisualPreviews(Surface& surface) {
         SelectPage(surface, 1); CheckWalkPreview(surface); CaptureUi(surface, directory, theme == 0 ? L"esp-midnight.bmp" : L"esp-light.bmp");
         SelectPage(surface, 3); SelectSubpage(surface, 0); CaptureUi(surface, directory, theme == 0 ? L"appearance-midnight.bmp" : L"appearance-light.bmp");
         SelectPage(surface, 6); CaptureUi(surface, directory, theme == 0 ? L"tools-midnight.bmp" : L"tools-light.bmp");
+        SelectPage(surface, 7); SelectSubpage(surface, 1);
+        CaptureUi(surface, directory, theme == 0 ? L"models-garam-midnight.bmp" : L"models-garam-light.bmp");
+        SelectSubpage(surface, 2);
+        CaptureUi(surface, directory, theme == 0 ? L"models-sahur-midnight.bmp" : L"models-sahur-light.bmp");
     }
     g_cfg.uiTheme = 1;
     SelectPage(surface, 0); SelectSubpage(surface, 0); CaptureUi(surface, directory, L"aim-graphite.bmp");

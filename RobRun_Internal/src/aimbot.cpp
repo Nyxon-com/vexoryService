@@ -485,8 +485,12 @@ void UpdateCameraFov() {
     std::lock_guard<std::mutex> lock(g_fovMutex);
     if (!g_status.mainCamera) return;
     if (g_fovCamera != g_status.mainCamera) {
-        if (g_fovOverridden && g_fovCamera && g_originalFovCaptured)
-            il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
+        if (g_fovOverridden && g_fovCamera) {
+            // Drop the custom projection before switching cameras, then restore
+            // the old camera's native FOV/projection.
+            il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
+            if (g_originalFovCaptured) il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
+        }
         g_fovCamera = g_status.mainCamera;
         g_fovOverridden = false;
         g_originalFovCaptured = false;
@@ -496,16 +500,27 @@ void UpdateCameraFov() {
         if (!g_originalFovCaptured && il2cpp::GetCameraFov(g_fovCamera, g_originalFov))
             g_originalFovCaptured = true;
         if (!g_originalFovCaptured) return;
-        const float desired = std::clamp(g_cfg.customFov, 60.0f, 120.0f);
-        float current = 0.0f;
-        if (!il2cpp::GetCameraFov(g_fovCamera, current)) return;
-        if (std::fabs(current - desired) <= 0.01f) {
-            g_fovOverridden = true;
-            return;
+        const float desired = std::isfinite(g_cfg.customFov)
+            ? std::clamp(g_cfg.customFov, 60.0f, 120.0f) : 90.0f;
+        // Camera.fieldOfView alone is overwritten by CinemachineBrain's
+        // LateUpdate before the frame renders in protected mode (only the ESP
+        // projection saw it, which moved the overlay without zooming the view).
+        // A custom Camera.projectionMatrix is not reset by the brain's FOV
+        // write, so generate the projection from the desired FOV each tick and
+        // pin it as the camera's projection override.
+        bool projectionPinned = false;
+        if (il2cpp::ResetCameraProjectionMatrix(g_fovCamera) &&
+            il2cpp::SetCameraFov(g_fovCamera, desired)) {
+            il2cpp::Matrix4x4f projection{};
+            if (il2cpp::GetCameraProjectionMatrix(g_fovCamera, projection) &&
+                il2cpp::SetCameraProjectionMatrix(g_fovCamera, projection)) {
+                projectionPinned = true;
+            }
         }
-        if (g_fovOverridden && std::fabs(current - g_originalFov) > 0.5f) return;
-        if (il2cpp::SetCameraFov(g_fovCamera, desired)) g_fovOverridden = true;
+        if (!projectionPinned) il2cpp::SetCameraFov(g_fovCamera, desired);
+        g_fovOverridden = true;
     } else if (g_fovOverridden) {
+        il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
         if (g_originalFovCaptured && il2cpp::SetCameraFov(g_fovCamera, g_originalFov))
             g_fovOverridden = false;
     } else {
@@ -2400,8 +2415,10 @@ void OnCameraRender(void* camera) {
 void ShutdownOnMainThread() {
     {
         std::lock_guard<std::mutex> lock(g_fovMutex);
-        if (g_fovOverridden && g_fovCamera)
+        if (g_fovOverridden && g_fovCamera) {
+            il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
             il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
+        }
         g_fovOverridden = false;
         g_fovCamera = nullptr;
     }

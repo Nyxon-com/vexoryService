@@ -15,6 +15,8 @@ ROB RUN (Steam AppID 4262460) tooling monorepo: internal cheat DLL + loader, HWI
 - `tests/` — unit + integration suites wired into CTest
 - `dump/`, `analysis/` — IL2CPP dump output and EAC RVA analysis indexes
 - `friend/` — ready-to-ship loader package layout (see `friend/README.txt`)
+- `eac_emulator_hj/` — EAC emulator package: `eac-emulator/` (EACServer.exe, EOSSDK wrapper, install/play/uninstall scripts), `wrap/` (EOSSDK wrapper build), `stub/` (eac_stub.exe), `launch_hj.bat`
+- `assets/models_src/` — source FBX models and textures (`garam`, `sahur`); baked output lives in `src/character_models_data.inl` / `src/character_models.h` via `scripts/bake_character_models.py`
 
 Run `build.bat` from the folder root. Outputs land in `build/` and `bin/`; prebuilt artifacts (`build/RobRunInternal.dll`, `build/RobRunLoader.exe`, test executables, `bin/` drop) are committed as-built. Tests: `ctest --test-dir build -C Release`.
 

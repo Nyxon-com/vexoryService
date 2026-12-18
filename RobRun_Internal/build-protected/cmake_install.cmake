@@ -35,7 +35,7 @@ endif()
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/install_local_manifest.txt"
+  file(WRITE "C:/Users/space/Documents/lo/RobRunInternal/build-protected/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()
 if(CMAKE_INSTALL_COMPONENT)
@@ -51,6 +51,6 @@ else()
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "D:/Archivio_C_2026-12-06/Documenti/lo/RobRunInternal/build-protected/${CMAKE_INSTALL_MANIFEST}"
+  file(WRITE "C:/Users/space/Documents/lo/RobRunInternal/build-protected/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

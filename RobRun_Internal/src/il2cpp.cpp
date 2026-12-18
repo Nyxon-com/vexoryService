@@ -1237,5 +1237,74 @@ bool GetCameraFov(void* camera, float& outFov) {
     return true;
 }
 
+namespace {
+const MethodInfo* CameraMethod(const char* name, int args) {
+    static uintptr_t s_base = 0;
+    static const MethodInfo* s_reset = nullptr;
+    static const MethodInfo* s_getProjection = nullptr;
+    static const MethodInfo* s_setProjection = nullptr;
+    static const MethodInfo* s_setNonJitteredProjection = nullptr;
+    if (s_base != g_api.base) {
+        s_base = g_api.base;
+        s_reset = s_getProjection = s_setProjection = s_setNonJitteredProjection = nullptr;
+    }
+    const MethodInfo** slot = nullptr;
+    if (std::strcmp(name, "ResetProjectionMatrix") == 0) slot = &s_reset;
+    else if (std::strcmp(name, "get_projectionMatrix") == 0) slot = &s_getProjection;
+    else if (std::strcmp(name, "set_projectionMatrix") == 0) slot = &s_setProjection;
+    else if (std::strcmp(name, "set_nonJitteredProjectionMatrix") == 0) slot = &s_setNonJitteredProjection;
+    if (!slot) return nullptr;
+    if (!*slot) {
+        Il2CppClass* klass = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera");
+        if (klass) *slot = FindMethod(klass, name, args);
+    }
+    return *slot;
+}
+} // namespace
+
+bool ResetCameraProjectionMatrix(void* camera) {
+    if (!g_api.initialized || !g_api.base || !camera) return false;
+    const MethodInfo* method = CameraMethod("ResetProjectionMatrix", 0);
+    void* fn = GetMethodPointer(method);
+    if (!fn) return false;
+    return RunGuarded([&]() { reinterpret_cast<void (*)(void*, const void*)>(fn)(camera, method); });
+}
+
+bool GetCameraProjectionMatrix(void* camera, Matrix4x4f& outMatrix) {
+    outMatrix = {};
+    if (!g_api.initialized || !g_api.base || !camera) return false;
+    const MethodInfo* method = CameraMethod("get_projectionMatrix", 0);
+    void* fn = GetMethodPointer(method);
+    if (!fn) return false;
+    Matrix4x4f value{};
+    if (!RunGuarded([&]() { value = reinterpret_cast<Matrix4x4f (*)(void*, const void*)>(fn)(camera, method); }))
+        return false;
+    const float* values = &value.m00;
+    for (int i = 0; i < 16; ++i) {
+        if (!std::isfinite(values[i])) return false;
+    }
+    outMatrix = value;
+    return true;
+}
+
+bool SetCameraProjectionMatrix(void* camera, const Matrix4x4f& matrix) {
+    if (!g_api.initialized || !g_api.base || !camera) return false;
+    const MethodInfo* method = CameraMethod("set_projectionMatrix", 1);
+    void* fn = GetMethodPointer(method);
+    if (!fn) return false;
+    const bool ok = RunGuarded([&]() {
+        reinterpret_cast<void (*)(void*, Matrix4x4f, const void*)>(fn)(camera, matrix, method);
+    });
+    if (!ok) return false;
+    const MethodInfo* jitterMethod = CameraMethod("set_nonJitteredProjectionMatrix", 1);
+    void* jitterFn = GetMethodPointer(jitterMethod);
+    if (jitterFn) {
+        RunGuarded([&]() {
+            reinterpret_cast<void (*)(void*, Matrix4x4f, const void*)>(jitterFn)(camera, matrix, jitterMethod);
+        });
+    }
+    return true;
+}
+
 } // namespace rr::il2cpp
 

@@ -12,6 +12,7 @@
 #include "esp_visuals.h"
 #include "il2cpp.h"
 #include "tools.h"
+#include "character_models.h"
 #include "target_visibility.h"
 #include <windowsx.h>
 #include <algorithm>
@@ -51,7 +52,7 @@ float g_tracePreviewPhase = 0.18f;
 bool g_positioned = false, g_dragWindow = false;
 float g_dragOffsetX = 0.0f, g_dragOffsetY = 0.0f;
 int g_page = 0, g_subpage = 0, g_profile = 0, g_focus = -1;
-std::array<int, 7> g_pageSubpages{};
+std::array<int, 8> g_pageSubpages{};
 int* g_keyCapture = nullptr;
 bool g_keyCaptureMouseRejected = false;
 float* g_slider = nullptr;
@@ -812,6 +813,9 @@ void ToolsPage() {
     Toggle(kLeft + 10.0f, 176.0f, cw, "Instant container reveal", g_cfg.instantLootReveal);
     Wrapped(kLeft + 20.0f, 232.0f, cw - 20.0f, "Reveal available container item details immediately as soon as a container opens.", Muted(), 0.80f);
     Wrapped(kLeft + 20.0f, 312.0f, cw - 20.0f, "Applies on the next container opening. Save your profile to persist this choice.", Muted(), 0.76f);
+    Toggle(kLeft + 10.0f, 362.0f, cw, "360 spin", g_cfg.characterModelSpin);
+    Wrapped(kLeft + 20.0f, 412.0f, cw - 20.0f, "Continuously spins the replacement character model at the chosen rate. The original character is unaffected.", Muted(), 0.76f);
+    Slider(kLeft + 10.0f, 466.0f, cw, "360 spin speed", g_cfg.characterModelSpinSpeed, 0.1f, 5.0f, " rev/s", 2);
 
     Row(kRight + 10.0f, 184.0f, cw, "Reveal hook", diagnostic.hooked ? "CONNECTED" : "WAITING",
         diagnostic.hooked ? Accent() : Muted());
@@ -828,6 +832,49 @@ void ToolsPage() {
     Banner(tools::StateName(diagnostic.state),
         "Item metadata must arrive from the server before it can be displayed.",
         diagnostic.hooked ? Accent() : Muted());
+}
+
+void ModelsPage() {
+    const char* tabs[] = {"Own character", "Garamaraman", "Tung tung tung sahur"};
+    Tabs(tabs, 3);
+    const int selection = std::clamp(g_subpage, 0, models::kSelectionCount - 1);
+    const auto diagnostic = models::GetDiagnostics();
+    constexpr float cw = kCardWidth - 20.0f;
+
+    Card(kLeft, 164.0f, kCardWidth, 396.0f, "Model slot");
+    Card(kRight, 164.0f, kCardWidth, 396.0f, "Swap runtime");
+
+    Row(kLeft + 10.0f, 212.0f, cw, "Selected tab", models::SelectionName(selection),
+        selection == 0 ? Muted() : Accent());
+    Row(kLeft + 10.0f, 254.0f, cw, "Scope", selection == 0 ? "GAME DEFAULT" : "LOCAL VISUAL ONLY");
+    Row(kLeft + 10.0f, 296.0f, cw, "Model height", selection == 0 ? "-" : selection == 1 ? "1.90 m" : "1.85 m");
+    const bool selectionReady = selection > 0 && diagnostic.assetsReady;
+    Row(kLeft + 10.0f, 338.0f, cw, "Baked assets",
+        selection == 0 ? "NOT USED" : selectionReady ? "READY" : "BUILT ON FIRST USE",
+        selectionReady ? Accent() : Muted());
+    Wrapped(kLeft + 20.0f, 392.0f, cw - 20.0f, models::SelectionSummary(selection), Muted(), 0.76f);
+    Wrapped(kLeft + 20.0f, 486.0f, cw - 20.0f, selection == 0
+        ? "Click a model tab above to replace your character. The original renderers come back on this tab."
+        : "Tabs switch the character model live. The original renderers stay hidden only while a model tab is active.",
+        Muted(), 0.72f);
+
+    char value[48]{};
+    Row(kRight + 10.0f, 212.0f, cw, "State", models::StateName(diagnostic.state),
+        diagnostic.state == models::State::Active ? Accent() : Muted());
+    std::snprintf(value, sizeof(value), "%d / %d", diagnostic.selection, models::kSelectionCount - 1);
+    Row(kRight + 10.0f, 254.0f, cw, "Selected model", value);
+    std::snprintf(value, sizeof(value), "%u", diagnostic.partsShown);
+    Row(kRight + 10.0f, 296.0f, cw, "Model parts shown", value);
+    std::snprintf(value, sizeof(value), "%u", diagnostic.renderersHidden);
+    Row(kRight + 10.0f, 338.0f, cw, "Renderers hidden", value);
+    Row(kRight + 10.0f, 380.0f, cw, "Game character",
+        g_status.hasLocalPlayer ? (g_status.battleCharacter ? "RESOLVED" : "WAITING") : "STANDBY",
+        g_status.hasLocalPlayer && g_status.battleCharacter ? Accent() : Muted());
+    Wrapped(kRight + 20.0f, 430.0f, cw - 20.0f,
+        "The swap is client-side: your view of your character uses the baked model while the server and other players keep the normal one. Save the profile to keep the selected tab.", Muted(), 0.74f);
+
+    Banner(models::StateName(diagnostic.state), diagnostic.detail,
+        diagnostic.state == models::State::Active ? Accent() : Muted());
 }
 
 void SystemPage() {
@@ -1049,6 +1096,7 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
             g_pageSubpages[static_cast<size_t>(g_page)] = g_subpage;
             g_page = zone.argument;
             g_subpage = g_pageSubpages[static_cast<size_t>(g_page)];
+            if (g_page == 7) g_subpage = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
             g_focus = -1;
             g_zoneCount = 0;
             break;
@@ -1060,6 +1108,8 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
         case Kind::Subpage:
             g_subpage = zone.argument; g_pageSubpages[static_cast<size_t>(g_page)] = g_subpage; g_focus = -1;
             g_zoneCount = 0;
+            // The Models page tabs are the live model selector.
+            if (g_page == 7) g_cfg.characterModel = std::clamp(g_subpage, 0, models::kSelectionCount - 1);
             break;
         case Kind::Close:
             g_cfg.menuOpen = false;
@@ -1074,8 +1124,14 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
             SetCapture(window); ApplySlider(pixelX); break;
         case Kind::Profile: g_profile = zone.argument; break;
         case Kind::Save: settings::Save(g_profile); break;
-        case Kind::Load: settings::Load(g_profile); break;
-        case Kind::Reset: settings::ResetToDefaults(); break;
+        case Kind::Load:
+            settings::Load(g_profile);
+            if (g_page == 7) g_subpage = g_pageSubpages[7] = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
+            break;
+        case Kind::Reset:
+            settings::ResetToDefaults();
+            if (g_page == 7) g_subpage = g_pageSubpages[7] = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
+            break;
         case Kind::SaveAnchor: noclip::SaveAnchor(); break;
         case Kind::ReturnAnchor: if (g_status.hasSavedAnchor) noclip::RequestTeleport(g_status.anchorPos); break;
         case Kind::SyncServer: noclip::RequestSyncToServer(); break;
@@ -1122,12 +1178,13 @@ bool PageHasActiveFeature(int page) {
         case 0: return g_cfg.aimbotEnabled || g_cfg.silentAimEnabled || g_cfg.noRecoil || g_cfg.noSpread;
         case 1: return g_cfg.espEnabled || g_cfg.drawCrosshair;
         case 2: return g_cfg.noclipEnabled;
-        case 6: return g_cfg.instantLootReveal;
+        case 6: return g_cfg.instantLootReveal || g_cfg.characterModelSpin;
+        case 7: return g_cfg.characterModel != 0;
         default: return false;
     }
 }
 
-constexpr const char* kNavigation[] = {"Aimbot", "Visuals", "Movement", "Appearance", "Profiles", "System", "Tools"};
+constexpr const char* kNavigation[] = {"Aimbot", "Visuals", "Movement", "Appearance", "Profiles", "System", "Tools", "Models"};
 
 void Sidebar() {
     Rect(0, 0, kSidebar, kHeight, Side(), kPanelRadius);
@@ -1141,10 +1198,10 @@ void Sidebar() {
     Tri(44, 43, 62, 51, 49, 51, Accent(165));
     StrongText(71, 23, "Rob Run", TextColor(), 1.26f);
 
-    constexpr int order[] = {0, 1, 2, 6, 3, 4, 5};
-    constexpr float positions[] = {91, 135, 179, 301, 345, 389, 223};
-    StrongText(26, 68, "Gameplay", Muted(), 0.76f);
-    StrongText(26, 276, "Preferences", Muted(), 0.76f);
+    constexpr int order[] = {0, 1, 2, 6, 7, 3, 4, 5};
+    constexpr float positions[] = {86, 126, 166, 316, 356, 396, 206, 246};
+    StrongText(26, 62, "Gameplay", Muted(), 0.76f);
+    StrongText(26, 292, "Preferences", Muted(), 0.76f);
     static float selection = positions[0];
     selection = Approach(selection, positions[g_page], 42);
     Rect(12, selection, kSidebar - 24, 39, Accent(27), 8);
@@ -1157,7 +1214,7 @@ void Sidebar() {
         const auto ink = active ? Accent() : appearance::BlendOver(
             appearance::WithAlpha(TextColor(), static_cast<int>(255 * motion.hover)), Muted());
         constexpr MenuIcons::Icon icons[] = {MenuIcons::Target, MenuIcons::Eye, MenuIcons::Move,
-            MenuIcons::Palette, MenuIcons::Layers, MenuIcons::Sliders, MenuIcons::Case};
+            MenuIcons::Palette, MenuIcons::Layers, MenuIcons::Sliders, MenuIcons::Case, MenuIcons::Figure};
         Icon(icons[page], 35, area.y + 19.5f, 20, ink);
         if (active) StrongText(56, area.y + 9.5f, kNavigation[page], ink, 0.94f);
         else Text(56, area.y + 9.5f, kNavigation[page], ink, 0.94f);
@@ -1170,9 +1227,10 @@ void Sidebar() {
     pan = Approach(pan, (selection - positions[0]) / (positions[5] - positions[0]), 140);
     constexpr float crop = (kSidebar - 2) * 2 / Landscape::width;
     const float u = (1 - crop) * (0.18f + 0.64f * pan);
+    // Shorter landscape strip under the taller eight-entry navigation list.
     renderer::DrawImageRgba(landscape.pixels.data(), Landscape::width, Landscape::height,
-        g_x + g_scale, g_y + DrawY(397) * g_scale, (kSidebar - 2) * g_scale, 161 * g_scale,
-        u, 0, u + crop, 1, Accent(IsLightTheme() ? 175 : 235));
+        g_x + g_scale, g_y + DrawY(444) * g_scale, (kSidebar - 2) * g_scale, 108 * g_scale,
+        u, 0.21f, u + crop, 0.785f, Accent(IsLightTheme() ? 175 : 235));
 
     Line(20, 558, kSidebar - 20, 558, Border(110));
     const Bounds profile{12, 565, kSidebar - 24, 48};
@@ -1428,6 +1486,7 @@ void RenderFrame() {
             case 4: ProfilesPage(); break;
             case 5: SystemPage(); break;
             case 6: ToolsPage(); break;
+            case 7: ModelsPage(); break;
             default: break;
         }
     }

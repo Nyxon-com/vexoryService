@@ -11,7 +11,7 @@ namespace rr::menu {
 // Tintable stroke masks on a 24-unit grid. Bake once so curves and joins
 // retain partial pixel coverage when the panel scales down.
 struct MenuIcons {
-    enum Icon { Target, Eye, Move, Palette, Layers, Sliders, Case, Check, Close, Disc, Count };
+    enum Icon { Target, Eye, Move, Palette, Layers, Sliders, Case, Check, Close, Disc, Figure, Count };
     static constexpr int cell = 48;
     std::array<uint32_t, cell * cell * Count> pixels{};
 
@@ -55,6 +55,11 @@ struct MenuIcons {
         Path(Close, {{5, 5}, {19, 19}});
         Path(Close, {{19, 5}, {5, 19}});
         Ring(Disc, 12, 12, 0, 21);
+
+        // Character silhouette for the model tabs.
+        Ring(Figure, 12, 7.5f, 3.3f);
+        Path(Figure, {{4.5f, 21}, {4.5f, 17.5f}, {7.5f, 14.5f}, {16.5f, 14.5f}, {19.5f, 17.5f}, {19.5f, 21}});
+        Path(Figure, {{12, 14.5f}, {12, 21}});
     }
 
 private:

@@ -124,6 +124,9 @@ int main() {
     g_cfg.silentAimUseFov = true;
     g_cfg.silentAimFovPx = 610.0f;
     g_cfg.instantLootReveal = true;
+    g_cfg.characterModelSpin = true;
+    g_cfg.characterModelSpinSpeed = 2.5f;
+    g_cfg.characterModel = 2;
     g_cfg.espWeaponName = false;
     g_cfg.espWeaponIcon = true;
     g_cfg.espWeaponTier = false;
@@ -166,6 +169,12 @@ int main() {
         saved.find("uiAccentHue=312.25") != std::string::npos, "profile stores version and new customization fields");
     Check(saved.find("[tools]") != std::string::npos && saved.find("instantLootReveal=1") != std::string::npos,
         "profile stores the instant reveal switch in its own tools section");
+    Check(saved.find("characterModel=2") != std::string::npos,
+        "profile stores the selected character model tab");
+    Check(saved.find("characterModelSpin=1") != std::string::npos,
+        "profile stores the 360 model spin switch");
+    Check(saved.find("characterModelSpinSpeed=2.5") != std::string::npos,
+        "profile stores the 360 model spin speed");
     Check(saved.find("aimMaxDistance=72.5") != std::string::npos &&
         saved.find("aimIgnoreBehindWalls=0") != std::string::npos &&
         saved.find("aimIgnoreCivilians=0") != std::string::npos &&
@@ -187,6 +196,9 @@ int main() {
         g_cfg.silentAimEnabled && g_cfg.silentAimUseFov && Near(g_cfg.silentAimFovPx, 610.0f),
         "load restores aim booleans, enums, keys and finite numeric values");
     Check(g_cfg.instantLootReveal, "load restores an enabled instant container reveal preference");
+    Check(g_cfg.characterModel == 2, "load restores the selected character model tab");
+    Check(g_cfg.characterModelSpin, "load restores the 360 model spin switch");
+    Check(Near(g_cfg.characterModelSpinSpeed, 2.5f), "load restores the 360 model spin speed");
     Check(Near(g_cfg.aimMaxDistance, 72.5f) && !g_cfg.aimIgnoreBehindWalls && !g_cfg.aimIgnoreCivilians &&
         !g_cfg.silentAimIgnoreBehindWalls && !g_cfg.silentAimIgnoreCivilians,
         "load round-trips camera range and both disabled obstruction and civilian preferences");
@@ -224,6 +236,7 @@ int main() {
     g_cfg.guardSecurityViolation = true;
     g_cfg.menuOpen = true;
     g_cfg.instantLootReveal = true;
+    g_cfg.characterModelSpinSpeed = 2.5f;
     ResetToDefaults();
     const Config defaults{};
     Check(!g_cfg.tracerEnabled && !g_cfg.tracerRepeat && g_cfg.tracerColorMode == 0,
@@ -232,6 +245,12 @@ int main() {
         "security disconnect updater defaults to unguarded so SecurityViolationError surfaces instead of looping");
     Check(!g_cfg.instantLootReveal && !defaults.instantLootReveal,
         "reset returns instant container reveal to its disabled default");
+    Check(g_cfg.characterModel == 0 && defaults.characterModel == 0,
+        "reset returns the character model selection to own character");
+    Check(!g_cfg.characterModelSpin && !defaults.characterModelSpin,
+        "reset returns the 360 model spin switch to disabled");
+    Check(Near(g_cfg.characterModelSpinSpeed, 1.0f) && Near(defaults.characterModelSpinSpeed, 1.0f),
+        "reset returns the 360 model spin speed to one revolution per second");
     Check(Near(g_cfg.aimMaxDistance, 100.0f) && g_cfg.aimIgnoreBehindWalls && g_cfg.silentAimIgnoreBehindWalls,
         "reset restores the bounded camera range and both obstruction defaults");
     Check(defaults.espOutline && defaults.espDeclutter && defaults.espWeaponTier && defaults.espHideDead &&
@@ -281,6 +300,9 @@ int main() {
         "a later invalid field cannot partially enable instant container reveal");
     Rejected(std::string(prefix) + "[tools]\ninstantLootReveal=1\ninstantLootReveal=0\n",
         "duplicate instant reveal settings reject the complete profile");
+    for (const char* value : {"0.05", "5.01", "nan", "inf", "junk"})
+        Rejected(std::string(prefix) + "[tools]\ncharacterModelSpinSpeed=" + value + "\n",
+            "360 spin speed rejects out-of-range or non-finite values");
     Rejected(std::string(prefix) + "[hotkeys]\naimKey=0\n", "zero hotkey is rejected");
     Rejected(std::string(prefix) + "[hotkeys]\naimKey=7\n", "reserved virtual key is rejected");
     Rejected(std::string(prefix) + "[hotkeys]\nunloadKey=255\n", "out-of-range hotkey is rejected");
