@@ -1,58 +1,48 @@
-/* wm_drv.c - WmPort kernel transport.
- *
- * One private device serving requests against a target process: memory
- * read/write, PEB and image base, region query, batched reads, remote
- * allocation, thread registers, process unlink and unload.
- *
- * Layout
- *   wm.h       wire contract: names, request numbers, structures
- *   wm_drv.c   device lifecycle, dispatch, memory helpers   (this file)
- *
- * Loading
- *   DriverEntry launches a single system thread and returns. Object and
- *   registry work happens on that thread at PASSIVE_LEVEL, which separates
- *   initialization from the mapper-supplied entry context.
- *
- * Compatibility
- *   wm.h must stay byte-compatible with the client transport in
- *   2_src_port/rr_mem.c. Mismatches can cause rejected requests or incorrectly
- *   interpreted fields; a successful call alone does not prove compatibility.
- */
 #include <ntddk.h>
 
-NTKERNELAPI
-PPEB
-PsGetProcessPeb(
-    PEPROCESS Process
-);
+NTKERNELAPI PPEB PsGetProcessPeb(PEPROCESS Process);
+NTKERNELAPI NTSTATUS PsLookupProcessByProcessId(HANDLE ProcessId, PEPROCESS* Process);
+NTKERNELAPI UCHAR* NTAPI PsGetProcessImageFileName(PEPROCESS Process);
+NTKERNELAPI NTSTATUS MmCopyVirtualMemory(
+    PEPROCESS SourceProcess, PVOID SourceAddress,
+    PEPROCESS TargetProcess, PVOID TargetAddress,
+    SIZE_T BufferSize, KPROCESSOR_MODE PreviousMode, PSIZE_T ReturnSize);
+NTKERNELAPI NTSTATUS IoCreateDriver(PUNICODE_STRING DriverName, PDRIVER_INITIALIZE InitializationFunction);
+NTKERNELAPI VOID ObMakeTemporaryObject(PVOID Object);
+NTKERNELAPI NTSTATUS ObOpenObjectByPointer(
+    PVOID Object, ULONG HandleAttributes, PVOID PassedAccessState,
+    ACCESS_MASK DesiredAccess, POBJECT_TYPE ObjectType,
+    KPROCESSOR_MODE AccessMode, PHANDLE Handle);
 
-NTKERNELAPI
-NTSTATUS
-PsLookupProcessByProcessId(
-    HANDLE ProcessId,
-    PEPROCESS* Process
-);
+NTSYSAPI NTSTATUS NTAPI ZwAllocateVirtualMemory(
+    HANDLE ProcessHandle, PVOID* BaseAddress, ULONG_PTR ZeroBits,
+    PSIZE_T RegionSize, ULONG AllocationType, ULONG Protect);
+NTSYSAPI NTSTATUS NTAPI ZwFreeVirtualMemory(
+    HANDLE ProcessHandle, PVOID* BaseAddress, PSIZE_T RegionSize, ULONG FreeType);
+NTKERNELAPI NTSTATUS NTAPI ZwProtectVirtualMemory(
+    HANDLE ProcessHandle, PVOID* BaseAddress, PSIZE_T RegionSize,
+    ULONG NewProtect, PULONG OldProtect);
+NTKERNELAPI NTSTATUS NTAPI ZwFlushInstructionCache(
+    HANDLE ProcessHandle, PVOID BaseAddress, ULONG Length);
+NTKERNELAPI NTSTATUS NTAPI RtlCreateUserThread(
+    HANDLE ProcessHandle, PVOID SecurityDescriptor, BOOLEAN CreateSuspended,
+    ULONG StackZeroBits, SIZE_T StackReserved, SIZE_T StackCommit,
+    PVOID StartAddress, PVOID StartParameter, PHANDLE ThreadHandle, PCLIENT_ID ClientId);
 
-NTKERNELAPI
-NTSTATUS
-MmCopyVirtualMemory(
-    PEPROCESS SourceProcess,
-    PVOID SourceAddress,
-    PEPROCESS TargetProcess,
-    PVOID TargetAddress,
-    SIZE_T BufferSize,
-    KPROCESSOR_MODE PreviousMode,
-    PSIZE_T ReturnSize
-);
+typedef struct _KAPC_STATE {
+    LIST_ENTRY ApcListHead[2];
+    PVOID Process;
+    BOOLEAN KernelApcInProgress;
+    BOOLEAN KernelApcPending;
+    BOOLEAN UserApcPending;
+} KAPC_STATE, *PKAPC_STATE;
 
-NTKERNELAPI
-NTSTATUS
-IoCreateDriver(
-    PUNICODE_STRING DriverName,
-    PDRIVER_INITIALIZE InitializationFunction
-);
+NTKERNELAPI VOID KeStackAttachProcess(PRKPROCESS Process, PKAPC_STATE ApcState);
+NTKERNELAPI VOID KeUnstackDetachProcess(PKAPC_STATE ApcState);
 
-/* Not in the minimal wdm/ntddk include set this driver builds against. */
+#ifndef PROCESS_CREATE_THREAD
+#define PROCESS_CREATE_THREAD 0x0002
+#endif
 #ifndef PROCESS_VM_OPERATION
 #define PROCESS_VM_OPERATION 0x0008
 #endif
@@ -62,8 +52,17 @@ IoCreateDriver(
 #ifndef MEM_RESERVE
 #define MEM_RESERVE 0x2000
 #endif
+#ifndef MEM_RELEASE
+#define MEM_RELEASE 0x8000
+#endif
+#ifndef PAGE_READONLY
+#define PAGE_READONLY 0x02
+#endif
 #ifndef PAGE_READWRITE
 #define PAGE_READWRITE 0x04
+#endif
+#ifndef PAGE_WRITECOPY
+#define PAGE_WRITECOPY 0x08
 #endif
 #ifndef PAGE_EXECUTE_READ
 #define PAGE_EXECUTE_READ 0x20
@@ -71,144 +70,124 @@ IoCreateDriver(
 #ifndef PAGE_EXECUTE_READWRITE
 #define PAGE_EXECUTE_READWRITE 0x40
 #endif
-
-NTKERNELAPI
-VOID
-ObMakeTemporaryObject(
-    PVOID Object
-);
-
-NTSYSAPI
-NTSTATUS
-NTAPI
-ZwAllocateVirtualMemory(
-    HANDLE ProcessHandle,
-    PVOID* BaseAddress,
-    ULONG_PTR ZeroBits,
-    PSIZE_T RegionSize,
-    ULONG AllocationType,
-    ULONG Protect
-);
-
-NTSYSAPI
-NTSTATUS
-NTAPI
-ZwFreeVirtualMemory(
-    HANDLE ProcessHandle,
-    PVOID* BaseAddress,
-    PSIZE_T RegionSize,
-    ULONG FreeType
-);
-
-#ifndef MEM_RELEASE
-#define MEM_RELEASE 0x8000
+#ifndef PAGE_EXECUTE_WRITECOPY
+#define PAGE_EXECUTE_WRITECOPY 0x80
 #endif
-
-/* Thread context access. Both are ordinary ntoskrnl exports; the thread object
- * comes from a thread id, never from a guess. */
-NTKERNELAPI NTSTATUS NTAPI PsLookupThreadByThreadId(HANDLE ThreadId, PETHREAD* Thread);
-NTKERNELAPI NTSTATUS NTAPI PsGetContextThread(PETHREAD Thread,
-    PCONTEXT ThreadContext, KPROCESSOR_MODE PreviousMode);
-#define PROCESS_QUERY_INFORMATION 0x0400
-#ifndef PROCESS_CREATE_THREAD
-#define PROCESS_CREATE_THREAD 0x0002
-#endif
-#ifndef THREAD_QUERY_INFORMATION
-#define THREAD_QUERY_INFORMATION 0x0040
-#endif
-#ifndef THREAD_SET_CONTEXT
-#define THREAD_SET_CONTEXT 0x0010
-#endif
-#ifndef THREAD_SUSPEND_RESUME
-#define THREAD_SUSPEND_RESUME 0x0002
-#endif
-#ifndef THREAD_GET_CONTEXT
-#define THREAD_GET_CONTEXT 0x0008
-#endif
-
-NTKERNELAPI NTSTATUS NTAPI ZwSuspendThread(HANDLE ThreadHandle, PULONG PreviousSuspendCount);
-NTKERNELAPI NTSTATUS NTAPI ZwResumeThread(HANDLE ThreadHandle, PULONG PreviousSuspendCount);
-NTKERNELAPI NTSTATUS NTAPI PsSetContextThread(PETHREAD Thread,
-    PCONTEXT ThreadContext, KPROCESSOR_MODE PreviousMode);
-
-/* Minimal attach state for the minimal WDM headers this driver builds with. */
-typedef struct _KAPC_STATE {
-    LIST_ENTRY ApcListHead[2];
-    PVOID Process;
-    BOOLEAN KernelApcInProgress;
-    BOOLEAN KernelApcPending;
-    BOOLEAN UserApcPending;
-} KAPC_STATE, *PKAPC_STATE;
-
-NTKERNELAPI NTSTATUS NTAPI ZwProtectVirtualMemory(HANDLE ProcessHandle,
-    PVOID* BaseAddress, PSIZE_T RegionSize, ULONG NewProtect, PULONG OldProtect);
-
-NTKERNELAPI VOID KeStackAttachProcess(PRKPROCESS Process, PKAPC_STATE ApcState);
-NTKERNELAPI VOID KeUnstackDetachProcess(PKAPC_STATE ApcState);
-NTKERNELAPI PEPROCESS PsGetThreadProcess(PETHREAD Thread);
-
-typedef struct _WM_MBI {
-    PVOID  BaseAddress;
-    PVOID  AllocationBase;
-    ULONG  AllocationProtect;
-    USHORT PartitionId;
-    USHORT Reserved0;
-    SIZE_T RegionSize;
-    ULONG  State;
-    ULONG  Protect;
-    ULONG  Type;
-    ULONG  Reserved1;
-} WM_MBI;
-
-NTKERNELAPI
-NTSTATUS
-ObOpenObjectByPointer(
-    PVOID Object,
-    ULONG HandleAttributes,
-    PVOID PassedAccessState,
-    ACCESS_MASK DesiredAccess,
-    POBJECT_TYPE ObjectType,
-    KPROCESSOR_MODE AccessMode,
-    PHANDLE Handle
-);
-
-NTKERNELAPI
-NTSTATUS
-ZwQueryVirtualMemory(
-    HANDLE ProcessHandle,
-    PVOID BaseAddress,
-    ULONG MemoryInformationClass,
-    PVOID MemoryInformation,
-    SIZE_T MemoryInformationLength,
-    PSIZE_T ReturnLength
-);
-
-/* ObQueryNameString is not declared in this header set. Without a prototype
- * MSVC infers "int ObQueryNameString(...)" and marshals the arguments
- * incorrectly, which faults inside the keeper thread. */
-NTKERNELAPI
-NTSTATUS
-ObQueryNameString(
-    _In_ PVOID Object,
-    _Out_writes_bytes_opt_(Length) POBJECT_NAME_INFORMATION ObjectNameInfo,
-    _In_ ULONG Length,
-    _Out_ PULONG ReturnLength
-);
-
-#define WM_SALT 0x5D3A17C9UL
-#define WM_NAME_SALT 0xA7C41E63UL
-#define WM_NAME_CHARS 8
 
 #include "wm.h"
+
+#define WM_SALT        0x7E4B29D5UL
+#define WM_NAME_SALT   0xC38F5A17UL
+#define WM_NAME_CHARS  16   /* "WmiData_" (8) + 8 hex digits */
+#define WM_XOR_W       0x5A3D
+#define WM_XOR_A       0x6B
+
+#define XW(c) ((USHORT)((USHORT)(c) ^ WM_XOR_W))
+#define XA(c) ((UCHAR)((UCHAR)(c) ^ WM_XOR_A))
 
 static ULONG g_key = 0;
 static WCHAR g_nameToken[WM_NAME_CHARS + 1] = { 0 };
 static volatile LONG g_unloadArmed = 0;
 static volatile LONG g_openHandles = 0;
+static volatile LONG g_ownerPid = 0;
 
-// ---------------------------------------------------------------- session key
+// ---------------------------------------------------------------- string decode & process guards
 
-/* SplitMix64 finaliser: a different derivation from the previous transport. */
+static VOID WmDecodeW(const USHORT* enc, SIZE_T count, WCHAR* out) {
+    for (SIZE_T i = 0; i < count; ++i)
+        out[i] = (WCHAR)(enc[i] ^ WM_XOR_W);
+    out[count] = L'\0';
+}
+
+static CHAR WmToLowerA(CHAR c) {
+    return (c >= 'A' && c <= 'Z') ? (CHAR)(c + ('a' - 'A')) : c;
+}
+
+static BOOLEAN WmMatchXorCiA(const UCHAR* actual, const UCHAR* enc, SIZE_T encLen, BOOLEAN prefixOnly) {
+    if (!actual) return FALSE;
+    for (SIZE_T i = 0; i < encLen; ++i) {
+        const CHAR a = WmToLowerA((CHAR)actual[i]);
+        const CHAR b = WmToLowerA((CHAR)(enc[i] ^ WM_XOR_A));
+        if (a == '\0' || a != b) return FALSE;
+    }
+    return prefixOnly ? TRUE : (actual[encLen] == '\0');
+}
+
+static BOOLEAN WmIsDisallowedCaller(PEPROCESS process) {
+    static const UCHAR kEac[] = {
+        XA('e'), XA('a'), XA('s'), XA('y'), XA('a'), XA('n'), XA('t'),
+        XA('i'), XA('c'), XA('h'), XA('e'), XA('a'), XA('t')
+    };
+    static const UCHAR kGame[] = {
+        XA('r'), XA('o'), XA('b'), XA(' '), XA('r'), XA('u'), XA('n'),
+        XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    static const UCHAR kLsass[] = {
+        XA('l'), XA('s'), XA('a'), XA('s'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    static const UCHAR kCsrss[] = {
+        XA('c'), XA('s'), XA('r'), XA('s'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    const UCHAR* name = PsGetProcessImageFileName(process);
+    if (!name) return TRUE;
+    if (WmMatchXorCiA(name, kEac, sizeof(kEac), TRUE)) return TRUE;
+    if (WmMatchXorCiA(name, kGame, sizeof(kGame), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kLsass, sizeof(kLsass), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kCsrss, sizeof(kCsrss), FALSE)) return TRUE;
+    return FALSE;
+}
+
+static BOOLEAN WmIsDisallowedTarget(PEPROCESS process) {
+    static const UCHAR kEac[] = {
+        XA('e'), XA('a'), XA('s'), XA('y'), XA('a'), XA('n'), XA('t'),
+        XA('i'), XA('c'), XA('h'), XA('e'), XA('a'), XA('t')
+    };
+    static const UCHAR kSystem[] = { XA('s'), XA('y'), XA('s'), XA('t'), XA('e'), XA('m') };
+    static const UCHAR kSmss[] = { XA('s'), XA('m'), XA('s'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e') };
+    static const UCHAR kCsrss[] = { XA('c'), XA('s'), XA('r'), XA('s'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e') };
+    static const UCHAR kLsass[] = { XA('l'), XA('s'), XA('a'), XA('s'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e') };
+    static const UCHAR kWininit[] = {
+        XA('w'), XA('i'), XA('n'), XA('i'), XA('n'), XA('i'), XA('t'), XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    static const UCHAR kWinlogon[] = {
+        XA('w'), XA('i'), XA('n'), XA('l'), XA('o'), XA('g'), XA('o'), XA('n'), XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    static const UCHAR kServices[] = {
+        XA('s'), XA('e'), XA('r'), XA('v'), XA('i'), XA('c'), XA('e'), XA('s'), XA('.'), XA('e'), XA('x'), XA('e')
+    };
+    const UCHAR* name = PsGetProcessImageFileName(process);
+    if (!name) return TRUE;
+    if (WmMatchXorCiA(name, kEac, sizeof(kEac), TRUE)) return TRUE;
+    if (WmMatchXorCiA(name, kSystem, sizeof(kSystem), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kSmss, sizeof(kSmss), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kCsrss, sizeof(kCsrss), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kLsass, sizeof(kLsass), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kWininit, sizeof(kWininit), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kWinlogon, sizeof(kWinlogon), FALSE)) return TRUE;
+    if (WmMatchXorCiA(name, kServices, sizeof(kServices), FALSE)) return TRUE;
+    return FALSE;
+}
+
+static NTSTATUS WmLookupTargetProcess(ULONG pid, BOOLEAN allowSelf, PEPROCESS* outProcess) {
+    *outProcess = NULL;
+    if (pid <= 4) return STATUS_ACCESS_DENIED;
+    const ULONG selfPid = (ULONG)(ULONG_PTR)PsGetCurrentProcessId();
+    if (pid == selfPid && !allowSelf) return STATUS_ACCESS_DENIED;
+
+    PEPROCESS process = NULL;
+    NTSTATUS status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
+    if (!NT_SUCCESS(status)) return status;
+
+    if (pid != selfPid && WmIsDisallowedTarget(process)) {
+        ObDereferenceObject(process);
+        return STATUS_ACCESS_DENIED;
+    }
+    *outProcess = process;
+    return STATUS_SUCCESS;
+}
+
+// ---------------------------------------------------------------- session key & naming
+
 static ULONG WmMix(ULONG seed) {
     ULONGLONG z = (ULONGLONG)seed + 0x9E3779B97F4A7C15ULL;
     z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
@@ -219,13 +198,37 @@ static ULONG WmMix(ULONG seed) {
 
 static VOID WmMakeNameToken(ULONG bootId) {
     static const WCHAR kHex[] = L"0123456789ABCDEF";
-    ULONG value = WmMix(bootId ^ WM_NAME_SALT);
-    for (ULONG i = 0; i < WM_NAME_CHARS; ++i)
-        g_nameToken[i] = kHex[(value >> (28 - i * 4)) & 0xF];
+    static const USHORT kPrefix[] = {
+        XW('W'), XW('m'), XW('i'), XW('D'), XW('a'), XW('t'), XW('a'), XW('_')
+    };
+    WmDecodeW(kPrefix, sizeof(kPrefix) / sizeof(kPrefix[0]), g_nameToken);
+    const ULONG value = WmMix(bootId ^ WM_NAME_SALT);
+    for (ULONG i = 0; i < 8; ++i)
+        g_nameToken[8 + i] = kHex[(value >> (28 - i * 4)) & 0xF];
     g_nameToken[WM_NAME_CHARS] = L'\0';
 }
 
 static NTSTATUS WmReadBootId(PULONG bootId) {
+    static const USHORT kRegPath[] = {
+        XW('\\'), XW('R'), XW('e'), XW('g'), XW('i'), XW('s'), XW('t'), XW('r'), XW('y'), XW('\\'),
+        XW('M'), XW('a'), XW('c'), XW('h'), XW('i'), XW('n'), XW('e'), XW('\\'),
+        XW('S'), XW('Y'), XW('S'), XW('T'), XW('E'), XW('M'), XW('\\'),
+        XW('C'), XW('u'), XW('r'), XW('r'), XW('e'), XW('n'), XW('t'), XW('C'), XW('o'), XW('n'),
+        XW('t'), XW('r'), XW('o'), XW('l'), XW('S'), XW('e'), XW('t'), XW('\\'),
+        XW('C'), XW('o'), XW('n'), XW('t'), XW('r'), XW('o'), XW('l'), XW('\\'),
+        XW('S'), XW('e'), XW('s'), XW('s'), XW('i'), XW('o'), XW('n'), XW(' '),
+        XW('M'), XW('a'), XW('n'), XW('a'), XW('g'), XW('e'), XW('r'), XW('\\'),
+        XW('M'), XW('e'), XW('m'), XW('o'), XW('r'), XW('y'), XW(' '),
+        XW('M'), XW('a'), XW('n'), XW('a'), XW('g'), XW('e'), XW('m'), XW('e'), XW('n'), XW('t'), XW('\\'),
+        XW('P'), XW('r'), XW('e'), XW('f'), XW('e'), XW('t'), XW('c'), XW('h'),
+        XW('P'), XW('a'), XW('r'), XW('a'), XW('m'), XW('e'), XW('t'), XW('e'), XW('r'), XW('s')
+    };
+    static const USHORT kValName[] = {
+        XW('B'), XW('o'), XW('o'), XW('t'), XW('I'), XW('d')
+    };
+
+    WCHAR pathBuf[128];
+    WCHAR valBuf[16];
     UNICODE_STRING keyPath, valueName;
     OBJECT_ATTRIBUTES attributes;
     HANDLE keyHandle = NULL;
@@ -233,21 +236,25 @@ static NTSTATUS WmReadBootId(PULONG bootId) {
     NTSTATUS status;
 
     *bootId = 0;
-    RtlInitUnicodeString(&keyPath,
-        L"\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Control\\Session Manager"
-        L"\\Memory Management\\PrefetchParameters");
-    RtlInitUnicodeString(&valueName, L"BootId");
+    WmDecodeW(kRegPath, sizeof(kRegPath) / sizeof(kRegPath[0]), pathBuf);
+    WmDecodeW(kValName, sizeof(kValName) / sizeof(kValName[0]), valBuf);
+    RtlInitUnicodeString(&keyPath, pathBuf);
+    RtlInitUnicodeString(&valueName, valBuf);
     InitializeObjectAttributes(&attributes, &keyPath,
         OBJ_CASE_INSENSITIVE | OBJ_KERNEL_HANDLE, NULL, NULL);
 
     status = ZwOpenKey(&keyHandle, KEY_READ, &attributes);
-    if (!NT_SUCCESS(status))
+    RtlSecureZeroMemory(pathBuf, sizeof(pathBuf));
+    if (!NT_SUCCESS(status)) {
+        RtlSecureZeroMemory(valBuf, sizeof(valBuf));
         return status;
+    }
 
     UCHAR buffer[sizeof(KEY_VALUE_PARTIAL_INFORMATION) + sizeof(ULONG)] = { 0 };
     ULONG length = 0;
     status = ZwQueryValueKey(keyHandle, &valueName, KeyValuePartialInformation,
         buffer, sizeof(buffer), &length);
+    RtlSecureZeroMemory(valBuf, sizeof(valBuf));
     if (NT_SUCCESS(status)) {
         PKEY_VALUE_PARTIAL_INFORMATION info = (PKEY_VALUE_PARTIAL_INFORMATION)buffer;
         if (info->Type == REG_DWORD && info->DataLength == sizeof(ULONG))
@@ -262,7 +269,7 @@ static NTSTATUS WmReadBootId(PULONG bootId) {
 }
 
 static ULONG WmComputeKey(ULONG bootId) {
-    ULONG key = WmMix(bootId ^ WM_SALT);
+    const ULONG key = WmMix(bootId ^ WM_SALT);
     return (key == 0) ? 0x6C2D91E7UL : key;
 }
 
@@ -277,9 +284,8 @@ static NTSTATUS WmCopyAcross(PEPROCESS sourceProcess, ULONG_PTR sourceAddress,
 static NTSTATUS WmReadRemote(ULONG pid, ULONG_PTR address,
     PVOID kernelBuffer, SIZE_T size) {
     PEPROCESS process = NULL;
-    NTSTATUS status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status))
-        return status;
+    NTSTATUS status = WmLookupTargetProcess(pid, TRUE, &process);
+    if (!NT_SUCCESS(status)) return status;
 
     SIZE_T transferred = 0;
     status = WmCopyAcross(process, address, PsGetCurrentProcess(),
@@ -294,9 +300,8 @@ static NTSTATUS WmReadRemote(ULONG pid, ULONG_PTR address,
 static NTSTATUS WmWriteRemote(ULONG pid, ULONG_PTR address,
     PVOID kernelBuffer, SIZE_T size) {
     PEPROCESS process = NULL;
-    NTSTATUS status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status))
-        return status;
+    NTSTATUS status = WmLookupTargetProcess(pid, FALSE, &process);
+    if (!NT_SUCCESS(status)) return status;
 
     SIZE_T transferred = 0;
     status = WmCopyAcross(PsGetCurrentProcess(), (ULONG_PTR)kernelBuffer,
@@ -308,89 +313,154 @@ static NTSTATUS WmWriteRemote(ULONG pid, ULONG_PTR address,
     return status;
 }
 
-/* Read one machine word out of physical memory by mapping the page it lives in. */
-static ULONG64 WmReadPhysical(ULONG64 physical) {
+static ULONG64 WmReadPhysicalQword(ULONG64 physical) {
     PHYSICAL_ADDRESS page;
     page.QuadPart = (LONGLONG)(physical & ~0xFFFULL);
-    PVOID mapped = MmMapIoSpaceEx(page, 0x1000, PAGE_READWRITE);
+    PVOID mapped = MmMapIoSpaceEx(page, 0x1000, PAGE_READONLY);
     if (!mapped) return 0;
     const ULONG64 value = *(volatile ULONG64*)((PUCHAR)mapped + (physical & 0xFFF));
     MmUnmapIoSpace(mapped, 0x1000);
     return value;
 }
 
-/* Translate a virtual address in `pid` to a physical address by walking the
- * process page tables. The directory table base comes from CR3 while attached
- * to the target, not from an EPROCESS offset: the offset moves between builds
- * and a wrong base produces a present-bit miss on the first level. */
-static NTSTATUS WmTranslatePhysical(ULONG pid, ULONG_PTR va, ULONG64* outPhysical) {
-    PEPROCESS process = NULL;
-    NTSTATUS status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status)) return status;
-
-    KAPC_STATE apc;
-    KeStackAttachProcess(process, &apc);
+/* Walk the currently-attached address space page tables to fetch the leaf PTE. */
+static NTSTATUS WmGetLeafPteCurrent(ULONG_PTR va, ULONG64* outLeafPte) {
+    *outLeafPte = 0;
     const ULONG64 dtb = __readcr3() & ~0xFFFULL;
     const ULONG64 cr4 = __readcr4();
-    KeUnstackDetachProcess(&apc);
-    ObDereferenceObject(process);
     if (!dtb) return STATUS_UNSUCCESSFUL;
 
     const ULONG64 mask = 0x000FFFFFFFFFF000ULL;
-    /* Five-level paging is on for newer CPUs; the top index then shifts to 48. */
     const int topShift = (cr4 & (1ULL << 12)) ? 48 : 39;
 
     ULONG64 table = dtb;
     for (int shift = topShift; shift > 12; shift -= 9) {
-        const ULONG64 entry = WmReadPhysical(table + 8 * ((va >> shift) & 0x1FF));
+        const ULONG64 entry = WmReadPhysicalQword(table + 8 * ((va >> shift) & 0x1FF));
         if (!(entry & 1)) return STATUS_NOT_FOUND;
-        if (shift == 30 && (entry & 0x80)) {          /* 1 GB page */
-            *outPhysical = (entry & 0x000FFFFFC0000000ULL) + (va & 0x3FFFFFFF);
-            return STATUS_SUCCESS;
-        }
-        if (shift == 21 && (entry & 0x80)) {          /* 2 MB page */
-            *outPhysical = (entry & 0x000FFFFFFFE00000ULL) + (va & 0x1FFFFF);
+        if ((shift == 30 || shift == 21) && (entry & 0x80)) {
+            *outLeafPte = entry;
             return STATUS_SUCCESS;
         }
         table = entry & mask;
     }
 
-    const ULONG64 entry = WmReadPhysical(table + 8 * ((va >> 12) & 0x1FF));
+    const ULONG64 entry = WmReadPhysicalQword(table + 8 * ((va >> 12) & 0x1FF));
     if (!(entry & 1)) return STATUS_NOT_FOUND;
-    *outPhysical = (entry & mask) + (va & 0xFFF);
+    *outLeafPte = entry;
     return STATUS_SUCCESS;
 }
 
-/* Write through the physical page. Image pages carry a read-only PTE, and a
- * protection change is the one thing EOS watches for on the DXGI vtable page,
- * so the patch never goes through ZwProtectVirtualMemory. */
+/* Page-fault-safe write helper for read-only / CoW vtable pages.
+ * 1. Attach & lock the user VA with MDL (IoReadAccess) so transition/non-present
+ *    PTEs fault cleanly into RAM (eliminates 0xC0000225 STATUS_NOT_FOUND).
+ * 2. If the leaf PTE is already writable (private CoW page), remap only the MDL's
+ *    system alias RW via MmProtectMdlSystemAddress (no ZwProtectVirtualMemory).
+ * 3. If the leaf PTE is still a clean shared read-only section page, unlock the
+ *    MDL and trigger process-private CoW via ZwProtectVirtualMemory -> copy ->
+ *    restore so shared clean PFNs in dwm/other apps are never modified. */
 static NTSTATUS WmWritePhysical(ULONG pid, ULONG_PTR va, const void* data, SIZE_T size) {
+    if (va < 0x10000ULL || va >= 0x00007FFFFFFFFFFFULL || size == 0 || size > WM_MAX_TRANSFER)
+        return STATUS_INVALID_PARAMETER;
+    if (va + size < va || va + size > 0x00007FFFFFFFFFFFULL)
+        return STATUS_INVALID_PARAMETER;
+
+    PEPROCESS process = NULL;
+    NTSTATUS status = WmLookupTargetProcess(pid, FALSE, &process);
+    if (!NT_SUCCESS(status)) return status;
+
     const UCHAR* source = (const UCHAR*)data;
     while (size) {
-        ULONG64 physical = 0;
-        NTSTATUS status = WmTranslatePhysical(pid, va, &physical);
-        if (!NT_SUCCESS(status)) return status;
-
-        SIZE_T chunk = 0x1000 - (SIZE_T)(physical & 0xFFF);
+        SIZE_T chunk = 0x1000 - (SIZE_T)(va & 0xFFF);
         if (chunk > size) chunk = size;
 
-        PHYSICAL_ADDRESS page;
-        page.QuadPart = (LONGLONG)(physical & ~0xFFFULL);
-        PVOID mapped = MmMapIoSpaceEx(page, 0x1000, PAGE_READWRITE);
-        if (!mapped) return STATUS_INSUFFICIENT_RESOURCES;
-        RtlCopyMemory((PUCHAR)mapped + (physical & 0xFFF), source, chunk);
-        MmUnmapIoSpace(mapped, 0x1000);
+        KAPC_STATE apc;
+        KeStackAttachProcess((PRKPROCESS)process, &apc);
+
+        PMDL mdl = IoAllocateMdl((PVOID)va, (ULONG)chunk, FALSE, FALSE, NULL);
+        if (!mdl) {
+            KeUnstackDetachProcess(&apc);
+            ObDereferenceObject(process);
+            return STATUS_INSUFFICIENT_RESOURCES;
+        }
+
+        BOOLEAN locked = FALSE;
+        __try {
+            MmProbeAndLockPages(mdl, KernelMode, IoReadAccess);
+            locked = TRUE;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            status = GetExceptionCode();
+        }
+
+        if (!locked) {
+            IoFreeMdl(mdl);
+            KeUnstackDetachProcess(&apc);
+            ObDereferenceObject(process);
+            return status;
+        }
+
+        ULONG64 leafPte = 0;
+        status = WmGetLeafPteCurrent(va, &leafPte);
+        if (NT_SUCCESS(status) && (leafPte & 0x2ULL) != 0) {
+            PVOID sys = MmGetSystemAddressForMdlSafe(mdl, NormalPagePriority | MdlMappingNoExecute);
+            if (!sys) {
+                status = STATUS_INSUFFICIENT_RESOURCES;
+            } else {
+                status = MmProtectMdlSystemAddress(mdl, PAGE_READWRITE);
+                if (NT_SUCCESS(status))
+                    RtlCopyMemory(sys, source, chunk);
+            }
+            MmUnlockPages(mdl);
+            IoFreeMdl(mdl);
+            KeUnstackDetachProcess(&apc);
+            if (!NT_SUCCESS(status)) {
+                ObDereferenceObject(process);
+                return status;
+            }
+        } else {
+            MmUnlockPages(mdl);
+            IoFreeMdl(mdl);
+            KeUnstackDetachProcess(&apc);
+
+            HANDLE hProc = NULL;
+            status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
+                                           PROCESS_VM_OPERATION, *PsProcessType,
+                                           KernelMode, &hProc);
+            if (!NT_SUCCESS(status)) {
+                ObDereferenceObject(process);
+                return status;
+            }
+
+            PVOID pBase = (PVOID)(va & ~0xFFFULL);
+            SIZE_T pSize = 0x1000;
+            ULONG oldProt = 0;
+            status = ZwProtectVirtualMemory(hProc, &pBase, &pSize, PAGE_READWRITE, &oldProt);
+            if (NT_SUCCESS(status)) {
+                SIZE_T transferred = 0;
+                status = WmCopyAcross(PsGetCurrentProcess(), (ULONG_PTR)source,
+                                      process, va, chunk, &transferred);
+                if (NT_SUCCESS(status) && transferred != chunk)
+                    status = STATUS_PARTIAL_COPY;
+
+                ULONG ignored = 0;
+                ZwProtectVirtualMemory(hProc, &pBase, &pSize, oldProt, &ignored);
+                ZwFlushInstructionCache(hProc, (PVOID)va, (ULONG)chunk);
+            }
+            ZwClose(hProc);
+            if (!NT_SUCCESS(status)) {
+                ObDereferenceObject(process);
+                return status;
+            }
+        }
 
         va += chunk;
         source += chunk;
         size -= chunk;
     }
+
+    ObDereferenceObject(process);
     return STATUS_SUCCESS;
 }
 
-/* Allocate `size` bytes inside `pid` with `protect`, through a kernel handle.
- * The size and protection are validated here rather than trusted, since a huge
- * size would drain the target. */
 static NTSTATUS WmAllocRemote(ULONG pid, SIZE_T size, ULONG protect,
     PULONG_PTR outAddress) {
     PEPROCESS process = NULL;
@@ -401,10 +471,10 @@ static NTSTATUS WmAllocRemote(ULONG pid, SIZE_T size, ULONG protect,
 
     *outAddress = 0;
     if (size == 0 || size > 0x2000000) return STATUS_INVALID_PARAMETER;
-    if (protect != PAGE_READWRITE && protect != PAGE_EXECUTE_READ &&
-        protect != PAGE_EXECUTE_READWRITE) return STATUS_INVALID_PARAMETER;
+    if (protect != PAGE_READWRITE && protect != PAGE_EXECUTE_READ)
+        return STATUS_INVALID_PARAMETER;
 
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
+    status = WmLookupTargetProcess(pid, FALSE, &process);
     if (!NT_SUCCESS(status)) return status;
 
     status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
@@ -424,81 +494,6 @@ static NTSTATUS WmAllocRemote(ULONG pid, SIZE_T size, ULONG protect,
     return STATUS_SUCCESS;
 }
 
-static VOID WmTrace(ULONG step, NTSTATUS st);
-
-/* Read a thread's registers and return errors through the request status.
- * This operation requests no suspension or register changes. */
-static NTSTATUS WmThreadRegs(ULONG threadId, PWM_REGS out) {
-    PETHREAD thread = NULL;
-    __declspec(align(16)) CONTEXT ctx;
-    KAPC_STATE apc;
-    BOOLEAN attached = FALSE;
-    NTSTATUS status;
-
-    RtlZeroMemory(out, sizeof(*out));
-    out->tid = threadId;
-
-    status = PsLookupThreadByThreadId((HANDLE)(ULONG_PTR)threadId, &thread);
-    WmTrace(10, status);
-    if (!NT_SUCCESS(status)) return status;
-
-    RtlZeroMemory(&ctx, sizeof(ctx));
-    ctx.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
-
-    KeStackAttachProcess(PsGetThreadProcess(thread), &apc);
-    attached = TRUE;
-    status = PsGetContextThread(thread, &ctx, UserMode);
-    WmTrace(11, status);
-    if (attached) KeUnstackDetachProcess(&apc);
-    if (NT_SUCCESS(status)) {
-        out->rip = (ULONGLONG)ctx.Rip;
-        out->rsp = (ULONGLONG)ctx.Rsp;
-        out->rbp = (ULONGLONG)ctx.Rbp;
-        out->rflags = (ULONGLONG)ctx.EFlags;
-        out->ok = 1;
-    }
-    ObDereferenceObject(thread);
-    return status;
-}
-
-/* Start a thread inside `pid` at `startAddress` with `parameter` in RCX.
- *
- * The caller is responsible for what sits at that address. Handing this a
- * module-backed function such as kernel32!LoadLibraryW keeps the thread start
- * inside a mapped image, which is what a thread-origin scan looks for; a
- * detached RWX stub would not survive that check.
- *
- * ZwCreateThreadEx is resolved through MmGetSystemRoutineAddress rather than
- * imported so the image links against the same ntoskrnl set the mapper already
- * resolves.
- */
-/* RtlCreateUserThread is present in ntoskrnl.lib, unlike ZwCreateThreadEx.
- * It creates a usermode thread in the process behind `ProcessHandle` and takes
- * a module-backed start address, which keeps the thread origin legitimate. */
-typedef NTSTATUS (NTAPI* PRTL_CREATE_USER_THREAD)(
-    HANDLE ProcessHandle,
-    PVOID SecurityDescriptor,
-    BOOLEAN CreateSuspended,
-    ULONG StackZeroBits,
-    SIZE_T StackReserved,
-    SIZE_T StackCommit,
-    PVOID StartAddress,
-    PVOID StartParameter,
-    PHANDLE ThreadHandle,
-    PCLIENT_ID ClientId);
-
-NTKERNELAPI NTSTATUS NTAPI RtlCreateUserThread(
-    HANDLE ProcessHandle,
-    PVOID SecurityDescriptor,
-    BOOLEAN CreateSuspended,
-    ULONG StackZeroBits,
-    SIZE_T StackReserved,
-    SIZE_T StackCommit,
-    PVOID StartAddress,
-    PVOID StartParameter,
-    PHANDLE ThreadHandle,
-    PCLIENT_ID ClientId);
-
 static NTSTATUS WmStartThread(ULONG pid, ULONG_PTR startAddress,
     ULONG_PTR parameter, PULONG outThreadId) {
     PEPROCESS process = NULL;
@@ -508,9 +503,10 @@ static NTSTATUS WmStartThread(ULONG pid, ULONG_PTR startAddress,
     NTSTATUS status;
 
     *outThreadId = 0;
-    if (pid == 0 || startAddress == 0) return STATUS_INVALID_PARAMETER;
+    if (startAddress < 0x10000ULL || startAddress >= 0x00007FFFFFFFFFFFULL)
+        return STATUS_INVALID_PARAMETER;
 
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
+    status = WmLookupTargetProcess(pid, FALSE, &process);
     if (!NT_SUCCESS(status)) return status;
 
     status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
@@ -530,36 +526,6 @@ static NTSTATUS WmStartThread(ULONG pid, ULONG_PTR startAddress,
     return STATUS_SUCCESS;
 }
 
-static NTSTATUS WmAllocAtRemote(ULONG pid, ULONG_PTR address, SIZE_T size,
-    ULONG protect, PULONG_PTR outAddress) {
-    PEPROCESS process = NULL;
-    HANDLE hProc = NULL;
-    PVOID base = (PVOID)address;
-    SIZE_T region = size;
-    NTSTATUS status;
-
-    *outAddress = 0;
-    if (!address || !size || size > 0x2000000) return STATUS_INVALID_PARAMETER;
-
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status)) return status;
-
-    status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
-                                   PROCESS_VM_OPERATION, *PsProcessType,
-                                   KernelMode, &hProc);
-    ObDereferenceObject(process);
-    if (!NT_SUCCESS(status)) return status;
-
-    status = ZwAllocateVirtualMemory(hProc, &base, 0, &region,
-                                     MEM_COMMIT | MEM_RESERVE, protect);
-    ZwClose(hProc);
-    if (!NT_SUCCESS(status)) return status;
-    if (!base) return STATUS_UNSUCCESSFUL;
-    *outAddress = (ULONG_PTR)base;
-    return STATUS_SUCCESS;
-}
-
-/* Release one MEM_RESERVE/MEM_COMMIT allocation inside `pid`. */
 static NTSTATUS WmFreeRemote(ULONG pid, ULONG_PTR address) {
     PEPROCESS process = NULL;
     HANDLE hProc = NULL;
@@ -567,9 +533,10 @@ static NTSTATUS WmFreeRemote(ULONG pid, ULONG_PTR address) {
     PVOID base;
     SIZE_T regionSize = 0;
 
-    if (pid == 0 || address < 0x10000ULL) return STATUS_INVALID_PARAMETER;
+    if (address < 0x10000ULL || address >= 0x00007FFFFFFFFFFFULL)
+        return STATUS_INVALID_PARAMETER;
 
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
+    status = WmLookupTargetProcess(pid, FALSE, &process);
     if (!NT_SUCCESS(status)) return status;
 
     status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
@@ -593,9 +560,14 @@ static NTSTATUS WmProtectRemote(ULONG pid, ULONG_PTR address, SIZE_T size,
     NTSTATUS status;
 
     *oldProtect = 0;
-    if (!address || !size) return STATUS_INVALID_PARAMETER;
+    if (address < 0x10000ULL || address >= 0x00007FFFFFFFFFFFULL || !size || size > 0x2000000)
+        return STATUS_INVALID_PARAMETER;
+    if (protect != PAGE_READONLY && protect != PAGE_READWRITE &&
+        protect != PAGE_EXECUTE_READ && protect != PAGE_WRITECOPY &&
+        protect != PAGE_EXECUTE_WRITECOPY)
+        return STATUS_INVALID_PARAMETER;
 
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
+    status = WmLookupTargetProcess(pid, FALSE, &process);
     if (!NT_SUCCESS(status)) return status;
 
     status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
@@ -609,52 +581,13 @@ static NTSTATUS WmProtectRemote(ULONG pid, ULONG_PTR address, SIZE_T size,
     return status;
 }
 
-/* Redirect one existing thread through a one-shot stub. Suspending first
- * keeps the context write from racing the thread's own execution. The stub is
- * responsible for restoring the original register state and RIP. */
-static NTSTATUS WmHijackThread(ULONG tid, ULONG_PTR startAddress,
-    ULONG_PTR parameter) {
-    PETHREAD threadObject = NULL;
-    HANDLE hThread = NULL;
-    CONTEXT context;
-    NTSTATUS status;
-    ULONG previous = 0;
-
-    if (tid == 0 || startAddress == 0) return STATUS_INVALID_PARAMETER;
-
-    status = PsLookupThreadByThreadId((HANDLE)(ULONG_PTR)tid, &threadObject);
-    if (!NT_SUCCESS(status)) return status;
-
-    status = ObOpenObjectByPointer(threadObject, OBJ_KERNEL_HANDLE, NULL,
-                                   THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT |
-                                   THREAD_SET_CONTEXT,
-                                   *PsThreadType, KernelMode, &hThread);
-    ObDereferenceObject(threadObject);
-    if (!NT_SUCCESS(status)) return status;
-
-    status = ZwSuspendThread(hThread, &previous);
-    if (!NT_SUCCESS(status)) { ZwClose(hThread); return status; }
-
-    RtlZeroMemory(&context, sizeof(context));
-    context.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
-    status = PsGetContextThread(threadObject, &context, KernelMode);
-    if (NT_SUCCESS(status)) {
-        context.Rip = startAddress;
-        context.Rcx = parameter;
-        status = PsSetContextThread(threadObject, &context, KernelMode);
-    }
-    ZwResumeThread(hThread, &previous);
-    ZwClose(hThread);
-    return status;
-}
-
 static NTSTATUS WmImageBaseOf(ULONG pid, PULONG_PTR imageBase) {
-    *imageBase = 0;
-
     PEPROCESS process = NULL;
-    NTSTATUS status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status))
-        return status;
+    NTSTATUS status;
+
+    *imageBase = 0;
+    status = WmLookupTargetProcess(pid, TRUE, &process);
+    if (!NT_SUCCESS(status)) return status;
 
     PPEB peb = PsGetProcessPeb(process);
     if (!peb) {
@@ -672,249 +605,35 @@ static NTSTATUS WmImageBaseOf(ULONG pid, PULONG_PTR imageBase) {
     return status;
 }
 
-// ---------------------------------------------------------------- process veil
-
-typedef struct _WM_VEIL {
-    ULONG       pid;
-    LIST_ENTRY* entry;   /* address of this process's ActiveProcessLinks       */
-    LIST_ENTRY* flink;   /* its neighbours before the unlink, for a restore    */
-    LIST_ENTRY* blink;
-    BOOLEAN     used;
-} WM_VEIL;
-
-static WM_VEIL g_veil[WM_VEIL_MAX];
-
-/* Check a candidate active-process list node using reciprocal links and
- * a bounded walk that must reach the System process (PID 4). pidDelta is the
- * signed offset from the list entry to the owning process ID. These checks
- * reduce false matches; they do not make concurrent mutation atomic.
- */
-static BOOLEAN WmIsProcessList(PLIST_ENTRY entry, LONG pidDelta) {
-    PLIST_ENTRY node = entry;
-
-    /* Cheap rejection first: a real list node is linked to itself by its
-     * neighbours. This keeps the expensive walk below off garbage candidates. */
-    __try {
-        if (!entry->Flink || !entry->Blink)
-            return FALSE;
-        if (entry->Flink->Blink != entry || entry->Blink->Flink != entry)
-            return FALSE;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER) {
-        return FALSE;
-    }
-
-    for (ULONG i = 0; i < 8192; i++) {
-        __try {
-            ULONG_PTR pid;
-
-            node = node->Flink;
-            if (!node || node == entry)
-                return FALSE;
-
-            pid = *(ULONG_PTR*)((PUCHAR)node + pidDelta);
-            if (pid == 4)              /* System */
-                return TRUE;
-
-            if (!node->Flink)
-                return FALSE;
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER) {
-            return FALSE;
-        }
-    }
-    return FALSE;
-}
-
-/* Probe nearby aligned fields for a candidate ActiveProcessLinks entry.
- * Use the process ID as an anchor and require list checks that include PID 4.
- * This relies on Windows-internal layout assumptions that may change.
- */
-static ULONG_PTR WmLinkOffset(PEPROCESS process) {
-    PUCHAR base = (PUCHAR)process;
-    ULONG_PTR pid = (ULONG_PTR)PsGetProcessId(process);
-    ULONG_PTR pidOffset;
-    LONG delta;
-
-    for (pidOffset = 0x80; pidOffset < 0xA40; pidOffset += sizeof(ULONG_PTR)) {
-        ULONG_PTR value;
-
-        __try {
-            value = *(ULONG_PTR*)(base + pidOffset);
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER) {
-            return 0;
-        }
-        if (value != pid)
-            continue;
-
-        for (delta = -0x40; delta <= 0x40; delta += (LONG)sizeof(ULONG_PTR)) {
-            LONG_PTR linkOffset;
-            PLIST_ENTRY entry;
-            LONG pidDelta;
-
-            if (delta == 0)
-                continue;
-
-            linkOffset = (LONG_PTR)pidOffset + delta;
-            if (linkOffset < 0x80 || linkOffset >= 0xA40)
-                continue;
-
-            entry = (PLIST_ENTRY)(base + linkOffset);
-            pidDelta = (LONG)((LONG_PTR)pidOffset - linkOffset);
-            if (WmIsProcessList(entry, pidDelta))
-                return (ULONG_PTR)linkOffset;
-        }
-    }
-    return 0;
-}
-
-static WM_VEIL* WmVeilSlot(ULONG pid) {
-    for (int i = 0; i < WM_VEIL_MAX; i++) {
-        if (g_veil[i].used && g_veil[i].pid == pid)
-            return &g_veil[i];
-    }
-    return NULL;
-}
-
-/* action != 0 detaches the process list entry; action == 0 attempts a restore.
- * A detached entry is self-linked to avoid retaining its former neighbours in
- * the entry itself. The saved neighbour pointers are used for a restore only
- * after checking that they still point at this entry: if either changed, the
- * saved values are stale and writing them would corrupt the list, which is a
- * 0x139 bugcheck. When that check fails the entry simply stays detached.
- */
-static NTSTATUS WmSetVeil(ULONG pid, BOOLEAN hide) {
-    PEPROCESS process = NULL;
-    NTSTATUS status;
-    WM_VEIL* slot;
-    ULONG_PTR linkOffset;
-    PLIST_ENTRY entry;
-
-    if (pid == 0)
-        return STATUS_INVALID_PARAMETER;
-
-    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)pid, &process);
-    if (!NT_SUCCESS(status))
-        return status;
-
-    if (!hide) {
-        WM_VEIL* found = WmVeilSlot(pid);
-        if (found) {
-            __try {
-                if (found->flink && found->blink &&
-                    found->flink->Blink == found->entry &&
-                    found->blink->Flink == found->entry) {
-                    found->entry->Flink = found->flink;
-                    found->entry->Blink = found->blink;
-                    found->flink->Blink = found->entry;
-                    found->blink->Flink = found->entry;
-                } else {
-                    /* Neighbours moved; remember this entry as unrestorable. */
-                    status = STATUS_UNSUCCESSFUL;
-                }
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER) {
-                status = GetExceptionCode();
-            }
-            found->used = FALSE;
-            found->pid = 0;
-            found->entry = NULL;
-            found->flink = NULL;
-            found->blink = NULL;
-        }
-        ObDereferenceObject(process);
-        return NT_SUCCESS(status) ? STATUS_SUCCESS : status;
-    }
-
-    /* Already hidden by us: success, nothing to do. Validate the remembered
-     * entry first - the EPROCESS may have been freed and the PID reused, in
-     * which case the slot is stale and must not short-circuit a real hide. */
-    slot = WmVeilSlot(pid);
-    if (slot) {
-        BOOLEAN stillDetached = FALSE;
-        __try {
-            stillDetached = (slot->entry != NULL && slot->entry->Flink == slot->entry);
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER) {
-            stillDetached = FALSE;
-        }
-        if (stillDetached) {
-            ObDereferenceObject(process);
-            return STATUS_SUCCESS;
-        }
-        slot->used = FALSE;
-        slot->pid = 0;
-        slot->entry = NULL;
-        slot->flink = NULL;
-        slot->blink = NULL;
-    }
-
-    linkOffset = WmLinkOffset(process);
-    if (!linkOffset) {
-        ObDereferenceObject(process);
-        return STATUS_NOT_FOUND;
-    }
-
-    slot = NULL;
-    for (int i = 0; i < WM_VEIL_MAX; i++) {
-        if (!g_veil[i].used) {
-            slot = &g_veil[i];
-            break;
-        }
-    }
-    if (!slot) {
-        ObDereferenceObject(process);
-        return STATUS_INSUFFICIENT_RESOURCES;
-    }
-
-    entry = (PLIST_ENTRY)((PUCHAR)process + linkOffset);
-
-    /* Never unlink System, and never touch an entry that is already detached. */
-    if (pid == 4) {
-        ObDereferenceObject(process);
-        return STATUS_INVALID_PARAMETER;
-    }
-    if (entry->Flink == entry) {
-        ObDereferenceObject(process);
-        return STATUS_SUCCESS;
-    }
-
-    __try {
-        /* Refuse to unlink an entry whose neighbours do not agree it is linked;
-         * that state means the list is already inconsistent. */
-        if (entry->Flink->Blink != entry || entry->Blink->Flink != entry) {
-            status = STATUS_UNSUCCESSFUL;
-        } else {
-            slot->flink = entry->Flink;
-            slot->blink = entry->Blink;
-            entry->Flink->Blink = entry->Blink;
-            entry->Blink->Flink = entry->Flink;
-            entry->Flink = entry;
-            entry->Blink = entry;
-            slot->entry = entry;
-            slot->pid = pid;
-            slot->used = TRUE;
-        }
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER) {
-        status = GetExceptionCode();
-    }
-
-    ObDereferenceObject(process);
-    return NT_SUCCESS(status) ? STATUS_SUCCESS : status;
-}
-
 // ---------------------------------------------------------------- dispatch
 
 static NTSTATUS WmCreate(PDEVICE_OBJECT deviceObject, PIRP irp) {
     UNREFERENCED_PARAMETER(deviceObject);
-    if (InterlockedCompareExchange(&g_unloadArmed, 0, 0) != 0) {
-        irp->IoStatus.Status = STATUS_DEVICE_NOT_READY;
+
+    if (InterlockedCompareExchange(&g_unloadArmed, 0, 0) != 0 ||
+        WmIsDisallowedCaller(PsGetCurrentProcess())) {
+        irp->IoStatus.Status = STATUS_ACCESS_DENIED;
         irp->IoStatus.Information = 0;
         IoCompleteRequest(irp, IO_NO_INCREMENT);
-        return STATUS_DEVICE_NOT_READY;
+        return STATUS_ACCESS_DENIED;
     }
+
+    const LONG callerPid = (LONG)(ULONG_PTR)PsGetCurrentProcessId();
+    for (;;) {
+        const LONG cur = InterlockedCompareExchange(&g_ownerPid, callerPid, 0);
+        if (cur == 0 || cur == callerPid) break;
+
+        PEPROCESS ownerProc = NULL;
+        if (NT_SUCCESS(PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)cur, &ownerProc))) {
+            ObDereferenceObject(ownerProc);
+            irp->IoStatus.Status = STATUS_ACCESS_DENIED;
+            irp->IoStatus.Information = 0;
+            IoCompleteRequest(irp, IO_NO_INCREMENT);
+            return STATUS_ACCESS_DENIED;
+        }
+        InterlockedCompareExchange(&g_ownerPid, callerPid, cur);
+    }
+
     InterlockedIncrement(&g_openHandles);
     irp->IoStatus.Status = STATUS_SUCCESS;
     irp->IoStatus.Information = 0;
@@ -924,10 +643,13 @@ static NTSTATUS WmCreate(PDEVICE_OBJECT deviceObject, PIRP irp) {
 
 static NTSTATUS WmClose(PDEVICE_OBJECT deviceObject, PIRP irp) {
     UNREFERENCED_PARAMETER(deviceObject);
-    if (InterlockedDecrement(&g_openHandles) <= 0 &&
-        InterlockedCompareExchange(&g_unloadArmed, 0, 0) != 0) {
-        g_key = 0;
-        RtlZeroMemory(g_nameToken, sizeof(g_nameToken));
+    if (InterlockedDecrement(&g_openHandles) <= 0) {
+        InterlockedExchange(&g_openHandles, 0);
+        InterlockedExchange(&g_ownerPid, 0);
+        if (InterlockedCompareExchange(&g_unloadArmed, 0, 0) != 0) {
+            g_key = 0;
+            RtlSecureZeroMemory(g_nameToken, sizeof(g_nameToken));
+        }
     }
     irp->IoStatus.Status = STATUS_SUCCESS;
     irp->IoStatus.Information = 0;
@@ -946,14 +668,19 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
     NTSTATUS status = STATUS_INVALID_PARAMETER;
     ULONG information = 0;
 
+    const LONG callerPid = (LONG)(ULONG_PTR)PsGetCurrentProcessId();
+    if (callerPid == 0 || callerPid != InterlockedCompareExchange(&g_ownerPid, 0, 0)) {
+        irp->IoStatus.Status = STATUS_ACCESS_DENIED;
+        irp->IoStatus.Information = 0;
+        IoCompleteRequest(irp, IO_NO_INCREMENT);
+        return STATUS_ACCESS_DENIED;
+    }
+
     __try {
         if (inputLength >= sizeof(ULONG) && systemBuffer) {
-            /* Peek only the key: under METHOD_BUFFERED the SystemBuffer is both
-             * request and reply, so each branch copies its request out before
-             * any transfer overwrites that memory. */
             ULONG key = *(ULONG*)systemBuffer;
 
-            if (key != g_key) {
+            if (key == 0 || key != g_key) {
                 status = STATUS_ACCESS_DENIED;
             } else if (controlCode == WM_IO_READ) {
                 WM_PACKET p;
@@ -965,8 +692,7 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                         status = STATUS_INVALID_PARAMETER;
                     } else {
                         status = WmReadRemote(p.pid, p.address, systemBuffer, (SIZE_T)p.size);
-                        if (NT_SUCCESS(status))
-                            information = (ULONG)p.size;   /* bounded above */
+                        if (NT_SUCCESS(status)) information = (ULONG)p.size;
                     }
                 }
             } else if (controlCode == WM_IO_WRITE) {
@@ -975,8 +701,7 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                     status = STATUS_INVALID_PARAMETER;
                 } else {
                     RtlCopyMemory(&p, systemBuffer, sizeof(p));
-                    if (p.size == 0 || p.size > WM_MAX_TRANSFER ||
-                        p.size > inputLength - sizeof(p)) {
+                    if (p.size == 0 || p.size > WM_MAX_TRANSFER || p.size > inputLength - sizeof(p)) {
                         status = STATUS_INVALID_PARAMETER;
                     } else {
                         status = WmWriteRemote(p.pid, p.address,
@@ -989,144 +714,77 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                     status = STATUS_INVALID_PARAMETER;
                 } else {
                     RtlCopyMemory(&p, systemBuffer, sizeof(p));
-                    if (p.size == 0 || p.size > WM_MAX_TRANSFER ||
-                        p.size > inputLength - sizeof(p)) {
+                    if (p.size == 0 || p.size > WM_MAX_TRANSFER || p.size > inputLength - sizeof(p)) {
                         status = STATUS_INVALID_PARAMETER;
                     } else {
                         status = WmWritePhysical(p.pid, p.address,
                             (PUCHAR)systemBuffer + sizeof(p), (SIZE_T)p.size);
                     }
                 }
-            // WM_IO_V2P (VA->PA translation oracle) removed: bring-up
-            // diagnostic only, no client depends on it. WmTranslatePhysical
-            // itself stays (WmWritePhysical needs it internally).
             } else if (controlCode == WM_IO_BASE) {
                 WM_PACKET p;
-                if (inputLength < sizeof(p)) {
-                    status = STATUS_INVALID_PARAMETER;
+                if (inputLength < sizeof(p) || outputLength < sizeof(ULONG_PTR)) {
+                    status = (inputLength < sizeof(p)) ? STATUS_INVALID_PARAMETER : STATUS_BUFFER_TOO_SMALL;
                 } else {
                     RtlCopyMemory(&p, systemBuffer, sizeof(p));
                     ULONG_PTR base = 0;
-                    if (outputLength < sizeof(ULONG_PTR)) {
-                        /* Never report success with nothing written: the caller
-                         * would take a stale/zero buffer as the answer. */
-                        status = STATUS_BUFFER_TOO_SMALL;
-                    } else {
-                        status = WmImageBaseOf(p.pid, &base);
-                        if (NT_SUCCESS(status)) {
-                            *(ULONG_PTR*)systemBuffer = base;
-                            information = sizeof(ULONG_PTR);
-                        }
+                    status = WmImageBaseOf(p.pid, &base);
+                    if (NT_SUCCESS(status)) {
+                        *(ULONG_PTR*)systemBuffer = base;
+                        information = sizeof(ULONG_PTR);
                     }
                 }
             } else if (controlCode == WM_IO_PEB) {
                 WM_PACKET p;
-                if (inputLength < sizeof(p)) {
-                    status = STATUS_INVALID_PARAMETER;
+                if (inputLength < sizeof(p) || outputLength < sizeof(ULONG_PTR)) {
+                    status = (inputLength < sizeof(p)) ? STATUS_INVALID_PARAMETER : STATUS_BUFFER_TOO_SMALL;
                 } else {
                     RtlCopyMemory(&p, systemBuffer, sizeof(p));
                     PEPROCESS process = NULL;
-                    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)p.pid, &process);
+                    status = WmLookupTargetProcess(p.pid, TRUE, &process);
                     if (NT_SUCCESS(status)) {
                         PPEB peb = PsGetProcessPeb(process);
                         ObDereferenceObject(process);
                         if (!peb) {
                             status = STATUS_UNSUCCESSFUL;
-                        } else if (outputLength < sizeof(ULONG_PTR)) {
-                            status = STATUS_BUFFER_TOO_SMALL;
                         } else {
                             *(ULONG_PTR*)systemBuffer = (ULONG_PTR)peb;
                             information = sizeof(ULONG_PTR);
                         }
                     }
                 }
-            } else if (controlCode == WM_IO_REGION) {
-                WM_PACKET p;
-                if (inputLength < sizeof(p)) {
-                    status = STATUS_INVALID_PARAMETER;
-                } else {
-                    RtlCopyMemory(&p, systemBuffer, sizeof(p));
-                    PEPROCESS process = NULL;
-                    status = PsLookupProcessByProcessId((HANDLE)(ULONG_PTR)p.pid, &process);
-                    if (NT_SUCCESS(status)) {
-                        HANDLE h = NULL;
-                        status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
-                            PROCESS_QUERY_INFORMATION, *PsProcessType, KernelMode, &h);
-                        if (NT_SUCCESS(status)) {
-                            WM_MBI mbi;
-                            SIZE_T ret = 0;
-                            RtlZeroMemory(&mbi, sizeof(mbi));
-                            status = ZwQueryVirtualMemory(h, (PVOID)p.address,
-                                0 /* MemoryBasicInformation */, &mbi, sizeof(mbi), &ret);
-                            if (NT_SUCCESS(status)) {
-                                if (outputLength < sizeof(WM_REGION)) {
-                                    status = STATUS_BUFFER_TOO_SMALL;
-                                } else {
-                                    PWM_REGION out = (PWM_REGION)systemBuffer;
-                                    out->state = mbi.State;
-                                    out->protect = mbi.Protect;
-                                    out->type = mbi.Type;
-                                    out->pad = 0;
-                                    out->base = (ULONG_PTR)mbi.BaseAddress;
-                                    out->size = mbi.RegionSize;
-                                    information = sizeof(WM_REGION);
-                                }
-                            }
-                            ZwClose(h);
-                        }
-                        ObDereferenceObject(process);
-                    }
-                }
             } else if (controlCode == WM_IO_BATCH) {
-                /* Copy the request out of the system buffer first: the reply
-                 * overwrites that same buffer from offset 0. */
                 WM_BATCH req;
                 if (inputLength >= sizeof(WM_BATCH))
                     RtlCopyMemory(&req, systemBuffer, sizeof(WM_BATCH));
                 else
                     RtlZeroMemory(&req, sizeof(WM_BATCH));
 
-                /* The reply is req.total data bytes followed by req.count
-                 * status bytes, so BOTH must fit in the output buffer and in
-                 * the transfer cap. The subtractions are written so they can
-                 * never wrap. */
                 if (req.count == 0 || req.count > WM_BATCH_MAX ||
                     inputLength < sizeof(WM_BATCH) ||
                     req.count > outputLength ||
-                    req.total > outputLength - req.total ||
+                    req.total > outputLength - req.count ||
                     req.total > WM_MAX_TRANSFER ||
                     req.count > WM_MAX_TRANSFER - req.total) {
                     status = STATUS_INVALID_PARAMETER;
                 } else {
                     PEPROCESS process = NULL;
-                    status = PsLookupProcessByProcessId(
-                        (HANDLE)(ULONG_PTR)req.pid, &process);
+                    status = WmLookupTargetProcess(req.pid, TRUE, &process);
                     if (NT_SUCCESS(status)) {
                         PUCHAR base = (PUCHAR)systemBuffer;
                         PUCHAR flags = base + req.total;
-
-                        /*
-                         * Clear the WHOLE reply area before filling any of it.
-                         * Only the requested ranges are written below, so a gap
-                         * between them - or a range whose copy fails - would
-                         * otherwise return stale system-buffer bytes, a
-                         * kernel-memory disclosure to user mode.
-                         */
                         RtlZeroMemory(base, (SIZE_T)req.total + (SIZE_T)req.count);
 
                         for (ULONG i = 0; i < req.count; i++) {
                             PWM_ITEM it = &req.items[i];
                             flags[i] = 0;
-                            /* Range test must not overflow: offset+size could
-                             * wrap 32-bit and let a huge offset through. */
                             if (it->size == 0 ||
                                 it->offset > req.total ||
                                 it->size > req.total - it->offset ||
                                 it->size > WM_MAX_TRANSFER) continue;
                             SIZE_T transferred = 0;
                             NTSTATUS st = WmCopyAcross(process, it->address,
-                                PsGetCurrentProcess(),
-                                (ULONG_PTR)(base + it->offset),
+                                PsGetCurrentProcess(), (ULONG_PTR)(base + it->offset),
                                 (SIZE_T)it->size, &transferred);
                             if (NT_SUCCESS(st) && transferred == it->size)
                                 flags[i] = 1;
@@ -1147,8 +805,7 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                     if (outputLength < sizeof(ULONG_PTR) || req.size == 0) {
                         status = STATUS_BUFFER_TOO_SMALL;
                     } else {
-                        status = WmAllocRemote(req.pid, (SIZE_T)req.size,
-                                               req.protect, &allocated);
+                        status = WmAllocRemote(req.pid, (SIZE_T)req.size, req.protect, &allocated);
                         if (NT_SUCCESS(status)) {
                             *(ULONG_PTR*)systemBuffer = allocated;
                             information = (ULONG)sizeof(ULONG_PTR);
@@ -1166,29 +823,10 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                         status = STATUS_BUFFER_TOO_SMALL;
                     } else {
                         status = WmStartThread(req.pid, (ULONG_PTR)req.start,
-                                               (ULONG_PTR)req.parameter, &tid);
+                            (ULONG_PTR)req.parameter, &tid);
                         if (NT_SUCCESS(status)) {
                             *(ULONG*)systemBuffer = tid;
                             information = (ULONG)sizeof(ULONG);
-                        }
-                    }
-                }
-            } else if (controlCode == WM_IO_ALLOC_AT) {
-                WM_ALLOC_AT_REQ req;
-                if (inputLength < sizeof(req)) {
-                    status = STATUS_INVALID_PARAMETER;
-                } else {
-                    RtlCopyMemory(&req, systemBuffer, sizeof(req));
-                    ULONG_PTR allocated = 0;
-                    if (outputLength < sizeof(ULONG_PTR) || !req.address) {
-                        status = STATUS_BUFFER_TOO_SMALL;
-                    } else {
-                        status = WmAllocAtRemote(req.pid, (ULONG_PTR)req.address,
-                                                  (SIZE_T)req.size, req.protect,
-                                                  &allocated);
-                        if (NT_SUCCESS(status)) {
-                            *(ULONG_PTR*)systemBuffer = allocated;
-                            information = (ULONG)sizeof(ULONG_PTR);
                         }
                     }
                 }
@@ -1203,34 +841,11 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                         status = STATUS_BUFFER_TOO_SMALL;
                     } else {
                         status = WmProtectRemote(req.pid, (ULONG_PTR)req.address,
-                                                  (SIZE_T)req.size, req.protect,
-                                                  &oldProtect);
+                            (SIZE_T)req.size, req.protect, &oldProtect);
                         if (NT_SUCCESS(status)) {
                             *(ULONG*)systemBuffer = oldProtect;
                             information = (ULONG)sizeof(ULONG);
                         }
-                    }
-                }
-            } else if (controlCode == WM_IO_HIJACK) {
-                WM_HIJACK_REQ req;
-                if (inputLength < sizeof(req)) {
-                    status = STATUS_INVALID_PARAMETER;
-                } else {
-                    RtlCopyMemory(&req, systemBuffer, sizeof(req));
-                    status = WmHijackThread(req.tid, (ULONG_PTR)req.start,
-                                            (ULONG_PTR)req.parameter);
-                }
-            } else if (controlCode == WM_IO_CONTEXT) {
-                WM_CTX_REQ req;
-                if (inputLength < sizeof(req)) {
-                    status = STATUS_INVALID_PARAMETER;
-                } else {
-                    RtlCopyMemory(&req, systemBuffer, sizeof(req));
-                    if (outputLength < sizeof(WM_REGS) || req.tid == 0) {
-                        status = STATUS_BUFFER_TOO_SMALL;
-                    } else {
-                        status = WmThreadRegs(req.tid, (PWM_REGS)systemBuffer);
-                        if (NT_SUCCESS(status)) information = sizeof(WM_REGS);
                     }
                 }
             } else if (controlCode == WM_IO_FREE) {
@@ -1241,9 +856,6 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                     RtlCopyMemory(&req, systemBuffer, sizeof(req));
                     status = WmFreeRemote(req.pid, (ULONG_PTR)req.address);
                 }
-            } else if (controlCode == WM_IO_VEIL) {
-                // Process-list unlinking stayed out of this build (PatchGuard).
-                status = STATUS_SUCCESS;
             } else if (controlCode == WM_IO_UNLOAD) {
                 if (InterlockedCompareExchange(&g_unloadArmed, 1, 0) == 0) {
                     if (deviceObject && deviceObject->DriverObject) {
@@ -1269,25 +881,24 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
     return status;
 }
 
-// ---------------------------------------------------------------- driver init
+// ---------------------------------------------------------------- init
 
 static NTSTATUS WmInit(PDRIVER_OBJECT driverObject, PUNICODE_STRING registryPath) {
+    static const USHORT kDevPrefix[] = {
+        XW('\\'), XW('D'), XW('e'), XW('v'), XW('i'), XW('c'), XW('e'), XW('\\')
+    };
     UNREFERENCED_PARAMETER(registryPath);
 
     UNICODE_STRING deviceName;
     PDEVICE_OBJECT device = NULL;
-    NTSTATUS status;
+    NTSTATUS status = STATUS_OBJECT_NAME_COLLISION;
+    WCHAR nameBuf[48];
 
-    // Random-looking per-boot device name derived from the machine BootId.
-    // Attempt 0 is the bare token; later attempts append a decimal suffix if
-    // an earlier mapping this boot already took the name.
-    status = STATUS_OBJECT_NAME_COLLISION;
     for (ULONG attempt = 0; attempt < 10 && status == STATUS_OBJECT_NAME_COLLISION; attempt++) {
-        WCHAR nameBuf[48] = { 0 };
-        const WCHAR base[] = L"\\Device\\";
-        USHORT len = (USHORT)(sizeof(base) / sizeof(WCHAR) - 1);
-        USHORT pos = 0;
-        for (USHORT i = 0; i < len; i++) nameBuf[pos++] = base[i];
+        RtlZeroMemory(nameBuf, sizeof(nameBuf));
+        const USHORT prefixLen = (USHORT)(sizeof(kDevPrefix) / sizeof(kDevPrefix[0]));
+        WmDecodeW(kDevPrefix, prefixLen, nameBuf);
+        USHORT pos = prefixLen;
         for (USHORT i = 0; i < WM_NAME_CHARS; i++) nameBuf[pos++] = g_nameToken[i];
         if (attempt > 0) {
             ULONG val = attempt;
@@ -1302,33 +913,24 @@ static NTSTATUS WmInit(PDRIVER_OBJECT driverObject, PUNICODE_STRING registryPath
         status = IoCreateDevice(driverObject, 0, &deviceName, FILE_DEVICE_UNKNOWN,
             FILE_DEVICE_SECURE_OPEN, FALSE, &device);
     }
-    if (!NT_SUCCESS(status)) {
-        return status;
-    }
+    RtlSecureZeroMemory(nameBuf, sizeof(nameBuf));
+    if (!NT_SUCCESS(status)) return status;
 
     device->Flags |= DO_BUFFERED_IO;
     device->Flags &= ~DO_DEVICE_INITIALIZING;
 
-    driverObject->MajorFunction[IRP_MJ_CREATE]         = WmCreate;
-    driverObject->MajorFunction[IRP_MJ_CLOSE]          = WmClose;
+    driverObject->MajorFunction[IRP_MJ_CREATE] = WmCreate;
+    driverObject->MajorFunction[IRP_MJ_CLOSE] = WmClose;
     driverObject->MajorFunction[IRP_MJ_DEVICE_CONTROL] = WmDispatch;
-
     return STATUS_SUCCESS;
 }
 
-// ---------------------------------------------------------------- init thread
-
-static VOID WmTrace(ULONG step, NTSTATUS st) {
-    UNREFERENCED_PARAMETER(step);
-    UNREFERENCED_PARAMETER(st);
-}
-
 static VOID WmStartup(PVOID context) {
+    static const USHORT kDrvPrefix[] = {
+        XW('\\'), XW('D'), XW('r'), XW('i'), XW('v'), XW('e'), XW('r'), XW('\\')
+    };
     UNREFERENCED_PARAMETER(context);
 
-    WmTrace(1, 0);
-
-    // Clean system-thread context: registry + object namespace ops are legal.
     ULONG bootId = 0;
     if (!NT_SUCCESS(WmReadBootId(&bootId)) || bootId == 0) {
         LARGE_INTEGER systemTime;
@@ -1337,19 +939,15 @@ static VOID WmStartup(PVOID context) {
     }
     g_key = WmComputeKey(bootId);
     WmMakeNameToken(bootId);
-    WmTrace(2, 0);
 
-    // IoCreateDriver fails with STATUS_OBJECT_NAME_COLLISION if the name
-    // already exists (previous mapping this boot, no unload path for it).
-    // Probe sequential suffixes until a free name is found.
     NTSTATUS status = STATUS_OBJECT_NAME_COLLISION;
+    WCHAR nameBuf[48];
     for (ULONG attempt = 0; attempt < 10 && status == STATUS_OBJECT_NAME_COLLISION; attempt++) {
-        WCHAR nameBuf[48] = { 0 };
         UNICODE_STRING driverName;
-        const WCHAR base[] = L"\\Driver\\";
-        USHORT len = (USHORT)(sizeof(base) / sizeof(WCHAR) - 1);
-        USHORT pos = 0;
-        for (USHORT i = 0; i < len; i++) nameBuf[pos++] = base[i];
+        RtlZeroMemory(nameBuf, sizeof(nameBuf));
+        const USHORT prefixLen = (USHORT)(sizeof(kDrvPrefix) / sizeof(kDrvPrefix[0]));
+        WmDecodeW(kDrvPrefix, prefixLen, nameBuf);
+        USHORT pos = prefixLen;
         for (USHORT i = 0; i < WM_NAME_CHARS; i++) nameBuf[pos++] = g_nameToken[i];
         if (attempt > 0) {
             ULONG val = attempt;
@@ -1362,15 +960,12 @@ static VOID WmStartup(PVOID context) {
         RtlInitUnicodeString(&driverName, nameBuf);
 
         status = IoCreateDriver(&driverName, WmInit);
-        WmTrace(3, status); // IoCreateDriver
     }
+    RtlSecureZeroMemory(nameBuf, sizeof(nameBuf));
 
     PsTerminateSystemThread(STATUS_SUCCESS);
 }
 
-// ---------------------------------------------------------------- entry
-
-// Keep the mapped entry point limited to starting the initialization thread.
 NTSTATUS DriverEntry(PVOID parameterOne, PVOID parameterTwo) {
     UNREFERENCED_PARAMETER(parameterOne);
     UNREFERENCED_PARAMETER(parameterTwo);
@@ -1378,8 +973,7 @@ NTSTATUS DriverEntry(PVOID parameterOne, PVOID parameterTwo) {
     HANDLE thread = NULL;
     NTSTATUS status = PsCreateSystemThread(&thread, THREAD_ALL_ACCESS,
         NULL, NULL, NULL, WmStartup, NULL);
-    if (!NT_SUCCESS(status))
-        return status;
+    if (!NT_SUCCESS(status)) return status;
 
     ZwClose(thread);
     return STATUS_SUCCESS;

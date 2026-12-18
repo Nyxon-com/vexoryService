@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// All RVAs and field offsets verified directly against ROB RUN (Unity 6000.3.18f1 x64 IL2CPP)
+// All RVAs and field offsets verified against ROB RUN (Dec 18 2026 build, Unity 6000.3.18f1 x64 IL2CPP)
 // GameAssembly.dll ImageBase = 0x180000000
 
 namespace rr::offsets {
@@ -22,97 +22,95 @@ namespace il2cpp {
 // Verified GameAssembly.dll RVAs
 namespace rva {
     // Unity Entry & Core Game
-    constexpr uintptr_t UnityEntry_Awake                              = 0x10A9690;
-    constexpr uintptr_t UnityEntry_Update                             = 0x10A9C10;
-    constexpr uintptr_t UnityEntry_get_Game                           = 0x07AC000;
-    constexpr uintptr_t Game_Update                                   = 0x1098E90;
-    constexpr uintptr_t BuiltInUpdater_UpdateCursorLockMode           = 0x1092900;
+    constexpr uintptr_t UnityEntry_Awake                              = 0x0EA85A0;
+    constexpr uintptr_t UnityEntry_Update                             = 0x0EA8B20;
+    constexpr uintptr_t UnityEntry_get_Game                           = 0x0708000;
+    constexpr uintptr_t Game_Update                                   = 0x0E98F20;
+    constexpr uintptr_t BuiltInUpdater_UpdateCursorLockMode           = 0x0E915C0;
 
     // Anti-Cheat / Telemetry / Error Handling
-    constexpr uintptr_t EosInitializer_Initialize                     = 0x10AAE00;
-    constexpr uintptr_t EosPlatformInterfaces_Set                     = 0x35DA270;
-    constexpr uintptr_t StartGameProcessor_SendViolationType          = 0x10B9190;
-    constexpr uintptr_t StartGameProcessor_IntegrityCallback          = 0x10B93B0; // <Process>b__14_0
-    constexpr uintptr_t EOS_OnClientIntegrityViolated_EntryPoint      = 0x10899E0;
-    constexpr uintptr_t SecurityViolationCheckUpdater_Update          = 0x10E5110;
-    constexpr uintptr_t UserBanCheckUpdater_Update                    = 0x10E7AE0;
-    constexpr uintptr_t PlayerInfoReporter_Report                     = 0x10E2390;
-    constexpr uintptr_t AntiCheatBattleUpdater_Update                 = 0x0D4DB90;
-    constexpr uintptr_t AntiCheatBattleUpdater_BeginSession           = 0x0D4CF40;
+    constexpr uintptr_t EosInitializer_Initialize                     = 0x0EA9D40;
+    constexpr uintptr_t EosPlatformInterfaces_Set                     = 0x2E290E0;
+    constexpr uintptr_t StartGameProcessor_SendViolationType          = 0x0EB7800;
+    constexpr uintptr_t StartGameProcessor_IntegrityCallback          = 0x0EB7A20; // <Process>b__14_0
+    constexpr uintptr_t EOS_OnClientIntegrityViolated_EntryPoint      = 0x0E886A0;
+    constexpr uintptr_t SecurityViolationCheckUpdater_Update          = 0x0EE5AC0;
+    constexpr uintptr_t UserBanCheckUpdater_Update                    = 0x0EEA260;
+    constexpr uintptr_t PlayerInfoReporter_Report                     = 0x0EE2390;
+    constexpr uintptr_t AntiCheatBattleUpdater_Update                 = 0x0C9BF80;
+    constexpr uintptr_t AntiCheatBattleUpdater_BeginSession           = 0x0C9B330;
 
     // Lazy P/Invoke cached pointers & runtime globals in GameAssembly.dll .data
-    constexpr uintptr_t PInvoke_EOS_AddNotifyClientIntegrityViolated  = 0x86B20F8;
-    constexpr uintptr_t PInvoke_EOS_Platform_GetAntiCheatClientInterface = 0x86B2BB8;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_GetModuleBuildId  = 0x86B2130;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_BeginSession      = 0x86B2120;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_EndSession        = 0x86B2128;
-    constexpr uintptr_t PInvoke_SteamAPI_RestartAppIfNecessary        = 0x86AF648;
-    constexpr uintptr_t Il2Cpp_DomainGlobal                           = 0x86D9608;
+    constexpr uintptr_t PInvoke_EOS_AddNotifyClientIntegrityViolated  = 0x78D2900;
+    constexpr uintptr_t PInvoke_EOS_Platform_GetAntiCheatClientInterface = 0x78D33C0;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_GetModuleBuildId  = 0x78D2938;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_BeginSession      = 0x78D2928;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_EndSession        = 0x78D2930;
+    constexpr uintptr_t PInvoke_SteamAPI_RestartAppIfNecessary        = 0x78D06D0;
+    constexpr uintptr_t Il2Cpp_DomainGlobal                           = 0x78F7388;
 
     // BroadPhase Physics Callbacks (IBroadPhaseCallback::HandleContact)
-    constexpr uintptr_t ClientShooterBroadPhase_HandleContact         = 0x0E82620;
-    constexpr uintptr_t ShooterBroadPhase_HandleContact               = 0x465C500;
-    constexpr uintptr_t HubBroadPhase_HandleContact                   = 0x4638E80;
-    constexpr uintptr_t PrisonBroadPhase_HandleContact                = 0x463B030;
-    constexpr uintptr_t DefaultBroadPhase_HandleContact               = 0x4638C10;
+    constexpr uintptr_t ClientShooterBroadPhase_HandleContact         = 0x0D38880;
+    constexpr uintptr_t ShooterBroadPhase_HandleContact               = 0x40E1B90;
+    constexpr uintptr_t HubBroadPhase_HandleContact                   = 0x40BE0D0;
+    constexpr uintptr_t PrisonBroadPhase_HandleContact                = 0x40C0280;
+    constexpr uintptr_t DefaultBroadPhase_HandleContact               = 0x40BDE60;
 
     // Character, Physics & Prediction
-    constexpr uintptr_t CharacterTransformModel_SetPosition_XYZ       = 0x48CF250;
-    constexpr uintptr_t CharacterTransformModel_SetPosition_Vec3      = 0x48DBA20;
-    constexpr uintptr_t CharacterTransformModel_get_X                 = 0x08361C0;
-    constexpr uintptr_t CharacterTransformModel_get_Y                 = 0x08361D0;
-    constexpr uintptr_t CharacterTransformModel_get_Z                 = 0x08361E0;
-    constexpr uintptr_t TransformModel_SetPosition_XYZ                = 0x48ED500;
-    constexpr uintptr_t TransformModel_SetPosition_Vec3               = 0x48ED460;
-    constexpr uintptr_t TransformModel_get_X                          = 0x48ED7B0;
-    constexpr uintptr_t TransformModel_get_Y                          = 0x48ED800;
-    constexpr uintptr_t TransformModel_get_Z                          = 0x48ED850;
-    constexpr uintptr_t CharacterTransformExt_SetPosition             = 0x39642D0;
-    constexpr uintptr_t PhysicsSceneModel_Warp                        = 0x494B670;
-    constexpr uintptr_t PhysicsSceneModel_SetLinearVelocity           = 0x494B210;
-    constexpr uintptr_t PhysicsSceneModel_SetEnabled                  = 0x494B120;
-    constexpr uintptr_t PhysicsSceneModel_Awake                       = 0x4945FF0;
-    constexpr uintptr_t BattleCharacterExt_IsDisabledNonStatic        = 0x3955050;
-    constexpr uintptr_t SimulatePreviousTicksUpdater_Update           = 0x0E77440;
-    constexpr uintptr_t SimulateNewTickUpdater_Update                 = 0x0E773A0;
-    constexpr uintptr_t PredictionSimulationModel_IsNeedRecon         = 0x0E72460;
-    constexpr uintptr_t UpdateCharsRuntimeModelsUpdater_Update        = 0x0E7B3F0;
-    constexpr uintptr_t UpdateCharsRuntimeModelsUpdater_NeedUpdate    = 0x0E7B0B0;
-    constexpr uintptr_t BattleCharPredictionPosUpdater_Update         = 0x0CD4BF0;
-    constexpr uintptr_t MovementInterpolationUpdater_OnUpdate         = 0x0CDD320;
-    constexpr uintptr_t DoorPhysicsStateSystem_Tick                   = 0x41195B0;
-    constexpr uintptr_t DoorPhysicsModel_SyncPhysicsWithState         = 0x4984B90;
-    constexpr uintptr_t LocationSafeDoorModel_get_IsUnlocked          = 0x4965CA0;
-    constexpr uintptr_t LocationSafeDoorModel_set_IsUnlocked          = 0x4965D50;
+    constexpr uintptr_t CharacterTransformModel_SetPosition_XYZ       = 0x4127030;
+    constexpr uintptr_t CharacterTransformModel_SetPosition_Vec3      = 0x4133720;
+    constexpr uintptr_t CharacterTransformModel_get_X                 = 0x0793110;
+    constexpr uintptr_t CharacterTransformModel_get_Y                 = 0x0793120;
+    constexpr uintptr_t CharacterTransformModel_get_Z                 = 0x0793130;
+    constexpr uintptr_t TransformModel_SetPosition_XYZ                = 0x4145C70;
+    constexpr uintptr_t TransformModel_SetPosition_Vec3               = 0x4145BD0;
+    constexpr uintptr_t TransformModel_get_X                          = 0x4145F20;
+    constexpr uintptr_t TransformModel_get_Y                          = 0x4145F70;
+    constexpr uintptr_t TransformModel_get_Z                          = 0x4145FC0;
+    constexpr uintptr_t CharacterTransformExt_SetPosition             = 0x313F7D0;
+    constexpr uintptr_t PhysicsSceneModel_Warp                        = 0x41A6050;
+    constexpr uintptr_t PhysicsSceneModel_SetLinearVelocity           = 0x41A5BF0;
+    constexpr uintptr_t PhysicsSceneModel_SetEnabled                  = 0x41A5B00;
+    constexpr uintptr_t PhysicsSceneModel_Awake                       = 0x41A08C0;
+    constexpr uintptr_t BattleCharacterExt_IsDisabledNonStatic        = 0x31313E0;
+    constexpr uintptr_t SimulatePreviousTicksUpdater_Update           = 0x0D2EDA0;
+    constexpr uintptr_t SimulateNewTickUpdater_Update                 = 0x0D2ED00;
+    constexpr uintptr_t PredictionSimulationModel_IsNeedRecon         = 0x0D29FA0;
+    constexpr uintptr_t UpdateCharsRuntimeModelsUpdater_Update        = 0x0D32C50;
+    constexpr uintptr_t UpdateCharsRuntimeModelsUpdater_NeedUpdate    = 0x0D32AA0;
+    constexpr uintptr_t BattleCharPredictionPosUpdater_Update         = 0x0C059E0;
+    constexpr uintptr_t MovementInterpolationUpdater_OnUpdate         = 0x0C0F3D0;
+    constexpr uintptr_t DoorPhysicsStateSystem_Tick                   = 0x386A090;
+    constexpr uintptr_t DoorPhysicsModel_SyncPhysicsWithState         = 0x4211740;
+    constexpr uintptr_t LocationSafeDoorModel_get_IsUnlocked          = 0x41F34A0;
+    constexpr uintptr_t LocationSafeDoorModel_set_IsUnlocked          = 0x41F3550;
 
-    // UnityEngine.CoreModule (RVAs from installed-build dump; the previous
-    // block was stale by ~0x25800 and made every RVA fallback call the wrong
-    // function, corrupting camera FOV and camera-basis reads).
-    constexpr uintptr_t UnityObject_FindObjectsOfType                 = 0x62EA960;
-    constexpr uintptr_t Camera_get_main                               = 0x623CA00;
-    constexpr uintptr_t Transform_get_forward                         = 0x632C050;
-    constexpr uintptr_t Transform_get_right                           = 0x632C9E0;
-    constexpr uintptr_t Transform_get_position                        = 0x632C940;
-    constexpr uintptr_t Cursor_set_visible                            = 0x62AE0A0;
-    constexpr uintptr_t Cursor_get_lockState                          = 0x62AE030;
-    constexpr uintptr_t Cursor_set_lockState                          = 0x62AE060;
-    constexpr uintptr_t Screen_get_width                              = 0x6271270;
-    constexpr uintptr_t Screen_get_height                             = 0x62710C0;
-    constexpr uintptr_t Camera_WorldToScreenPoint                     = 0x623AB30;
-    constexpr uintptr_t Camera_get_fieldOfView                        = 0x623C320;
-    constexpr uintptr_t Camera_set_fieldOfView                        = 0x623F890;
+    // UnityEngine.CoreModule (RVAs from Dec 18 installed build).
+    constexpr uintptr_t UnityObject_FindObjectsOfType                 = 0x58A4E70;
+    constexpr uintptr_t Camera_get_main                               = 0x57F8550;
+    constexpr uintptr_t Transform_get_forward                         = 0x58B6F20;
+    constexpr uintptr_t Transform_get_right                           = 0x58B78A0;
+    constexpr uintptr_t Transform_get_position                        = 0x58B7800;
+    constexpr uintptr_t Cursor_set_visible                            = 0x58689A0;
+    constexpr uintptr_t Cursor_get_lockState                          = 0x5868930;
+    constexpr uintptr_t Cursor_set_lockState                          = 0x5868960;
+    constexpr uintptr_t Screen_get_width                              = 0x582BC40;
+    constexpr uintptr_t Screen_get_height                             = 0x582BA90;
+    constexpr uintptr_t Camera_WorldToScreenPoint                     = 0x57F6680;
+    constexpr uintptr_t Camera_get_fieldOfView                        = 0x57F7E70;
+    constexpr uintptr_t Camera_set_fieldOfView                        = 0x57FB3E0;
 
     // Combat, Entities, Rotation & Recoil
-    constexpr uintptr_t PlayerRotationInput_SetRotation               = 0x0C3B9C0;
-    constexpr uintptr_t LookDirection_Set                             = 0x4966FE0;
-    constexpr uintptr_t SpriteRecoilModelUpdater_Update               = 0x0B2F6A0;
-    constexpr uintptr_t OpticsShootRecoilUpdater_Update               = 0x0C83DE0;
-    constexpr uintptr_t PlayerCamShotAnimUpdater_Update               = 0x0B2A350;
-    constexpr uintptr_t PlayerFakeSpreadModelUpdater_Update           = 0x0B2AD00;
-    constexpr uintptr_t CrouchModel_get_IsCrouching                   = 0x49756B0;
-    constexpr uintptr_t HealthModel_get_IsDead                        = 0x4989A00;
-    constexpr uintptr_t HealthModel_get_Amount                        = 0x4989960;
-    constexpr uintptr_t HealthModel_get_MaxAmount                     = 0x07EACD0;
+    constexpr uintptr_t PlayerRotationInput_SetRotation               = 0x0BA10B0;
+    constexpr uintptr_t LookDirection_Set                             = 0x315F830;
+    constexpr uintptr_t SpriteRecoilModelUpdater_Update               = 0x0A5E340;
+    constexpr uintptr_t OpticsShootRecoilUpdater_Update               = 0x0BB3770;
+    constexpr uintptr_t PlayerCamShotAnimUpdater_Update               = 0x0A57380;
+    constexpr uintptr_t PlayerFakeSpreadModelUpdater_Update           = 0x0A57DA0;
+    constexpr uintptr_t CrouchModel_get_IsCrouching                   = 0x4201D60;
+    constexpr uintptr_t HealthModel_get_IsDead                        = 0x41DF5E0;
+    constexpr uintptr_t HealthModel_get_Amount                        = 0x41DF540;
+    constexpr uintptr_t HealthModel_get_MaxAmount                     = 0x0747C20;
     constexpr uintptr_t PlayerRoleDesc_get_IsCop                      = 0x45732E0;
     constexpr uintptr_t PlayerRoleDesc_get_IsCitizen                  = 0x45731E0;
     constexpr uintptr_t PlayerRoleDesc_get_IsPrisoner                 = 0x4573440;
@@ -196,11 +194,11 @@ namespace field {
     constexpr uint32_t BattleChar_ControllerState          = 0xC8;
     constexpr uint32_t BattleChar_GroundModel              = 0xD0;
     constexpr uint32_t BattleChar_IsDead                   = 0xF0;
-    constexpr uint32_t BattleChar_StateModel               = 0x1E0;
-    constexpr uint32_t BattleChar_KnockoutModel            = 0x298;
-    constexpr uint32_t BattleChar_KnockdownModel           = 0x2D0;
-    constexpr uint32_t BattleChar_ProlongedInteraction     = 0x340;
-    constexpr uint32_t BattleChar_TimeFalling              = 0x348;
+    constexpr uint32_t BattleChar_StateModel               = 0x1E8;
+    constexpr uint32_t BattleChar_KnockoutModel            = 0x2A0;
+    constexpr uint32_t BattleChar_KnockdownModel           = 0x2D8;
+    constexpr uint32_t BattleChar_ProlongedInteraction     = 0x348;
+    constexpr uint32_t BattleChar_TimeFalling              = 0x350;
 
     // Models.Prediction.BattleInput.BattleInputModel & MoveShooterKeyboardInputUpdater
     constexpr uint32_t BattleInput_MoveDirection           = 0x10;
@@ -261,7 +259,7 @@ namespace field {
     constexpr uint32_t BattleChar_PrivateModel             = 0x10;
     constexpr uint32_t BattleChar_LookDirection            = 0x70;
     constexpr uint32_t BattleChar_CrouchModel              = 0x160;
-    constexpr uint32_t BattleChar_Role                     = 0x208;
+    constexpr uint32_t BattleChar_Role                     = 0x210;
     constexpr uint32_t PrivateChar_Health                  = 0x1B0;
     constexpr uint32_t PrivateChar_WeaponSpreadArgs        = 0x220;
     constexpr uint32_t WeaponSpreadArgs_HasSpread          = 0x10;

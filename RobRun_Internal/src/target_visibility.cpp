@@ -183,7 +183,18 @@ Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     if (!Finite(origin) || !Finite(target)) return Unavailable(Stage::Input,"nonfinite segment");
     if (r.base != il2cpp::g_api.base) { Release(); r = {}; r.base = il2cpp::g_api.base; }
     const DWORD thread = GetCurrentThreadId();
-    if (r.owner && r.owner != thread) return Unavailable(Stage::Thread,"collision owner thread",r.owner,thread);
+    const DWORD mainThread = g_status.mainThreadId.load(std::memory_order_acquire);
+    if (mainThread != 0 && thread != mainThread)
+        return Unavailable(Stage::Thread,"collision owner thread",mainThread,thread);
+    if (r.owner && r.owner != thread) {
+        if (mainThread != 0 && thread == mainThread) {
+            Release();
+            r = {};
+            r.base = il2cpp::g_api.base;
+        } else {
+            return Unavailable(Stage::Thread,"collision owner thread",r.owner,thread);
+        }
+    }
     if (!r.resolved) {
         const auto now = GetTickCount64();
         if (now < r.retryAt) {

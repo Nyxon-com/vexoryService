@@ -1261,9 +1261,10 @@ bool WaitForAndInject(const std::wstring& dllPath, const std::wstring& /*exePath
         return false;
     }
 
-    MarkProtectedLaunch(targetPid, fullPath);
+    const bool protectedActive = !eac.empty();
+    if (protectedActive) MarkProtectedLaunch(targetPid, fullPath);
     InjectOutcome res = InjectByPid(targetPid, fullPath);
-    RemoveProtectedMarkers(targetPid, fullPath);
+    if (protectedActive) RemoveProtectedMarkers(targetPid, fullPath);
     if (res.success) {
         PrintSuccessBanner(targetPid, res.alreadyLoaded);
         return true;

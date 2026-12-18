@@ -5,9 +5,9 @@
 #include <cstdio>
 #include <cmath>
 #include <type_traits>
+#include <array>
+#include <cstring>
 #include <mutex>
-#include <string>
-#include <unordered_map>
 
 namespace rr::il2cpp {
 
@@ -157,7 +157,10 @@ __declspec(noinline) bool InvokeGuardedImpl(void (*fn)(void*), void* ctx) {
 
     fn(ctx);
 
-    SecureZeroMemory(&slot->contexts[idx], sizeof(slot->contexts[idx]));
+    // Clear instruction/stack pointers so a recycled thread TID cannot match this slot;
+    // skipping a full 1.2 KB SecureZeroMemory per normal read cuts hot-path cost dramatically.
+    slot->contexts[idx].Rip = 0;
+    slot->contexts[idx].Rsp = 0;
     slot->depth = idx;
     slot->armed = (idx > 0) ? 1 : 0;
     MemoryBarrier();
@@ -213,19 +216,23 @@ Il2CppThread* g_ownedThread = nullptr;
 
 constexpr uint32_t kObjectHeaderBytes = 2 * sizeof(void*);
 constexpr uint32_t kMaxModelFieldOffset = 1024 * 1024;
-constexpr size_t kMaxCachedModelFields = 512;
-struct FieldKey {
-    Il2CppClass* klass;
-    std::string name;
-    bool operator==(const FieldKey& other) const { return klass == other.klass && name == other.name; }
+constexpr size_t kFieldCacheSlots = 1024; // power of 2
+struct FieldCacheEntry {
+    Il2CppClass* klass = nullptr;
+    const char* namePtr = nullptr;
+    char name[96]{};
+    uint32_t offset = 0;
 };
-struct FieldKeyHash {
-    size_t operator()(const FieldKey& value) const {
-        return std::hash<Il2CppClass*>{}(value.klass) ^ (std::hash<std::string>{}(value.name) << 1);
-    }
-};
-std::mutex g_fieldMutex;
-std::unordered_map<FieldKey, uint32_t, FieldKeyHash> g_instanceFields;
+SRWLOCK g_fieldLock = SRWLOCK_INIT;
+uintptr_t g_fieldCacheBase = 0;
+std::array<FieldCacheEntry, kFieldCacheSlots> g_fieldCache{};
+
+inline size_t HashFieldKey(Il2CppClass* klass, const char* name) {
+    size_t h = (reinterpret_cast<uintptr_t>(klass) >> 4) * 0x9E3779B97F4A7C15ULL;
+    for (const char* p = name; *p; ++p)
+        h = (h * 131u) ^ static_cast<unsigned char>(*p);
+    return h;
+}
 
 Il2CppClass* CheckedObjectClass(void* object) {
     if (!object || !g_api.object_get_class) return nullptr;
@@ -376,17 +383,51 @@ bool ResolveInstanceFieldOffset(void* object, const char* fieldName, uint32_t* o
         !g_api.class_get_field_from_name || !g_api.field_get_offset) return false;
     Il2CppClass* klass = CheckedObjectClass(object);
     if (!klass) return false;
-    FieldKey key{klass, fieldName};
-    {
-        std::lock_guard<std::mutex> lock(g_fieldMutex);
-        const auto found = g_instanceFields.find(key);
-        if (found != g_instanceFields.end()) { *outOffset = found->second; return true; }
+
+    const size_t baseHash = HashFieldKey(klass, fieldName);
+    const size_t nameLen = std::strlen(fieldName);
+    const bool cacheable = (nameLen < sizeof(FieldCacheEntry::name));
+    if (cacheable) {
+        AcquireSRWLockShared(&g_fieldLock);
+        if (g_fieldCacheBase == g_api.base) {
+            for (size_t probe = 0; probe < 8; ++probe) {
+                const auto& slot = g_fieldCache[(baseHash + probe) & (kFieldCacheSlots - 1)];
+                if (!slot.klass) break;
+                if (slot.klass == klass &&
+                    (slot.namePtr == fieldName || std::strcmp(slot.name, fieldName) == 0)) {
+                    *outOffset = slot.offset;
+                    ReleaseSRWLockShared(&g_fieldLock);
+                    return true;
+                }
+            }
+        }
+        ReleaseSRWLockShared(&g_fieldLock);
     }
+
     uint32_t offset = 0;
     if (!QueryFieldOffset(klass, fieldName, &offset)) return false;
-    {
-        std::lock_guard<std::mutex> lock(g_fieldMutex);
-        if (g_instanceFields.size() < kMaxCachedModelFields) g_instanceFields.emplace(std::move(key), offset);
+
+    if (cacheable) {
+        AcquireSRWLockExclusive(&g_fieldLock);
+        if (g_fieldCacheBase != g_api.base) {
+            g_fieldCache.fill({});
+            g_fieldCacheBase = g_api.base;
+        }
+        size_t targetIdx = (baseHash) & (kFieldCacheSlots - 1);
+        for (size_t probe = 0; probe < 8; ++probe) {
+            const size_t idx = (baseHash + probe) & (kFieldCacheSlots - 1);
+            if (!g_fieldCache[idx].klass ||
+                (g_fieldCache[idx].klass == klass && std::strcmp(g_fieldCache[idx].name, fieldName) == 0)) {
+                targetIdx = idx;
+                break;
+            }
+        }
+        auto& dst = g_fieldCache[targetIdx];
+        dst.klass = klass;
+        dst.namePtr = fieldName;
+        std::memcpy(dst.name, fieldName, nameLen + 1);
+        dst.offset = offset;
+        ReleaseSRWLockExclusive(&g_fieldLock);
     }
     *outOffset = offset;
     return true;

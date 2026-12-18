@@ -333,10 +333,14 @@ bool BoneName(void* transform, std::array<char, 96>& out) {
     void* text = CallPointer(transform, Method::Name);
     int32_t length = 0;
     if (!text || !il2cpp::SafeRead<int32_t>(text, 0x10, &length) || length <= 0 || length > 192) return false;
+    std::array<uint16_t, 192> wide{};
+    const auto* src = reinterpret_cast<const uint16_t*>(reinterpret_cast<const uint8_t*>(text) + 0x14);
+    if (!il2cpp::RunGuarded([&]() {
+        std::memcpy(wide.data(), src, static_cast<size_t>(length) * sizeof(uint16_t));
+    })) return false;
     size_t written = 0;
     for (int32_t i = 0; i < length && written + 1 < out.size(); ++i) {
-        uint16_t character = 0;
-        if (!il2cpp::SafeRead<uint16_t>(text, 0x14 + static_cast<uint32_t>(i) * 2, &character)) return false;
+        uint16_t character = wide[static_cast<size_t>(i)];
         if (character >= 'A' && character <= 'Z') character += 'a' - 'A';
         if ((character >= 'a' && character <= 'z') || (character >= '0' && character <= '9'))
             out[written++] = static_cast<char>(character);

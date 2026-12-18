@@ -35,6 +35,14 @@ std::array<Access, 64> g_types{};
 size_t g_nextType = 0;
 uintptr_t g_metadataBase = 0;
 
+struct DescCacheEntry {
+    std::array<char, 80> rawId{};
+    Snapshot snapshot{};
+    bool valid = false;
+};
+std::array<DescCacheEntry, 128> g_descCache{};
+size_t g_nextDesc = 0;
+
 Il2CppClass* ClassOf(void* object) {
     Il2CppClass* klass = nullptr;
     il2cpp::SafeReadPtr(object, reinterpret_cast<void**>(&klass));
@@ -116,10 +124,14 @@ bool CopyString(void* string, std::array<char, Count>& out) {
     int32_t length = 0;
     if (!string || !il2cpp::SafeRead<int32_t>(string, kStringLength, &length) ||
         length <= 0 || length >= static_cast<int32_t>(Count)) return false;
+    std::array<uint16_t, Count> wide{};
+    const auto* src = reinterpret_cast<const uint16_t*>(reinterpret_cast<const uint8_t*>(string) + kStringData);
+    if (!il2cpp::RunGuarded([&]() {
+        std::memcpy(wide.data(), src, static_cast<size_t>(length) * sizeof(uint16_t));
+    })) return false;
     for (int32_t i = 0; i < length; ++i) {
-        uint16_t value = 0;
-        if (!il2cpp::SafeRead<uint16_t>(string, kStringData + static_cast<uint32_t>(i) * 2, &value) ||
-            value < 32 || value > 126) { out = {}; return false; }
+        const uint16_t value = wide[static_cast<size_t>(i)];
+        if (value < 32 || value > 126) { out = {}; return false; }
         out[static_cast<size_t>(i)] = static_cast<char>(value);
     }
     return true;
@@ -219,12 +231,20 @@ Snapshot Read(void* entity, bool isPlayer, void* characterModel) {
     if (offset == kMissing || !il2cpp::SafeRead<void*>(characterModel, offset, &model) || !model || !HasWeapon(model)) return result;
     void* description = Pointer(model, Method::Value);
     if (!description || !CopyString(Pointer(description, Method::Id), result.id)) return {};
-    const auto known = DescribeId(result.id.data());
-    if (known.valid) return known;
-    result.valid = true;
-    std::snprintf(result.name.data(), result.name.size(), "%s", result.id.data());
-    std::snprintf(result.baseName.data(), result.baseName.size(), "%s", result.id.data());
-    return result;
+    for (const auto& cached : g_descCache) {
+        if (cached.valid && std::strcmp(cached.rawId.data(), result.id.data()) == 0)
+            return cached.snapshot;
+    }
+    Snapshot resolved = DescribeId(result.id.data());
+    if (!resolved.valid) {
+        resolved = result;
+        resolved.valid = true;
+        std::snprintf(resolved.name.data(), resolved.name.size(), "%s", result.id.data());
+        std::snprintf(resolved.baseName.data(), resolved.baseName.size(), "%s", result.id.data());
+    }
+    auto& dst = g_descCache[g_nextDesc++ % g_descCache.size()];
+    dst = {result.id, resolved, true};
+    return resolved;
 }
 
 bool IconSize(const Snapshot& weapon, float maxWidth, float maxHeight, float& width, float& height) {
@@ -250,6 +270,8 @@ bool DrawIcon(const Snapshot& weapon, float x, float y, float maxWidth, float ma
 void Shutdown() {
     g_types = {};
     g_nextType = 0;
+    g_descCache = {};
+    g_nextDesc = 0;
     g_metadataBase = 0;
 }
 

@@ -250,13 +250,36 @@ double NowSeconds() {
 }
 
 Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
-    for (auto& value : g_metadata) {
-        if (value.source == source && value.entityId == entityId) return value;
+    constexpr size_t kMetaBuckets = 512; // power of 2
+    static std::array<uint16_t, kMetaBuckets> s_metaBuckets{};
+    static bool s_bucketsInit = false;
+    if (!s_bucketsInit) {
+        s_metaBuckets.fill(0xFFFFu);
+        s_bucketsInit = true;
+    }
+
+    const size_t base = ((source >> 4) ^ (static_cast<size_t>(entityId) * 0x9E3779B9u)) & (kMetaBuckets - 1);
+    for (size_t probe = 0; probe < 8; ++probe) {
+        const uint16_t idx = s_metaBuckets[(base + probe) & (kMetaBuckets - 1)];
+        if (idx < g_metadata.size() &&
+            g_metadata[idx].source == source &&
+            g_metadata[idx].entityId == entityId) {
+            return g_metadata[idx];
+        }
+    }
+
+    for (size_t i = 0; i < g_metadata.size(); ++i) {
+        if (g_metadata[i].source == source && g_metadata[i].entityId == entityId) {
+            s_metaBuckets[base] = static_cast<uint16_t>(i);
+            return g_metadata[i];
+        }
     }
     if (g_metadata.size() < esp::kMaxTargets) {
+        const uint16_t newIdx = static_cast<uint16_t>(g_metadata.size());
         g_metadata.push_back({});
         g_metadata.back().source = source;
         g_metadata.back().entityId = entityId;
+        s_metaBuckets[base] = newIdx;
         return g_metadata.back();
     }
     auto oldest = std::min_element(g_metadata.begin(), g_metadata.end(),
@@ -264,12 +287,13 @@ Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
     *oldest = {};
     oldest->source = source;
     oldest->entityId = entityId;
+    s_metaBuckets[base] = static_cast<uint16_t>(oldest - g_metadata.begin());
     return *oldest;
 }
 
 const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args) {
     il2cpp::Il2CppClass* cls = nullptr;
-    if (!il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return nullptr;
+    if (!name || !il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return nullptr;
     struct CachedMethod {
         il2cpp::Il2CppClass* klass = nullptr;
         const char* name = nullptr;
@@ -277,17 +301,27 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
         const il2cpp::MethodInfo* method = nullptr;
         ULONGLONG nextRetry = 0;
     };
-    static std::array<CachedMethod, 192> cache{};
-    static size_t used = 0;
+    constexpr size_t kMethodBuckets = 512; // power of 2
+    static std::array<CachedMethod, kMethodBuckets> cache{};
     static uintptr_t cachedBase = 0;
     if (cachedBase != il2cpp::g_api.base) {
         cachedBase = il2cpp::g_api.base;
-        used = 0;
+        cache.fill({});
     }
     const ULONGLONG now = GetTickCount64();
-    for (size_t i = 0; i < used; ++i) {
-        auto& item = cache[i];
-        if (item.klass == cls && item.args == args && std::strcmp(item.name, name) == 0) {
+    const size_t base = ((reinterpret_cast<uintptr_t>(cls) >> 4) ^
+                         (reinterpret_cast<uintptr_t>(name) >> 2) ^
+                         static_cast<size_t>(args * 31)) & (kMethodBuckets - 1);
+    size_t insertSlot = base;
+    bool haveEmpty = false;
+    for (size_t probe = 0; probe < 12; ++probe) {
+        auto& item = cache[(base + probe) & (kMethodBuckets - 1)];
+        if (!item.klass) {
+            if (!haveEmpty) { insertSlot = (base + probe) & (kMethodBuckets - 1); haveEmpty = true; }
+            break;
+        }
+        if (item.klass == cls && item.args == args &&
+            (item.name == name || std::strcmp(item.name, name) == 0)) {
             if (item.method || now < item.nextRetry) return item.method;
             item.method = il2cpp::FindMethod(cls, name, args);
             item.nextRetry = now + 250;
@@ -295,7 +329,7 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
         }
     }
     const auto* method = il2cpp::FindMethod(cls, name, args);
-    if (used < cache.size()) cache[used++] = {cls, name, args, method, now + 250};
+    cache[insertSlot] = {cls, name, args, method, now + 250};
     return method;
 }
 
@@ -310,22 +344,27 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
         uint32_t offset = 0;
         bool found = false;
     };
-    static std::array<CachedField, 128> cache{};
-    static size_t used = 0;
+    constexpr size_t kFieldBuckets = 256; // power of 2
+    static std::array<CachedField, kFieldBuckets> cache{};
     static uintptr_t cachedBase = 0;
     if (cachedBase != il2cpp::g_api.base) {
         cachedBase = il2cpp::g_api.base;
-        used = 0;
+        cache.fill({});
     }
-    for (size_t i = 0; i < used; ++i) {
-        const auto& item = cache[i];
-        if (item.klass == cls && std::strcmp(item.name, name) == 0) {
+    const size_t base = ((reinterpret_cast<uintptr_t>(cls) >> 4) ^
+                         (reinterpret_cast<uintptr_t>(name) >> 2)) & (kFieldBuckets - 1);
+    size_t insertSlot = base;
+    for (size_t probe = 0; probe < 8; ++probe) {
+        const size_t idx = (base + probe) & (kFieldBuckets - 1);
+        const auto& item = cache[idx];
+        if (!item.klass) { insertSlot = idx; break; }
+        if (item.klass == cls && (item.name == name || std::strcmp(item.name, name) == 0)) {
             return item.found && il2cpp::SafeRead<void*>(obj, item.offset, outValue);
         }
     }
     uint32_t offset = 0;
     const bool found = il2cpp::ResolveInstanceFieldOffset(obj, name, &offset);
-    if (used < cache.size()) cache[used++] = {cls, name, offset, found};
+    cache[insertSlot] = {cls, name, offset, found};
     return found && il2cpp::SafeRead<void*>(obj, offset, outValue);
 }
 
@@ -1771,20 +1810,8 @@ static void CollectTargets(bool renderAligned) {
         std::isfinite(g_status.playerPos.x) && std::isfinite(g_status.playerPos.y) &&
         std::isfinite(g_status.playerPos.z)) {
         float silentEye = 1.55f;
-        if (g_status.battleCharacter) {
-            void* crouchObj = nullptr;
-            il2cpp::Il2CppClass* crouchClass = nullptr;
-            if (il2cpp::SafeRead<void*>(g_status.battleCharacter, offsets::field::BattleChar_CrouchModel, &crouchObj) &&
-                crouchObj && il2cpp::SafeReadPtr(crouchObj, reinterpret_cast<void**>(&crouchClass)) && crouchClass) {
-                const auto* mCrouch = il2cpp::FindMethod(crouchClass, "get_IsCrouching", 0);
-                using fnGetBool = bool (*)(void*, const void*);
-                if (auto fn = reinterpret_cast<fnGetBool>(il2cpp::GetMethodPointer(mCrouch))) {
-                    bool crouching = false;
-                    if (il2cpp::RunGuarded([&]() { crouching = fn(crouchObj, mCrouch); }) && crouching) {
-                        silentEye = 1.08f;
-                    }
-                }
-            }
+        if (g_status.battleCharacter && ReadCharacterIsCrouching(g_status.battleCharacter)) {
+            silentEye = 1.08f;
         }
         silentTraceOrigin = {g_status.playerPos.x, g_status.playerPos.y + silentEye, g_status.playerPos.z};
     }

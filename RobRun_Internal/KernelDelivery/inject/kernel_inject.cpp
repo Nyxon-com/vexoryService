@@ -27,19 +27,23 @@
 namespace rr::kernel {
 namespace {
 
-constexpr ULONG kWmType = 0x29;
+constexpr ULONG kWmType = 0x4C;
 constexpr ULONG WmCtl(ULONG fn) { return (kWmType << 16) | (fn << 2); }
 
-constexpr ULONG kIoRead = WmCtl(0x8A1);
-constexpr ULONG kIoBase = WmCtl(0x8A2);
-constexpr ULONG kIoUnload = WmCtl(0x8A3);
-constexpr ULONG kIoWrite = WmCtl(0x8A4);
-constexpr ULONG kIoPeb = WmCtl(0x8A5);
-constexpr ULONG kIoAlloc = WmCtl(0x8A9);
-constexpr ULONG kIoThread = WmCtl(0x8AE);
-constexpr ULONG kIoFree = WmCtl(0x8B3);
+constexpr ULONG kIoRead = WmCtl(0x901);
+constexpr ULONG kIoWrite = WmCtl(0x902);
+constexpr ULONG kIoWritePhys = WmCtl(0x903);
+constexpr ULONG kIoBase = WmCtl(0x904);
+constexpr ULONG kIoPeb = WmCtl(0x905);
+constexpr ULONG kIoBatch = WmCtl(0x906);
+constexpr ULONG kIoAlloc = WmCtl(0x907);
+constexpr ULONG kIoThread = WmCtl(0x908);
+constexpr ULONG kIoProtect = WmCtl(0x909);
+constexpr ULONG kIoFree = WmCtl(0x90A);
+constexpr ULONG kIoUnload = WmCtl(0x90B);
 
 constexpr ULONG kMaxTransfer = 0x10000;
+constexpr ULONG kBatchMax = 64;
 constexpr ULONG kAllocCap = 0x2000000;
 
 // Status block offsets, matching KernelDelivery/mapper/rr_mapper.h.
@@ -81,6 +85,20 @@ struct FreeReq {
     ULONG pad2;
     ULONGLONG address;
 };
+
+struct BatchItem {
+    ULONG offset;
+    ULONG size;
+    ULONGLONG address;
+};
+
+struct BatchReq {
+    ULONG key;
+    ULONG count;
+    ULONG total;
+    ULONG pid;
+    BatchItem items[kBatchMax];
+};
 #pragma pack(pop)
 
 #ifndef RTL_CONSTANT_STRING
@@ -112,12 +130,10 @@ public:
 
         DWORD bootId = 0;
         if (!ReadBootId(&bootId)) { Close(); return false; }
-        key_ = MixKey(bootId ^ 0x5D3A17C9UL);
+        key_ = MixKey(bootId ^ 0x7E4B29D5UL);
 
-        wchar_t token[9] = {};
+        wchar_t token[17] = {};
         MakeNameToken(bootId, token);
-        // The driver names the device after the BootId-derived token; repeated
-        // mappings this boot append a decimal suffix, so probe high to low.
         for (int n = 9; n >= 0 && !handle_; --n) {
             wchar_t name[64] = {};
             if (n == 0) std::swprintf(name, 64, L"\\Device\\%s", token);
@@ -203,7 +219,7 @@ public:
         uint64_t unused = 0;
         IO_STATUS_BLOCK ios{};
         const NTSTATUS status = ioctl_(handle_, nullptr, nullptr, nullptr, &ios,
-                                       WmCtl(0x8B2), buffer.data(),
+                                       kIoWritePhys, buffer.data(),
                                        static_cast<ULONG>(buffer.size()),
                                        &unused, sizeof(unused));
         lastStatus_ = status;
@@ -234,35 +250,6 @@ public:
         return true;
     }
 
-    bool AllocAt(ULONG pid, uint64_t address, uint64_t size, ULONG protect,
-                 uint64_t* out) {
-        *out = 0;
-        if (!valid() || !address || size == 0 || size > kAllocCap) return false;
-
-        struct AllocAtReq {
-            ULONG key;
-            ULONG pid;
-            ULONG protect;
-            ULONG pad;
-            uint64_t address;
-            uint64_t size;
-        } request{};
-        request.key = key_;
-        request.pid = pid;
-        request.protect = protect;
-        request.address = address;
-        request.size = size;
-
-        uint64_t result = 0;
-        IO_STATUS_BLOCK ios{};
-        const NTSTATUS status = ioctl_(handle_, nullptr, nullptr, nullptr, &ios,
-                                       WmCtl(0x8B1), &request, sizeof(request),
-                                       &result, sizeof(result));
-        if (status < 0 || ios.Information != sizeof(result) || !result) return false;
-        *out = result;
-        return true;
-    }
-
     bool Protect(ULONG pid, uint64_t address, uint64_t size, ULONG protect,
                  ULONG* oldProtect) {
         *oldProtect = 0;
@@ -285,10 +272,38 @@ public:
         ULONG previous = 0;
         IO_STATUS_BLOCK ios{};
         const NTSTATUS status = ioctl_(handle_, nullptr, nullptr, nullptr, &ios,
-                                       WmCtl(0x8B0), &request, sizeof(request),
+                                       kIoProtect, &request, sizeof(request),
                                        &previous, sizeof(previous));
         if (status < 0 || ios.Information != sizeof(previous)) return false;
         *oldProtect = previous;
+        return true;
+    }
+
+    bool BatchRead(ULONG pid, const BatchItem* items, ULONG count,
+                   std::vector<uint8_t>* outBuffer, ULONG totalBytes,
+                   uint8_t* outStatus) {
+        if (!valid() || !items || count == 0 || count > kBatchMax ||
+            !outBuffer || totalBytes == 0 ||
+            totalBytes > kMaxTransfer - count) {
+            return false;
+        }
+        const ULONG replyBytes = totalBytes + count;
+        std::vector<uint8_t> ioBuf((std::max)(sizeof(BatchReq), static_cast<size_t>(replyBytes)), 0);
+        BatchReq* req = reinterpret_cast<BatchReq*>(ioBuf.data());
+        req->key = key_;
+        req->count = count;
+        req->total = totalBytes;
+        req->pid = pid;
+        std::memcpy(req->items, items, count * sizeof(BatchItem));
+
+        IO_STATUS_BLOCK ios{};
+        const NTSTATUS status = ioctl_(handle_, nullptr, nullptr, nullptr, &ios,
+                                       kIoBatch, ioBuf.data(), sizeof(BatchReq),
+                                       ioBuf.data(), replyBytes);
+        lastStatus_ = status;
+        if (status < 0 || ios.Information != replyBytes) return false;
+        outBuffer->assign(ioBuf.begin(), ioBuf.begin() + totalBytes);
+        if (outStatus) std::memcpy(outStatus, ioBuf.data() + totalBytes, count);
         return true;
     }
 
@@ -376,12 +391,14 @@ private:
     }
 
     // Mirrors WmMakeNameToken() in wm_drv.c.
-    static void MakeNameToken(ULONG bootId, wchar_t out[9]) {
+    static void MakeNameToken(ULONG bootId, wchar_t out[17]) {
         static const wchar_t kHex[] = L"0123456789ABCDEF";
-        const ULONG value = Mix(bootId ^ 0xA7C41E63UL);
+        static const wchar_t kPrefix[] = L"WmiData_";
+        for (int i = 0; i < 8; ++i) out[i] = kPrefix[i];
+        const ULONG value = Mix(bootId ^ 0xC38F5A17UL);
         for (int i = 0; i < 8; ++i)
-            out[i] = kHex[(value >> (28 - i * 4)) & 0xF];
-        out[8] = L'\0';
+            out[8 + i] = kHex[(value >> (28 - i * 4)) & 0xF];
+        out[16] = L'\0';
     }
 
     static bool ReadBootId(DWORD* out) {
@@ -450,94 +467,125 @@ bool RemoteModuleBase(Device& device, ULONG pid, const wchar_t* wanted, uint64_t
     for (int i = 0; i < 512; ++i) {
         if (entry == head) break;
 
-        // UNICODE_STRING on x64 is Length(2), MaximumLength(2), 4 bytes of
-        // implicit padding, then the 8-byte Buffer pointer.
-#pragma pack(push, 1)
-        struct NameBlob {
-            USHORT length;
-            USHORT maximum;
-            uint32_t padding;
-            uint32_t bufferLow;
-            uint32_t bufferHigh;
-        } name{};
-#pragma pack(pop)
-        if (!device.Read(pid, entry + 0x58, &name, sizeof(name))) break;
+        // Read Flink (+0x00), DllBase (+0x30), BaseDllName (+0x58) in a single IOCTL.
+        uint8_t row[0x70]{};
+        if (!device.Read(pid, entry, row, sizeof(row))) break;
 
-        const uint64_t buffer = (static_cast<uint64_t>(name.bufferHigh) << 32) | name.bufferLow;
-        if (name.length > 0 && name.length < 512 && buffer >= 0x10000ULL) {
+        uint64_t next = 0;
+        uint64_t dllBase = 0;
+        uint16_t nameLen = 0;
+        uint64_t nameBuf = 0;
+        std::memcpy(&next, row + 0x00, sizeof(next));
+        std::memcpy(&dllBase, row + 0x30, sizeof(dllBase));
+        std::memcpy(&nameLen, row + 0x58, sizeof(nameLen));
+        std::memcpy(&nameBuf, row + 0x60, sizeof(nameBuf));
+
+        if (nameLen > 0 && nameLen < 512 && nameBuf >= 0x10000ULL && nameBuf < 0x00007FFFFFFFFFFFULL) {
             wchar_t text[256] = {};
-            size_t chars = name.length / sizeof(wchar_t);
+            size_t chars = nameLen / sizeof(wchar_t);
             if (chars > 255) chars = 255;
-            if (device.Read(pid, buffer, text, static_cast<ULONG>(chars * sizeof(wchar_t)))) {
+            if (device.Read(pid, nameBuf, text, static_cast<ULONG>(chars * sizeof(wchar_t)))) {
                 if (_wcsicmp(text, wanted) == 0) {
-                    return ReadPointer(device, pid, entry + 0x30, out);
+                    if (dllBase >= 0x10000ULL && dllBase < 0x00007FFFFFFFFFFFULL) {
+                        *out = dllBase;
+                        return true;
+                    }
+                    return false;
                 }
             }
         }
 
-        uint64_t next = 0;
-        if (!ReadPointer(device, pid, entry, &next)) break;
+        if (next < 0x10000ULL || next >= 0x00007FFFFFFFFFFFULL) break;
         entry = next;
     }
     return false;
 }
 
-// Resolve an export by name inside a module already mapped in the target.
-// Used when the target's kernel32 base differs from ours, which would make a
-// local GetProcAddress value meaningless in that address space.
 bool RemoteExport(Device& device, ULONG pid, uint64_t moduleBase, const char* wanted,
                   uint64_t* out) {
     *out = 0;
+    if (!wanted || !*wanted) return false;
 
     uint32_t peOffset = 0;
     if (!device.Read(pid, moduleBase + 0x3C, &peOffset, sizeof(peOffset))) return false;
     const uint64_t nt = moduleBase + peOffset;
 
+    // Magic (+0x00) and IMAGE_DIRECTORY_ENTRY_EXPORT (+0x70..+0x78) in one read.
+    uint8_t optHdr[0x78]{};
+    if (!device.Read(pid, nt + 0x18, optHdr, sizeof(optHdr))) return false;
     uint16_t magic = 0;
-    if (!device.Read(pid, nt + 0x18, &magic, sizeof(magic))) return false;
-    if (magic != 0x20B) return false;
-
     uint32_t exportRva = 0;
     uint32_t exportSize = 0;
-    if (!device.Read(pid, nt + 0x18 + 0x70, &exportRva, sizeof(exportRva))) return false;
-    if (!device.Read(pid, nt + 0x18 + 0x74, &exportSize, sizeof(exportSize))) return false;
-    if (!exportRva || !exportSize) return false;
+    std::memcpy(&magic, optHdr, sizeof(magic));
+    std::memcpy(&exportRva, optHdr + 0x70, sizeof(exportRva));
+    std::memcpy(&exportSize, optHdr + 0x74, sizeof(exportSize));
+    if (magic != 0x20B || !exportRva || !exportSize) return false;
 
-    const uint64_t directory = moduleBase + exportRva;
+    // Entire IMAGE_EXPORT_DIRECTORY (0x28 bytes) in one read.
+    uint8_t dirBuf[0x28]{};
+    if (!device.Read(pid, moduleBase + exportRva, dirBuf, sizeof(dirBuf))) return false;
     uint32_t nameCount = 0;
     uint32_t functionsRva = 0;
     uint32_t namesRva = 0;
     uint32_t ordinalsRva = 0;
-    if (!device.Read(pid, directory + 0x18, &nameCount, sizeof(nameCount))) return false;
-    if (!device.Read(pid, directory + 0x1C, &functionsRva, sizeof(functionsRva))) return false;
-    if (!device.Read(pid, directory + 0x20, &namesRva, sizeof(namesRva))) return false;
-    if (!device.Read(pid, directory + 0x24, &ordinalsRva, sizeof(ordinalsRva))) return false;
+    std::memcpy(&nameCount, dirBuf + 0x18, sizeof(nameCount));
+    std::memcpy(&functionsRva, dirBuf + 0x1C, sizeof(functionsRva));
+    std::memcpy(&namesRva, dirBuf + 0x20, sizeof(namesRva));
+    std::memcpy(&ordinalsRva, dirBuf + 0x24, sizeof(ordinalsRva));
     if (nameCount == 0 || nameCount > 65536) return false;
 
-    for (uint32_t i = 0; i < nameCount; ++i) {
-        uint32_t nameRva = 0;
-        if (!device.Read(pid, moduleBase + namesRva + i * 4, &nameRva, sizeof(nameRva))) {
-            return false;
-        }
-        if (!nameRva) continue;
+    // Bulk read the AddressOfNames RVA array instead of reading 1 RVA per export.
+    std::vector<uint32_t> nameRvas(nameCount);
+    uint8_t* rawNames = reinterpret_cast<uint8_t*>(nameRvas.data());
+    size_t remaining = static_cast<size_t>(nameCount) * sizeof(uint32_t);
+    uint64_t srcAddr = moduleBase + namesRva;
+    while (remaining > 0) {
+        const ULONG chunk = static_cast<ULONG>((std::min)(remaining, static_cast<size_t>(kMaxTransfer)));
+        if (!device.Read(pid, srcAddr, rawNames, chunk)) return false;
+        rawNames += chunk;
+        srcAddr += chunk;
+        remaining -= chunk;
+    }
 
-        char text[128] = {};
-        if (!device.Read(pid, moduleBase + nameRva, text, sizeof(text) - 1)) continue;
-        text[sizeof(text) - 1] = '\0';
-        if (std::strcmp(text, wanted) != 0) continue;
-
+    auto resolveAtIndex = [&](uint32_t index) -> bool {
         uint16_t ordinal = 0;
-        if (!device.Read(pid, moduleBase + ordinalsRva + i * 2, &ordinal, sizeof(ordinal))) {
+        if (!device.Read(pid, moduleBase + ordinalsRva + static_cast<uint64_t>(index) * 2,
+                         &ordinal, sizeof(ordinal))) {
             return false;
         }
         uint32_t functionRva = 0;
-        if (!device.Read(pid, moduleBase + functionsRva + ordinal * 4,
-                         &functionRva, sizeof(functionRva))) {
+        if (!device.Read(pid, moduleBase + functionsRva + static_cast<uint64_t>(ordinal) * 4,
+                         &functionRva, sizeof(functionRva)) || !functionRva) {
             return false;
         }
-        if (!functionRva) return false;
         *out = moduleBase + functionRva;
         return true;
+    };
+
+    // Standard PE export name tables are sorted lexicographically; binary search
+    // cuts ~1600 export probes down to ~11 reads.
+    uint32_t lo = 0;
+    uint32_t hi = nameCount;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        const uint32_t nameRva = nameRvas[mid];
+        if (!nameRva) break;
+        char text[128] = {};
+        if (!device.Read(pid, moduleBase + nameRva, text, sizeof(text) - 1)) break;
+        text[sizeof(text) - 1] = '\0';
+        const int cmp = std::strcmp(text, wanted);
+        if (cmp == 0) return resolveAtIndex(mid);
+        if (cmp < 0) lo = mid + 1;
+        else hi = mid;
+    }
+
+    // Fallback linear probe if a module has an unsorted export name table.
+    for (uint32_t i = 0; i < nameCount; ++i) {
+        if (!nameRvas[i]) continue;
+        char text[128] = {};
+        if (!device.Read(pid, moduleBase + nameRvas[i], text, sizeof(text) - 1)) continue;
+        text[sizeof(text) - 1] = '\0';
+        if (std::strcmp(text, wanted) == 0) return resolveAtIndex(i);
     }
     return false;
 }
@@ -688,14 +736,11 @@ InjectOutcome StageMapper(DWORD pid,
         return Fail(ERROR_FILE_NOT_FOUND, "kernel transport not reachable");
 
     uint64_t mapperBase = 0;
-    if (!device.AllocAt(pid, preferred, imageSize, PAGE_EXECUTE_READWRITE, &mapperBase)) {
-        // A stale mapping can occupy the preferred base; fall back to any
-        // address and let the mapper apply its own relocations.
-        if (!device.Alloc(pid, imageSize, PAGE_EXECUTE_READWRITE, &mapperBase))
-            return Fail(ERROR_NOT_ENOUGH_MEMORY, "Allocate mapper image in target");
+    if (!device.Alloc(pid, imageSize, PAGE_READWRITE, &mapperBase))
+        return Fail(ERROR_NOT_ENOUGH_MEMORY, "Allocate mapper image in target");
+    {
         const int64_t delta = static_cast<int64_t>(mapperBase) - static_cast<int64_t>(preferred);
         if (delta) {
-            // Rebase the in-memory mapper copy before writing it.
             const auto& directory =
                 nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC];
             if (directory.Size && directory.VirtualAddress) {
@@ -799,8 +844,7 @@ InjectOutcome StageMapper(DWORD pid,
             const bool exec = (section.Characteristics & IMAGE_SCN_MEM_EXECUTE) != 0;
             const bool write = (section.Characteristics & IMAGE_SCN_MEM_WRITE) != 0;
             DWORD protect = PAGE_READONLY;
-            if (exec && write) protect = PAGE_EXECUTE_READWRITE;
-            else if (exec) protect = PAGE_EXECUTE_READ;
+            if (exec) protect = PAGE_EXECUTE_READ;
             else if (write) protect = PAGE_READWRITE;
             if (!device.Protect(pid, mapperBase + section.VirtualAddress, aligned, protect, &ignored))
                 return Fail(ERROR_ACCESS_DENIED, "Protect mapper section");
@@ -830,6 +874,8 @@ InjectOutcome StageMapper(DWORD pid,
         return Fail(ERROR_NOT_ENOUGH_MEMORY, "Allocate internal blob");
     if (!WriteAll(device, pid, blob, internalImage.data(), internalImage.size()))
         return Fail(ERROR_WRITE_FAULT, "Write internal blob");
+    SecureZeroMemory(internalImage.data(), internalImage.size());
+    SecureZeroMemory(mapperImage.data(), mapperImage.size());
 
     uint64_t pathAddress = 0;
     uint64_t initNameAddress = 0;
@@ -1076,10 +1122,15 @@ InjectOutcome VtableNoopTest(DWORD pid) {
     code.push_back(0xE0);
 
     uint64_t stub = 0;
-    if (!device.Alloc(pid, 0x100, PAGE_EXECUTE_READWRITE, &stub))
+    if (!device.Alloc(pid, 0x100, PAGE_READWRITE, &stub))
         return Fail(ERROR_NOT_ENOUGH_MEMORY, "Allocate noop stub");
     if (!device.Write(pid, stub, code.data(), static_cast<ULONG>(code.size())))
         return Fail(ERROR_WRITE_FAULT, "Write noop stub");
+    {
+        ULONG ignored = 0;
+        if (!device.Protect(pid, stub, 0x1000, PAGE_EXECUTE_READ, &ignored))
+            return Fail(ERROR_ACCESS_DENIED, "Protect noop stub");
+    }
     if (!PatchSlot(device, pid, vtable + 8 * 8, stub, "noop stub"))
         return Fail(ERROR_WRITE_FAULT, "Patch Present slot");
 
@@ -1405,13 +1456,10 @@ InjectOutcome ManualMapInject(DWORD pid,
     uint8_t patch[16] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0,
                           0x90, 0x90, 0x90, 0x90 };
     std::memcpy(patch + 2, &entry, sizeof(entry));
-    ULONG oldProtection = 0;
-    if (!device.Protect(pid, staged.sleep & ~0xFFFULL, 0x1000, PAGE_EXECUTE_READWRITE,
-                        &oldProtection))
-        return Fail(ERROR_ACCESS_DENIED, "Make Sleep page writable");
-    if (!device.Write(pid, staged.sleep, patch, sizeof(patch)))
-        return Fail(ERROR_WRITE_FAULT, "Write Sleep hook");
-    device.Protect(pid, staged.sleep & ~0xFFFULL, 0x1000, oldProtection, &oldProtection);
+    if (!PatchSlot(device, pid, staged.sleep, *reinterpret_cast<const uint64_t*>(patch), "Sleep head"))
+        return Fail(ERROR_WRITE_FAULT, "Patch Sleep head");
+    if (!device.WritePhysical(pid, staged.sleep + 8, patch + 8, 8))
+        return Fail(ERROR_WRITE_FAULT, "Write Sleep tail");
 
     return {true, ERROR_SUCCESS, "Manual map staged via kernel transport",
             staged.blob, entry / 2};

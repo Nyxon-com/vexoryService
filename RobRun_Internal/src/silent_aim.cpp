@@ -28,6 +28,7 @@ struct TripodData {
     float height = 0.0f;
     Vec3 shoulder{};
     float hand = 0.0f;
+    float distance = 0.0f;
     bool isLeftShoulder = false;
 };
 struct UpdaterLayout {
@@ -141,27 +142,46 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
     static uint32_t s_offCameraModel = 0;
     static uint32_t s_offConfig = 0;
     static uint32_t s_offAimingModel = 0;
+    static uint32_t s_offWeaponModel = 0;
+    static uint32_t s_offAimModeModel = 0;
     static uint32_t s_offCameraStand = 0;
     static uint32_t s_offCameraCrouch = 0;
+    static uint32_t s_offAimCamStand = 0;
+    static uint32_t s_offAimCamCrouch = 0;
     static uint32_t s_offHeight = 0;
     static uint32_t s_offShoulder = 0;
     static uint32_t s_offHand = 0;
+    static uint32_t s_offDistance = 0;
+    static bool s_hasDistance = false;
+    static bool s_adsLayoutOk = false;
     static const il2cpp::MethodInfo* s_getIsLeftShoulder = nullptr;
     static void* s_getIsLeftShoulderFn = nullptr;
     static const il2cpp::MethodInfo* s_getIsAimed = nullptr;
     static void* s_getIsAimedFn = nullptr;
+    static const il2cpp::MethodInfo* s_getAimMode = nullptr;
+    static void* s_getAimModeFn = nullptr;
+    static const il2cpp::MethodInfo* s_getAimCamera = nullptr;
+    static void* s_getAimCameraFn = nullptr;
 
     if (s_layoutBase != il2cpp::g_api.base) {
         s_layoutBase = il2cpp::g_api.base;
         s_layoutResolved = false;
         s_layoutOk = false;
         s_offCameraModel = s_offConfig = s_offAimingModel = 0;
+        s_offWeaponModel = s_offAimModeModel = 0;
         s_offCameraStand = s_offCameraCrouch = 0;
-        s_offHeight = s_offShoulder = s_offHand = 0;
+        s_offAimCamStand = s_offAimCamCrouch = 0;
+        s_offHeight = s_offShoulder = s_offHand = s_offDistance = 0;
+        s_hasDistance = false;
+        s_adsLayoutOk = false;
         s_getIsLeftShoulder = nullptr;
         s_getIsLeftShoulderFn = nullptr;
         s_getIsAimed = nullptr;
         s_getIsAimedFn = nullptr;
+        s_getAimMode = nullptr;
+        s_getAimModeFn = nullptr;
+        s_getAimCamera = nullptr;
+        s_getAimCameraFn = nullptr;
     }
     if (!s_layoutResolved) {
         s_layoutResolved = true;
@@ -171,7 +191,7 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
         auto* aimingClass = il2cpp::FindClass("Models.dll", "Models.Models.Aiming", "AimingModel");
         auto* cfgClass = il2cpp::FindClass("Models.dll", "Models.References.Character", "BattleCharacterConfig");
         auto* tripodClass = il2cpp::FindClass("Models.dll", "Models.References", "TripodDescription");
-        uint32_t heightBoxed = 0, shoulderBoxed = 0, handBoxed = 0;
+        uint32_t heightBoxed = 0, shoulderBoxed = 0, handBoxed = 0, distBoxed = 0;
         if (privateClass && camClass && cfgClass && tripodClass &&
             ResolveFieldOffset(privateClass, "<CameraModel>k__BackingField", s_offCameraModel) &&
             ResolveFieldOffset(camClass, "_battleCharacterConfig", s_offConfig) &&
@@ -184,11 +204,29 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
             s_offHeight = heightBoxed - kValueTypeHeader;
             s_offShoulder = shoulderBoxed - kValueTypeHeader;
             s_offHand = handBoxed - kValueTypeHeader;
+            if (ResolveFieldOffset(tripodClass, "<Distance>k__BackingField", distBoxed)) {
+                s_offDistance = distBoxed - kValueTypeHeader;
+                s_hasDistance = true;
+            }
             s_getIsLeftShoulder = il2cpp::FindMethod(camClass, "get_IsLeftShoulder", 0);
             s_getIsLeftShoulderFn = il2cpp::GetMethodPointer(s_getIsLeftShoulder);
             if (aimingClass) {
                 s_getIsAimed = il2cpp::FindMethod(aimingClass, "get_IsAimed", 0);
                 s_getIsAimedFn = il2cpp::GetMethodPointer(s_getIsAimed);
+            }
+            auto* aimModeModelClass = il2cpp::FindClass("Models.dll", "Models.Models.WeaponAimModeModel", "WeaponAimModeModel");
+            auto* aimModeDescClass = il2cpp::FindClass("Models.dll", "Models.References.Weapon", "WeaponAimModeDescription");
+            auto* aimCamDescClass = il2cpp::FindClass("Models.dll", "Models.References.Weapon", "WeaponAimCameraDescription");
+            if (aimModeModelClass && aimModeDescClass && aimCamDescClass &&
+                ResolveFieldOffset(camClass, "_weaponModel", s_offWeaponModel) &&
+                ResolveFieldOffset(camClass, "_aimModeModel", s_offAimModeModel) &&
+                ResolveFieldOffset(aimCamDescClass, "<Stand>k__BackingField", s_offAimCamStand) &&
+                ResolveFieldOffset(aimCamDescClass, "<Crouch>k__BackingField", s_offAimCamCrouch)) {
+                s_getAimMode = il2cpp::FindMethod(aimModeModelClass, "GetMode", 2);
+                s_getAimModeFn = il2cpp::GetMethodPointer(s_getAimMode);
+                s_getAimCamera = il2cpp::FindMethod(aimModeDescClass, "get_Camera", 0);
+                s_getAimCameraFn = il2cpp::GetMethodPointer(s_getAimCamera);
+                s_adsLayoutOk = (s_getAimModeFn != nullptr && s_getAimCameraFn != nullptr);
             }
             s_layoutOk = (s_getIsLeftShoulderFn != nullptr);
         }
@@ -203,15 +241,13 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
     }
 
     using fnGetBool = bool (*)(void*, const void*);
+    bool isAimed = false;
     void* aimingModel = nullptr;
     if (s_getIsAimedFn &&
         il2cpp::SafeRead<void*>(cameraModel, s_offAimingModel, &aimingModel) && aimingModel) {
-        bool isAimed = false;
-        if (il2cpp::RunGuarded([&]() {
-                isAimed = reinterpret_cast<fnGetBool>(s_getIsAimedFn)(aimingModel, s_getIsAimed);
-            }) && isAimed) {
-            return false;
-        }
+        il2cpp::RunGuarded([&]() {
+            isAimed = reinterpret_cast<fnGetBool>(s_getIsAimedFn)(aimingModel, s_getIsAimed);
+        });
     }
 
     bool isLeft = false;
@@ -221,21 +257,50 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
         return false;
     }
 
-    const uint32_t tripodBase = crouching ? s_offCameraCrouch : s_offCameraStand;
-    float height = 0.0f, hand = 0.0f;
+    void* tripodOwner = charConfig;
+    uint32_t tripodBase = crouching ? s_offCameraCrouch : s_offCameraStand;
+    if (isAimed) {
+        if (!s_adsLayoutOk) return false;
+        void* aimModeModel = nullptr;
+        void* weaponModel = nullptr;
+        if (!il2cpp::SafeRead<void*>(cameraModel, s_offAimModeModel, &aimModeModel) || !aimModeModel ||
+            !il2cpp::SafeRead<void*>(cameraModel, s_offWeaponModel, &weaponModel) || !weaponModel) {
+            return false;
+        }
+        using fnGetMode = void* (*)(void*, void*, const void*);
+        using fnGetCam = void* (*)(void*, const void*);
+        void* aimModeDesc = nullptr;
+        void* aimCamDesc = nullptr;
+        if (!il2cpp::RunGuarded([&]() {
+                aimModeDesc = reinterpret_cast<fnGetMode>(s_getAimModeFn)(aimModeModel, weaponModel, s_getAimMode);
+                if (aimModeDesc)
+                    aimCamDesc = reinterpret_cast<fnGetCam>(s_getAimCameraFn)(aimModeDesc, s_getAimCamera);
+            }) || !aimCamDesc) {
+            return false;
+        }
+        tripodOwner = aimCamDesc;
+        tripodBase = crouching ? s_offAimCamCrouch : s_offAimCamStand;
+    }
+
+    float height = 0.0f, hand = 0.0f, distance = 0.0f;
     Vec3 shoulder{};
-    if (!il2cpp::SafeRead<float>(charConfig, tripodBase + s_offHeight, &height) ||
-        !il2cpp::SafeRead<Vec3>(charConfig, tripodBase + s_offShoulder, &shoulder) ||
-        !il2cpp::SafeRead<float>(charConfig, tripodBase + s_offHand, &hand) ||
+    if (!il2cpp::SafeRead<float>(tripodOwner, tripodBase + s_offHeight, &height) ||
+        !il2cpp::SafeRead<Vec3>(tripodOwner, tripodBase + s_offShoulder, &shoulder) ||
+        !il2cpp::SafeRead<float>(tripodOwner, tripodBase + s_offHand, &hand) ||
         !std::isfinite(height) || !Finite(shoulder) || !std::isfinite(hand) ||
         std::fabs(height) > 10.0f || std::fabs(hand) > 10.0f ||
         std::fabs(shoulder.x) > 10.0f || std::fabs(shoulder.y) > 10.0f || std::fabs(shoulder.z) > 10.0f) {
         return false;
     }
+    if (s_hasDistance &&
+        (!il2cpp::SafeRead<float>(tripodOwner, tripodBase + s_offDistance, &distance) ||
+         !std::isfinite(distance) || std::fabs(distance) > 20.0f)) {
+        distance = 0.0f;
+    }
     if (std::fabs(shoulder.x) + std::fabs(shoulder.y) + std::fabs(shoulder.z) < 1e-4f && height < 0.1f) {
         return false;
     }
-    outTripod = {height, shoulder, hand, isLeft};
+    outTripod = {height, shoulder, hand, distance, isLeft};
     return true;
 }
 
@@ -542,6 +607,10 @@ bool Initialize() {
     auto* klass = il2cpp::FindClass("Models.dll", "Models.Prediction.BattleInput", "BattleInputModel");
     if (!LayoutMatches(klass)) return false;
     if (g_cfg.allowInlineFallbacks && !g_cfg.protectedLaunch) {
+        if (g_original.load(std::memory_order_acquire) != nullptr) {
+            g_hooked.store(true, std::memory_order_release);
+            return true;
+        }
         const auto* method = il2cpp::FindMethod(klass, "TryGetInputData", 2);
         void* target = il2cpp::GetMethodPointer(method);
         if (!target) return false;
@@ -559,8 +628,9 @@ bool Initialize() {
         return g_hooked.load(std::memory_order_acquire);
     }
 
-    // Data-hook-only mode (protected launch): hook IBattleInputUpdater::Update
-    // through the heap-allocated Il2CppClass vtable with zero .text writes.
+    // Data-hook-only mode (protected launch): hook BattleInputUpdater::Update
+    // through both its own class/IBattleInputUpdater slots AND Core.Updater.IUpdater
+    // (which CompositeUpdater / BattleUpdater uses to tick it) with zero .text writes.
     auto* updaterClass = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.BattleInputUpdater", "BattleInputUpdater");
     const auto* updateMethod = il2cpp::FindMethod(updaterClass, "Update", 0);
     if (!updaterClass || !updateMethod || !il2cpp::GetMethodPointer(updateMethod)) return false;
@@ -568,14 +638,23 @@ bool Initialize() {
     if (!ResolveUpdaterLayout(updaterClass, layout)) return false;
     g_updaterLayout = layout;
     auto* iBattleUpdater = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.BattleInputUpdater", "IBattleInputUpdater");
+    auto* iCoreUpdater = il2cpp::FindClass("Core.dll", "Core.Updater", "IUpdater");
     void* original = nullptr;
+    auto tryPatchIface = [&](il2cpp::Il2CppClass* iface) -> bool {
+        if (!iface) return false;
+        void* orig = nullptr;
+        if (!il2cpp::PatchClassInterfaceSlot(updaterClass, iface, 0,
+            reinterpret_cast<void*>(&HookUpdaterUpdate), &orig, updateMethod)) {
+            return false;
+        }
+        if (orig && !original) original = orig;
+        return true;
+    };
     g_installing.store(true, std::memory_order_release);
     bool installed = il2cpp::PatchClassVirtualSlot(updaterClass, updateMethod,
         reinterpret_cast<void*>(&HookUpdaterUpdate), &original);
-    if (iBattleUpdater && il2cpp::PatchClassInterfaceSlot(updaterClass, iBattleUpdater, 0,
-        reinterpret_cast<void*>(&HookUpdaterUpdate), &original, updateMethod)) {
-        installed = true;
-    }
+    if (tryPatchIface(iBattleUpdater)) installed = true;
+    if (tryPatchIface(iCoreUpdater)) installed = true;
     if (installed && original) {
         if (!g_cfg.protectedLaunch)
             il2cpp::SetMethodPointer(updateMethod, reinterpret_cast<void*>(&HookUpdaterUpdate), &original);

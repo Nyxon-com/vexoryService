@@ -369,7 +369,6 @@ void RR_MAPPER_API MapAndInit(PRR_HANDOFF h) {
     // and reading SizeOfImage out of zeroed memory silently turned the image
     // into non-executable memory (VirtualProtect with size 0), which faults at
     // the entry point with no other evidence.
-    const unsigned long imageSize = sourceNt->OptionalHeader.SizeOfImage;
     const unsigned long sourceHeaderBytes = sourceNt->OptionalHeader.SizeOfHeaders;
     RR_SET_RESULT(4);
     rr_apply_relocations(image, mappedNt, (ULONG_PTR)image - preferred);
@@ -388,26 +387,37 @@ void RR_MAPPER_API MapAndInit(PRR_HANDOFF h) {
     if (handoffSlot) *(void**)(image + handoffSlot) = h;
     RR_SET_RESULT(7);
 
-    // Scrub the raw blob and our own mapper headers before anything runs.
+    // Scrub export name strings BEFORE locking .rdata read-only: nothing after
+    // initRva / handoffSlot above looks up exports by string inside the image.
+    {
+        IMAGE_DATA_DIRECTORY* exports =
+            &mappedNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+        if (exports->Size && exports->VirtualAddress) {
+            IMAGE_EXPORT_DIRECTORY* table =
+                (IMAGE_EXPORT_DIRECTORY*)(image + exports->VirtualAddress);
+            unsigned long* names = (unsigned long*)(image + table->AddressOfNames);
+            for (unsigned long i = 0; i < table->NumberOfNames; ++i) {
+                for (char* p = (char*)(image + names[i]); *p; ++p) *p = 0;
+            }
+            char* dllName = (char*)(image + table->Name);
+            for (; *dllName; ++dllName) *dllName = 0;
+        }
+    }
+
+    // Scrub the raw blob headers and our own mapper headers before anything runs.
     // Both are dead weight once the image is mapped, and both are what a
-    // memory scan looks for. The mapped image keeps its headers until its CRT
-    // has finished with them.
+    // memory scan looks for.
     rr_zero_guarded(blob, sourceHeaderBytes);
     RR_SET_RESULT(0x22);
     if (h->mapperBase) rr_zero_readonly_guarded((void*)h->mapperBase, 0x1000);
     RR_SET_RESULT(0x23);
 
-    // TLS goes up before the CRT entry: _DllMainCRTStartup and the dynamic CRT
-    // init both touch __declspec(thread) state (per-thread data, errno, the
-    // static guards), and a manual map never registered a TLS block with the
-    // loader. Without this the first malloc faults inside _getptd.
+    // TLS goes up before locking read-only sections and before CRT entry:
+    // _DllMainCRTStartup and the dynamic CRT init touch __declspec(thread).
     unsigned long long tlsTemplate = 0;
     unsigned long long tlsSlot = 0;
 #if RR_TLS_ENABLE
     if (!rr_init_tls(image, mappedNt, RR_STATUS, &tlsTemplate, &tlsSlot)) {
-        // Publish what the TLS directory looked like: a zero template size means
-        // the directory was not relocated with the image, a zero slot means the
-        // TEB slot table was full.
         if (h->initName) {
             *(volatile unsigned long long*)((ULONG_PTR)h->initName + 24) = tlsTemplate;
             *(volatile unsigned long*)((ULONG_PTR)h->initName + 32) = (unsigned long)tlsSlot;
@@ -417,25 +427,15 @@ void RR_MAPPER_API MapAndInit(PRR_HANDOFF h) {
     RR_SET_RESULT(0x26);
 #endif
 
-    // Executable while the CRT runs: the image was mapped writable so the
-    // relocations and IAT stores could land, but the entry point needs to run.
-    // The declared protections are applied right after init.
-    DWORD old = 0;
-    VirtualProtect(image, imageSize,
-                   PAGE_EXECUTE_READWRITE, &old);
+    // Apply per-section protections (RX code, RW data, R read-only) BEFORE
+    // executing any entrypoint so the mapped DLL is never an RWX allocation.
+    rr_apply_section_protections(image, mappedNt);
+    RR_SET_RESULT(0x24);
 
-    // The image entry point is _DllMainCRTStartup: it runs the dynamic CRT
-    // init, the C++ static constructors and then DllMain. Without this every
-    // std::mutex and std::string in the image is uninitialised memory. The
-    // image is still writable here, which is what the CRT expects.
     const unsigned long entryRva = mappedNt->OptionalHeader.AddressOfEntryPoint;
     if (entryRva) {
         RR_DLLMAIN_FN entry = (RR_DLLMAIN_FN)(image + entryRva);
         RR_SET_RESULT(8);
-        // An uncaught fault here kills the game with no evidence. Catching it
-        // and publishing the exception address names the CRT routine that
-        // cannot run in a mapped image, which a debugger cannot tell us under
-        // EAC.
         RR_EXCEPTION captured = {0, 0, 0};
         rr_guard_call(&captured, entry, (HINSTANCE)image, DLL_PROCESS_ATTACH, h);
         if (captured.code) {
@@ -454,40 +454,9 @@ void RR_MAPPER_API MapAndInit(PRR_HANDOFF h) {
     const int initResult = init(h);
     RR_SET_RESULT(10);
 
-    // Deliberately do NOT call RtlAddFunctionTable here. A dynamic function
-    // table entry with a base inside the private mapped image is trivial to
-    // find from a VEH/exception-table walk. All payload fault recovery goes
-    // through the stack-live VEH guard (g_guardInvokeFn), not SEH unwind, so
-    // the mapped image needs no dynamic table.
-    {
-        // Scrub export name strings (needed up to the init lookup above).
-        IMAGE_DATA_DIRECTORY* exports =
-            &mappedNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
-        if (exports->Size && exports->VirtualAddress) {
-            IMAGE_EXPORT_DIRECTORY* table =
-                (IMAGE_EXPORT_DIRECTORY*)(image + exports->VirtualAddress);
-            unsigned long* names = (unsigned long*)(image + table->AddressOfNames);
-            for (unsigned long i = 0; i < table->NumberOfNames; ++i) {
-                for (char* p = (char*)(image + names[i]); *p; ++p) *p = 0;
-            }
-            char* dllName = (char*)(image + table->Name);
-            for (; *dllName; ++dllName) *dllName = 0;
-        }
-    }
-
-    // Lock the image down to the protections it declares, then scrub the
-    // headers. Order matters: the CRT needs the headers and the writable
-    // image, so both happen only after it has run.
-    rr_apply_section_protections(image, mappedNt);
-    RR_SET_RESULT(0x24);
-    // The headers are PAGE_READONLY by now, so the store needs a protection
-    // change. rr_zero_guarded's __try cannot help here: a manually mapped
-    // module has no unwind tables registered, so its SEH never runs.
-    rr_zero_readonly_guarded(image, mappedNt->OptionalHeader.SizeOfHeaders);
-    rr_zero_guarded(blob, sourceHeaderBytes);
-    // The staged raw blob is a second full copy of the image (strings, code);
-    // wipe the bytes the stager actually allocated for it (internalSize may be
-    // smaller than SizeOfImage; zeroing SizeOfImage overran the allocation).
+    // Headers were marked PAGE_READONLY above, so zero them with temporary RW
+    // and immediately wipe the staged raw blob bytes too.
+    rr_zero_readonly_guarded(image, sourceHeaderBytes);
     rr_zero_guarded(blob, h->internalSize ? h->internalSize : sourceHeaderBytes);
     RR_SET_RESULT(0x25);
 

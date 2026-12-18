@@ -630,11 +630,11 @@ void FlushDrawList() {
     ID3D11GeometryShader* oldGs = nullptr;
     ID3D11HullShader* oldHs = nullptr;
     ID3D11DomainShader* oldDs = nullptr;
-    ID3D11ClassInstance* oldVsInst[D3D11_SHADER_MAX_INTERFACES]{};
-    ID3D11ClassInstance* oldPsInst[D3D11_SHADER_MAX_INTERFACES]{};
-    ID3D11ClassInstance* oldGsInst[D3D11_SHADER_MAX_INTERFACES]{};
-    ID3D11ClassInstance* oldHsInst[D3D11_SHADER_MAX_INTERFACES]{};
-    ID3D11ClassInstance* oldDsInst[D3D11_SHADER_MAX_INTERFACES]{};
+    ID3D11ClassInstance* oldVsInst[D3D11_SHADER_MAX_INTERFACES];
+    ID3D11ClassInstance* oldPsInst[D3D11_SHADER_MAX_INTERFACES];
+    ID3D11ClassInstance* oldGsInst[D3D11_SHADER_MAX_INTERFACES];
+    ID3D11ClassInstance* oldHsInst[D3D11_SHADER_MAX_INTERFACES];
+    ID3D11ClassInstance* oldDsInst[D3D11_SHADER_MAX_INTERFACES];
     UINT numVsInst = D3D11_SHADER_MAX_INTERFACES, numPsInst = D3D11_SHADER_MAX_INTERFACES;
     UINT numGsInst = D3D11_SHADER_MAX_INTERFACES, numHsInst = D3D11_SHADER_MAX_INTERFACES;
     UINT numDsInst = D3D11_SHADER_MAX_INTERFACES;

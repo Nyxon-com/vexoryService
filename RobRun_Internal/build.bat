@@ -47,7 +47,17 @@ if errorlevel 1 goto failed
 copy /y "%RR_OUTPUT%\RobRunLoader.exe" "tools\RobRunLoader.exe" >nul
 if errorlevel 1 goto failed
 if exist "%RR_OUTPUT%\rr_mapper.dll" copy /y "%RR_OUTPUT%\rr_mapper.dll" "tools\rr_mapper.dll" >nul
-echo [OK] Updated tools\RobRunInternal.dll and tools\RobRunLoader.exe
+if not exist "%RR_OUTPUT%\rr_mapper.dll" if exist "KernelDelivery\mapper\rr_mapper.dll" copy /y "KernelDelivery\mapper\rr_mapper.dll" "tools\rr_mapper.dll" >nul
+if exist "build-protected\Release" (
+    if exist "KernelDelivery\mapper\rr_mapper.dll" copy /y "KernelDelivery\mapper\rr_mapper.dll" "build-protected\Release\rr_mapper.dll" >nul
+)
+if exist "friend\tools" (
+    copy /y "%RR_OUTPUT%\RobRunInternal.dll" "friend\tools\RobRunInternal.dll" >nul
+    copy /y "%RR_OUTPUT%\RobRunLoader.exe" "friend\tools\RobRunLoader.exe" >nul
+    if exist "KernelDelivery\mapper\rr_mapper.dll" copy /y "KernelDelivery\mapper\rr_mapper.dll" "friend\tools\rr_mapper.dll" >nul
+    if exist "KernelDelivery\WmPort\kernel-mode.sys" copy /y "KernelDelivery\WmPort\kernel-mode.sys" "friend\KernelDelivery\WmPort\kernel-mode.sys" >nul
+)
+echo [OK] Updated tools\ and friend\ bundle
 popd
 exit /b 0
 
