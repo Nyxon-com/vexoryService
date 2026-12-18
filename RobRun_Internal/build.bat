@@ -1,0 +1,57 @@
+@echo off
+setlocal
+pushd "%~dp0" || exit /b 1
+
+set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+if not exist "%VCVARS%" (
+    echo [ERROR] Could not find vcvars64.bat at %VCVARS%
+    popd
+    exit /b 1
+)
+
+call "%VCVARS%" >nul
+if errorlevel 1 (
+    echo [ERROR] Failed to initialize MSVC x64 environment.
+    popd
+    exit /b 1
+)
+
+rem Reuse existing caches without deleting directories on configure failures.
+if exist "build\CMakeCache.txt" (
+    cmake -S . -B build
+) else (
+    where ninja >nul 2>&1
+    if errorlevel 1 (
+        cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+    ) else (
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    )
+)
+if errorlevel 1 goto failed
+cmake --build build --config Release
+if errorlevel 1 goto failed
+if not exist bin mkdir bin
+if errorlevel 1 goto failed
+set "RR_OUTPUT=build"
+if exist "build\Release\RobRunInternal.dll" set "RR_OUTPUT=build\Release"
+copy /y "%RR_OUTPUT%\RobRunInternal.dll" "bin\RobRunInternal.dll" >nul
+if errorlevel 1 goto failed
+copy /y "%RR_OUTPUT%\RobRunLoader.exe" "bin\RobRunLoader.exe" >nul
+if errorlevel 1 goto failed
+echo [OK] Updated bin\RobRunInternal.dll and bin\RobRunLoader.exe
+rem Refresh the staged tools folder (injector + payload + mapper) so it never
+rem drifts behind the last build. rr_mapper.dll ships only some builds.
+if not exist tools mkdir tools
+copy /y "%RR_OUTPUT%\RobRunInternal.dll" "tools\RobRunInternal.dll" >nul
+if errorlevel 1 goto failed
+copy /y "%RR_OUTPUT%\RobRunLoader.exe" "tools\RobRunLoader.exe" >nul
+if errorlevel 1 goto failed
+if exist "%RR_OUTPUT%\rr_mapper.dll" copy /y "%RR_OUTPUT%\rr_mapper.dll" "tools\rr_mapper.dll" >nul
+echo [OK] Updated tools\RobRunInternal.dll and tools\RobRunLoader.exe
+popd
+exit /b 0
+
+:failed
+echo [ERROR] Build failed; see the diagnostics above.
+popd
+exit /b 1

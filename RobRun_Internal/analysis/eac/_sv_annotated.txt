@@ -1,0 +1,210 @@
+﻿=== RVA 10E5110-10E51CA (VA 1810E5110) ===
+1810E5110: 4053               push rbx                                  
+1810E5112: 4883ec20           sub rsp, 0x20                             
+1810E5116: 803d40c2590700     cmp byte ptr [rip + 0x759c240], 0          ; [RVA 868135D]
+1810E511D: 488bd9             mov rbx, rcx                              
+1810E5120: 7513               jne 0x1810e5135                           
+1810E5122: 488d0db7110d07     lea rcx, [rip + 0x70d11b7]                 ; [RVA 81B62E0]
+1810E5129: e862c55fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E512E: c60528c2590701     mov byte ptr [rip + 0x759c228], 1          ; [RVA 868135D]
+1810E5135: 488b4310           mov rax, qword ptr [rbx + 0x10]           
+1810E5139: 4889742430         mov qword ptr [rsp + 0x30], rsi           
+1810E513E: 48897c2438         mov qword ptr [rsp + 0x38], rdi           
+1810E5143: 4885c0             test rax, rax                             
+1810E5146: 747c               je 0x1810e51c4                            
+1810E5148: 81786493010000     cmp dword ptr [rax + 0x64], 0x193         
+1810E514F: 7563               jne 0x1810e51b4                           
+1810E5151: 488b4b18           mov rcx, qword ptr [rbx + 0x18]           
+1810E5155: 4885c9             test rcx, rcx                             
+1810E5158: 746a               je 0x1810e51c4                            
+1810E515A: 488b4920           mov rcx, qword ptr [rcx + 0x20]           
+1810E515E: 33d2               xor edx, edx                              
+1810E5160: e81b2cab03         call 0x184b97d80                           ; System.String :: public static bool IsNullOrEmpty(string value) { }
+1810E5165: 84c0               test al, al                               
+1810E5167: 740a               je 0x1810e5173                            
+1810E5169: 33d2               xor edx, edx                              
+1810E516B: 488bcb             mov rcx, rbx                              
+1810E516E: e85dfdffff         call 0x1810e4ed0                           ; Game.Network.SecurityViolationCheckUpdater :: private void TryReadSecurityViolationDetailsFromDroppedRequests() { }
+1810E5173: 488b4318           mov rax, qword ptr [rbx + 0x18]           
+1810E5177: 4885c0             test rax, rax                             
+1810E517A: 7448               je 0x1810e51c4                            
+1810E517C: 488b7b20           mov rdi, qword ptr [rbx + 0x20]           
+1810E5180: 488b0d59110d07     mov rcx, qword ptr [rip + 0x70d1159]       ; [RVA 81B62E0]
+1810E5187: 488b5820           mov rbx, qword ptr [rax + 0x20]           
+1810E518B: e860c75fff         call 0x1806e18f0                           ; il2cpp_codegen_object_new
+1810E5190: 4533c0             xor r8d, r8d                              
+1810E5193: 488bd3             mov rdx, rbx                              
+1810E5196: 488bc8             mov rcx, rax                              
+1810E5199: 488bf0             mov rsi, rax                              
+1810E519C: e87f5e82ff         call 0x18090b020                           ; HostPacket.ExceptionHostPacket :: public void .ctor(Exception Exception) { }
+1810E51A1: 4885ff             test rdi, rdi                             
+1810E51A4: 741e               je 0x1810e51c4                            
+1810E51A6: 4533c0             xor r8d, r8d                              
+1810E51A9: 488bd6             mov rdx, rsi                              
+1810E51AC: 488bcf             mov rcx, rdi                              
+1810E51AF: e8dce5fcff         call 0x1810b3790                           ; Game.Start.GameErrorHandler :: public void ShowError(StartGameError result) { }
+1810E51B4: 488b7c2438         mov rdi, qword ptr [rsp + 0x38]           
+1810E51B9: 488b742430         mov rsi, qword ptr [rsp + 0x30]           
+1810E51BE: 4883c420           add rsp, 0x20                             
+1810E51C2: 5b                 pop rbx                                   
+1810E51C3: c3                 ret                                       
+1810E51C4: e877c75fff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810E51C9: cc                 int3                                      
+=== RVA 10E4ED0-10E510E (VA 1810E4ED0) ===
+1810E4ED0: 48895c2410         mov qword ptr [rsp + 0x10], rbx           
+1810E4ED5: 4889742420         mov qword ptr [rsp + 0x20], rsi           
+1810E4EDA: 57                 push rdi                                  
+1810E4EDB: 4881eca0000000     sub rsp, 0xa0                             
+1810E4EE2: 488bf1             mov rsi, rcx                              
+1810E4EE5: 803d72c4590700     cmp byte ptr [rip + 0x759c472], 0          ; [RVA 868135E]
+1810E4EEC: 755b               jne 0x1810e4f49                           
+1810E4EEE: 488d0d53631707     lea rcx, [rip + 0x7176353]                 ; [RVA 825B248]
+1810E4EF5: e896c75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4EFA: 488d0daf621407     lea rcx, [rip + 0x71462af]                 ; [RVA 822B1B0]
+1810E4F01: e88ac75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F06: 488d0d3b641407     lea rcx, [rip + 0x714643b]                 ; [RVA 822B348]
+1810E4F0D: e87ec75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F12: 488d0dcf651407     lea rcx, [rip + 0x71465cf]                 ; [RVA 822B4E8]
+1810E4F19: e872c75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F1E: 488d0d93311107     lea rcx, [rip + 0x7113193]                 ; [RVA 81F80B8]
+1810E4F25: e866c75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F2A: 488d0d67fd0a07     lea rcx, [rip + 0x70afd67]                 ; [RVA 8194C98]
+1810E4F31: e85ac75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F36: 488d0df3201507     lea rcx, [rip + 0x71520f3]                 ; [RVA 8237030]
+1810E4F3D: e84ec75fff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810E4F42: c60515c4590701     mov byte ptr [rip + 0x759c415], 1          ; [RVA 868135E]
+1810E4F49: 0f57c0             xorps xmm0, xmm0                          
+1810E4F4C: 33c0               xor eax, eax                              
+1810E4F4E: 0f11842480000000   movups xmmword ptr [rsp + 0x80], xmm0     
+1810E4F56: 4889842490000000   mov qword ptr [rsp + 0x90], rax           
+1810E4F5E: 888424b0000000     mov byte ptr [rsp + 0xb0], al             
+1810E4F65: 33db               xor ebx, ebx                              
+1810E4F67: 48899c24c0000000   mov qword ptr [rsp + 0xc0], rbx           
+1810E4F6F: 488b4610           mov rax, qword ptr [rsi + 0x10]           
+1810E4F73: 4885c0             test rax, rax                             
+1810E4F76: 0f848c010000       je 0x1810e5108                            
+1810E4F7C: 488b5068           mov rdx, qword ptr [rax + 0x68]           
+1810E4F80: 4885d2             test rdx, rdx                             
+1810E4F83: 0f847f010000       je 0x1810e5108                            
+1810E4F89: 4c8b0508fd0a07     mov r8, qword ptr [rip + 0x70afd08]        ; [RVA 8194C98]
+1810E4F90: 488d4c2460         lea rcx, [rsp + 0x60]                     
+1810E4F95: e806851101         call 0x1821fd4a0                           ; func 21FD4A0
+1810E4F9A: 0f10442460         movups xmm0, xmmword ptr [rsp + 0x60]     
+1810E4F9F: 0f11842480000000   movups xmmword ptr [rsp + 0x80], xmm0     
+1810E4FA7: f20f104c2470       movsd xmm1, qword ptr [rsp + 0x70]        
+1810E4FAD: f20f118c2490000000 movsd qword ptr [rsp + 0x90], xmm1        
+1810E4FB6: 48895c2438         mov qword ptr [rsp + 0x38], rbx           
+1810E4FBB: 488d9c2480000000   lea rbx, [rsp + 0x80]                     
+1810E4FC3: 48895c2440         mov qword ptr [rsp + 0x40], rbx           
+1810E4FC8: 0f1f840000000000   nop dword ptr [rax + rax]                 
+1810E4FD0: 488b1571631407     mov rdx, qword ptr [rip + 0x7146371]       ; [RVA 822B348]
+1810E4FD7: 488d8c2480000000   lea rcx, [rsp + 0x80]                     
+1810E4FDF: e8bc388300         call 0x1819188a0                           ; func 19188A0
+1810E4FE4: 84c0               test al, al                               
+1810E4FE6: 0f84c9000000       je 0x1810e50b5                            
+1810E4FEC: 4c8b053d201507     mov r8, qword ptr [rip + 0x715203d]        ; [RVA 8237030]
+1810E4FF3: 488b942490000000   mov rdx, qword ptr [rsp + 0x90]           
+1810E4FFB: 488d4c2450         lea rcx, [rsp + 0x50]                     
+1810E5000: e80b314501         call 0x182538110                           ; func 2538110
+1810E5005: 488b0d3c621707     mov rcx, qword ptr [rip + 0x717623c]       ; [RVA 825B248]
+1810E500C: e8dfc85fff         call 0x1806e18f0                           ; il2cpp_codegen_object_new
+1810E5011: 488bf8             mov rdi, rax                              
+1810E5014: 0f28442450         movaps xmm0, xmmword ptr [rsp + 0x50]     
+1810E5019: 660f7f442460       movdqa xmmword ptr [rsp + 0x60], xmm0     
+1810E501F: 4533c0             xor r8d, r8d                              
+1810E5022: 488d542460         lea rdx, [rsp + 0x60]                     
+1810E5027: 488bc8             mov rcx, rax                              
+1810E502A: e801c67202         call 0x183811630                           ; Framework.Core.BinaryStream.BinaryReadStream :: public void .ctor(ReadOnlyMemory<byte> buffer) { }
+1810E502F: 4533c0             xor r8d, r8d                              
+1810E5032: 488d9424b0000000   lea rdx, [rsp + 0xb0]                     
+1810E503A: 488bcf             mov rcx, rdi                              
+1810E503D: e89e763c03         call 0x1844ac6e0                           ; Models.Replication.NetworkPacketHeader.BattleNetworkPacketExtensions :: public static bool TryReadBattleNetworkPacketType(IBinaryReadStream stream, out BattleNetw
+1810E5042: 84c0               test al, al                               
+1810E5044: 748a               je 0x1810e4fd0                            
+1810E5046: 80bc24b000000009   cmp byte ptr [rsp + 0xb0], 9              
+1810E504E: 7580               jne 0x1810e4fd0                           
+1810E5050: 4885ff             test rdi, rdi                             
+1810E5053: 0f84a3000000       je 0x1810e50fc                            
+1810E5059: b90d000000         mov ecx, 0xd                              
+1810E505E: c744242000010000   mov dword ptr [rsp + 0x20], 0x100         
+1810E5066: 4c8d8c24c0000000   lea r9, [rsp + 0xc0]                      
+1810E506E: 4c8bc7             mov r8, rdi                               
+1810E5071: 488b1540301107     mov rdx, qword ptr [rip + 0x7113040]       ; [RVA 81F80B8]
+1810E5078: e8632af2fe         call 0x180007ae0                           ; func 7AE0
+1810E507D: 84c0               test al, al                               
+1810E507F: 0f844bffffff       je 0x1810e4fd0                            
+1810E5085: 488b4e18           mov rcx, qword ptr [rsi + 0x18]           
+1810E5089: 488b9424c0000000   mov rdx, qword ptr [rsp + 0xc0]           
+1810E5091: 4885c9             test rcx, rcx                             
+1810E5094: 7460               je 0x1810e50f6                            
+1810E5096: 48895120           mov qword ptr [rcx + 0x20], rdx           
+1810E509A: 4883c120           add rcx, 0x20                             
+1810E509E: e81db95fff         call 0x1806e09c0                           ; il2cpp_gc_wbarrier_set_field
+1810E50A3: 90                 nop                                       
+1810E50A4: 488b1505611407     mov rdx, qword ptr [rip + 0x7146105]       ; [RVA 822B1B0]
+1810E50AB: 488bcb             mov rcx, rbx                              
+1810E50AE: e8cd116dff         call 0x1807b6280                           ; FlyingWormConsole3.ConsoleProDebug :: public static void Clear() { }
+1810E50B3: eb2c               jmp 0x1810e50e1                            ; func 10E50E1
+1810E50B5: 488b15f4601407     mov rdx, qword ptr [rip + 0x71460f4]       ; [RVA 822B1B0]
+1810E50BC: 488bcb             mov rcx, rbx                              
+1810E50BF: e8bc116dff         call 0x1807b6280                           ; FlyingWormConsole3.ConsoleProDebug :: public static void Clear() { }
+1810E50C4: eb1b               jmp 0x1810e50e1                            ; func 10E50E1
+1810E50C6: 488b15e3601407     mov rdx, qword ptr [rip + 0x71460e3]       ; [RVA 822B1B0]
+1810E50CD: 488b4c2440         mov rcx, qword ptr [rsp + 0x40]           
+1810E50D2: e8a9116dff         call 0x1807b6280                           ; FlyingWormConsole3.ConsoleProDebug :: public static void Clear() { }
+1810E50D7: 488b4c2438         mov rcx, qword ptr [rsp + 0x38]           
+1810E50DC: 4885c9             test rcx, rcx                             
+1810E50DF: 7521               jne 0x1810e5102                           
+1810E50E1: 4c8d9c24a0000000   lea r11, [rsp + 0xa0]                     
+1810E50E9: 498b5b18           mov rbx, qword ptr [r11 + 0x18]           
+1810E50ED: 498b7328           mov rsi, qword ptr [r11 + 0x28]           
+1810E50F1: 498be3             mov rsp, r11                              
+1810E50F4: 5f                 pop rdi                                   
+1810E50F5: c3                 ret                                       
+1810E50F6: e845c85fff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810E50FB: 90                 nop                                       
+1810E50FC: e83fc85fff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810E5101: 90                 nop                                       
+1810E5102: e819855fff         call 0x1806dd620                           ; il2cpp_codegen_raise_exception
+1810E5107: cc                 int3                                      
+1810E5108: e833c85fff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810E510D: cc                 int3                                      
+=== RVA 10E51D0-10E5259 (VA 1810E51D0) ===
+1810E51D0: 48895c2408         mov qword ptr [rsp + 8], rbx              
+1810E51D5: 4889742410         mov qword ptr [rsp + 0x10], rsi           
+1810E51DA: 57                 push rdi                                  
+1810E51DB: 4883ec20           sub rsp, 0x20                             
+1810E51DF: 488bfa             mov rdi, rdx                              
+1810E51E2: 498bf0             mov rsi, r8                               
+1810E51E5: 33d2               xor edx, edx                              
+1810E51E7: 488bd9             mov rbx, rcx                              
+1810E51EA: e891106dff         call 0x1807b6280                           ; FlyingWormConsole3.ConsoleProDebug :: public static void Clear() { }
+1810E51EF: 4885ff             test rdi, rdi                             
+1810E51F2: 745f               je 0x1810e5253                            
+1810E51F4: 488b5758           mov rdx, qword ptr [rdi + 0x58]           
+1810E51F8: 4885d2             test rdx, rdx                             
+1810E51FB: 7456               je 0x1810e5253                            
+1810E51FD: 488b5230           mov rdx, qword ptr [rdx + 0x30]           
+1810E5201: 488d4b10           lea rcx, [rbx + 0x10]                     
+1810E5205: 48895310           mov qword ptr [rbx + 0x10], rdx           
+1810E5209: e8b2b75fff         call 0x1806e09c0                           ; il2cpp_gc_wbarrier_set_field
+1810E520E: 488b5730           mov rdx, qword ptr [rdi + 0x30]           
+1810E5212: 4885d2             test rdx, rdx                             
+1810E5215: 743c               je 0x1810e5253                            
+1810E5217: 488b92a0030000     mov rdx, qword ptr [rdx + 0x3a0]          
+1810E521E: 4885d2             test rdx, rdx                             
+1810E5221: 7430               je 0x1810e5253                            
+1810E5223: 488b5228           mov rdx, qword ptr [rdx + 0x28]           
+1810E5227: 488d4b18           lea rcx, [rbx + 0x18]                     
+1810E522B: 48895318           mov qword ptr [rbx + 0x18], rdx           
+1810E522F: e88cb75fff         call 0x1806e09c0                           ; il2cpp_gc_wbarrier_set_field
+1810E5234: 488d4b20           lea rcx, [rbx + 0x20]                     
+1810E5238: 48897320           mov qword ptr [rbx + 0x20], rsi           
+1810E523C: 488bd6             mov rdx, rsi                              
+1810E523F: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+1810E5244: 488b742438         mov rsi, qword ptr [rsp + 0x38]           
+1810E5249: 4883c420           add rsp, 0x20                             
+1810E524D: 5f                 pop rdi                                   
+1810E524E: e96db75fff         jmp 0x1806e09c0                            ; il2cpp_gc_wbarrier_set_field
+1810E5253: e8e8c65fff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810E5258: cc                 int3                                      

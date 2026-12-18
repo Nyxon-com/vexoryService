@@ -1,0 +1,405 @@
+﻿=== RVA 7AE0-8000 (VA 180007AE0) ===
+180007AE0: 48895c2408         mov qword ptr [rsp + 8], rbx              
+180007AE5: 57                 push rdi                                  
+180007AE6: 4883ec20           sub rsp, 0x20                             
+180007AEA: 498bd8             mov rbx, r8                               
+180007AED: 33c0               xor eax, eax                              
+180007AEF: 498bf9             mov rdi, r9                               
+180007AF2: 440fb7c1           movzx r8d, cx                             
+180007AF6: 4c8b1b             mov r11, qword ptr [rbx]                  
+180007AF9: 450fb7932e010000   movzx r10d, word ptr [r11 + 0x12e]        
+180007B01: 66413bc2           cmp ax, r10w                              
+180007B05: 731e               jae 0x180007b25                           
+180007B07: 4d8b8bb0000000     mov r9, qword ptr [r11 + 0xb0]            
+180007B0E: 6690               nop                                       
+180007B10: 0fb7c8             movzx ecx, ax                             
+180007B13: 4803c9             add rcx, rcx                              
+180007B16: 493914c9           cmp qword ptr [r9 + rcx*8], rdx           
+180007B1A: 7430               je 0x180007b4c                            
+180007B1C: 66ffc0             inc ax                                    
+180007B1F: 66413bc2           cmp ax, r10w                              
+180007B23: 72eb               jb 0x180007b10                            
+180007B25: 488bcb             mov rcx, rbx                              
+180007B28: e8f36b6d00         call 0x1806de720                           ; func 6DE720
+180007B2D: 4c8b10             mov r10, qword ptr [rax]                  
+180007B30: 488bd7             mov rdx, rdi                              
+180007B33: 4c8b4808           mov r9, qword ptr [rax + 8]               
+180007B37: 488bcb             mov rcx, rbx                              
+180007B3A: 448b442450         mov r8d, dword ptr [rsp + 0x50]           
+180007B3F: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+180007B44: 4883c420           add rsp, 0x20                             
+180007B48: 5f                 pop rdi                                   
+180007B49: 49ffe2             jmp r10                                   
+180007B4C: 0fb7d0             movzx edx, ax                             
+180007B4F: 4803d2             add rdx, rdx                              
+180007B52: 418b44d108         mov eax, dword ptr [r9 + rdx*8 + 8]       
+180007B57: 4103c0             add eax, r8d                              
+180007B5A: 4898               cdqe                                      
+180007B5C: 48c1e004           shl rax, 4                                
+180007B60: 480538010000       add rax, 0x138                            
+180007B66: 4903c3             add rax, r11                              
+180007B69: ebc2               jmp 0x180007b2d                            ; func 7B2D
+180007B6B: cc                 int3                                      
+180007B6C: cc                 int3                                      
+180007B6D: cc                 int3                                      
+180007B6E: cc                 int3                                      
+180007B6F: cc                 int3                                      
+180007B70: 4c8bdc             mov r11, rsp                              
+180007B73: 4881ec88000000     sub rsp, 0x88                             
+180007B7A: 488b8424e0000000   mov rax, qword ptr [rsp + 0xe0]           
+180007B82: 4883c110           add rcx, 0x10                             
+180007B86: 0f1000             movups xmm0, xmmword ptr [rax]            
+180007B89: 488b8424d0000000   mov rax, qword ptr [rsp + 0xd0]           
+180007B91: 0f29442460         movaps xmmword ptr [rsp + 0x60], xmm0     
+180007B96: f30f108424d8000000 movss xmm0, dword ptr [rsp + 0xd8]        
+180007B9F: 0f1008             movups xmm1, xmmword ptr [rax]            
+180007BA2: 488b8424e8000000   mov rax, qword ptr [rsp + 0xe8]           
+180007BAA: 498943d0           mov qword ptr [r11 - 0x30], rax           
+180007BAE: 498d43d8           lea rax, [r11 - 0x28]                     
+180007BB2: 498943c8           mov qword ptr [r11 - 0x38], rax           
+180007BB6: 498d43e8           lea rax, [r11 - 0x18]                     
+180007BBA: f30f11442448       movss dword ptr [rsp + 0x48], xmm0        
+180007BC0: f30f108424b0000000 movss xmm0, dword ptr [rsp + 0xb0]        
+180007BC9: 498943b8           mov qword ptr [r11 - 0x48], rax           
+180007BCD: 488b8424c8000000   mov rax, qword ptr [rsp + 0xc8]           
+180007BD5: 498943b0           mov qword ptr [r11 - 0x50], rax           
+180007BD9: 488b8424c0000000   mov rax, qword ptr [rsp + 0xc0]           
+180007BE1: 498943a8           mov qword ptr [r11 - 0x58], rax           
+180007BE5: 0fb68424b8000000   movzx eax, byte ptr [rsp + 0xb8]          
+180007BED: 88442428           mov byte ptr [rsp + 0x28], al             
+180007BF1: f30f11442420       movss dword ptr [rsp + 0x20], xmm0        
+180007BF7: 0f294c2470         movaps xmmword ptr [rsp + 0x70], xmm1     
+180007BFC: e8af5f9600         call 0x18096dbb0                           ; Game.Battle.PhysicsDebug.View.BattleCharacter.PhysicsDebugBattleCharacterGroundAndWaterCheckBySphereCastView :: private void DrawGizmosSphereCast(in Vector3 castFrom, in Vector3 castDirection, float cas
+180007C01: 4881c488000000     add rsp, 0x88                             
+180007C08: c3                 ret                                       
+180007C09: cc                 int3                                      
+180007C0A: cc                 int3                                      
+180007C0B: cc                 int3                                      
+180007C0C: cc                 int3                                      
+180007C0D: cc                 int3                                      
+180007C0E: cc                 int3                                      
+180007C0F: cc                 int3                                      
+180007C10: 4883c110           add rcx, 0x10                             
+180007C14: e937629600         jmp 0x18096de50                            ; Game.Battle.PhysicsDebug.View.BattleCharacter.PhysicsDebugBattleCharacterGroundAndWaterCheckBySphereCastView :: public void OnDrawGizmos() { }
+180007C19: cc                 int3                                      
+180007C1A: cc                 int3                                      
+180007C1B: cc                 int3                                      
+180007C1C: cc                 int3                                      
+180007C1D: cc                 int3                                      
+180007C1E: cc                 int3                                      
+180007C1F: cc                 int3                                      
+180007C20: 48895c2408         mov qword ptr [rsp + 8], rbx              
+180007C25: 57                 push rdi                                  
+180007C26: 4883ec20           sub rsp, 0x20                             
+180007C2A: 488bd9             mov rbx, rcx                              
+180007C2D: 488bfa             mov rdi, rdx                              
+180007C30: 488b09             mov rcx, qword ptr [rcx]                  
+180007C33: e8a89b6d00         call 0x1806e17e0                          
+180007C38: 488907             mov qword ptr [rdi], rax                  
+180007C3B: 0fb64308           movzx eax, byte ptr [rbx + 8]             
+180007C3F: 894708             mov dword ptr [rdi + 8], eax              
+180007C42: f20f10430c         movsd xmm0, qword ptr [rbx + 0xc]         
+180007C47: f20f11470c         movsd qword ptr [rdi + 0xc], xmm0         
+180007C4C: 8b4314             mov eax, dword ptr [rbx + 0x14]           
+180007C4F: 894714             mov dword ptr [rdi + 0x14], eax           
+180007C52: f20f104318         movsd xmm0, qword ptr [rbx + 0x18]        
+180007C57: f20f114718         movsd qword ptr [rdi + 0x18], xmm0        
+180007C5C: 8b4320             mov eax, dword ptr [rbx + 0x20]           
+180007C5F: 894720             mov dword ptr [rdi + 0x20], eax           
+180007C62: 8b4324             mov eax, dword ptr [rbx + 0x24]           
+180007C65: 894724             mov dword ptr [rdi + 0x24], eax           
+180007C68: 8b4328             mov eax, dword ptr [rbx + 0x28]           
+180007C6B: 894728             mov dword ptr [rdi + 0x28], eax           
+180007C6E: 8b432c             mov eax, dword ptr [rbx + 0x2c]           
+180007C71: 89472c             mov dword ptr [rdi + 0x2c], eax           
+180007C74: 8b4330             mov eax, dword ptr [rbx + 0x30]           
+180007C77: 894730             mov dword ptr [rdi + 0x30], eax           
+180007C7A: 0fb64334           movzx eax, byte ptr [rbx + 0x34]          
+180007C7E: 894734             mov dword ptr [rdi + 0x34], eax           
+180007C81: f20f104338         movsd xmm0, qword ptr [rbx + 0x38]        
+180007C86: f20f114738         movsd qword ptr [rdi + 0x38], xmm0        
+180007C8B: 8b4340             mov eax, dword ptr [rbx + 0x40]           
+180007C8E: 894740             mov dword ptr [rdi + 0x40], eax           
+180007C91: f20f104344         movsd xmm0, qword ptr [rbx + 0x44]        
+180007C96: f20f114744         movsd qword ptr [rdi + 0x44], xmm0        
+180007C9B: 8b434c             mov eax, dword ptr [rbx + 0x4c]           
+180007C9E: 89474c             mov dword ptr [rdi + 0x4c], eax           
+180007CA1: 8b4350             mov eax, dword ptr [rbx + 0x50]           
+180007CA4: 894750             mov dword ptr [rdi + 0x50], eax           
+180007CA7: 0fb64354           movzx eax, byte ptr [rbx + 0x54]          
+180007CAB: 884754             mov byte ptr [rdi + 0x54], al             
+180007CAE: 0fb64355           movzx eax, byte ptr [rbx + 0x55]          
+180007CB2: 894758             mov dword ptr [rdi + 0x58], eax           
+180007CB5: f20f104358         movsd xmm0, qword ptr [rbx + 0x58]        
+180007CBA: f20f11475c         movsd qword ptr [rdi + 0x5c], xmm0        
+180007CBF: 8b4360             mov eax, dword ptr [rbx + 0x60]           
+180007CC2: 894764             mov dword ptr [rdi + 0x64], eax           
+180007CC5: f20f104364         movsd xmm0, qword ptr [rbx + 0x64]        
+180007CCA: f20f114768         movsd qword ptr [rdi + 0x68], xmm0        
+180007CCF: 8b436c             mov eax, dword ptr [rbx + 0x6c]           
+180007CD2: 894770             mov dword ptr [rdi + 0x70], eax           
+180007CD5: 8b4370             mov eax, dword ptr [rbx + 0x70]           
+180007CD8: 894774             mov dword ptr [rdi + 0x74], eax           
+180007CDB: 0fb64374           movzx eax, byte ptr [rbx + 0x74]          
+180007CDF: 884778             mov byte ptr [rdi + 0x78], al             
+180007CE2: 8b4378             mov eax, dword ptr [rbx + 0x78]           
+180007CE5: 89477c             mov dword ptr [rdi + 0x7c], eax           
+180007CE8: 0fb6437c           movzx eax, byte ptr [rbx + 0x7c]          
+180007CEC: 898780000000       mov dword ptr [rdi + 0x80], eax           
+180007CF2: 0fb6437d           movzx eax, byte ptr [rbx + 0x7d]          
+180007CF6: 898784000000       mov dword ptr [rdi + 0x84], eax           
+180007CFC: 0fb6437e           movzx eax, byte ptr [rbx + 0x7e]          
+180007D00: 898788000000       mov dword ptr [rdi + 0x88], eax           
+180007D06: 0fb6437f           movzx eax, byte ptr [rbx + 0x7f]          
+180007D0A: 89878c000000       mov dword ptr [rdi + 0x8c], eax           
+180007D10: 0fb68380000000     movzx eax, byte ptr [rbx + 0x80]          
+180007D17: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+180007D1C: 898790000000       mov dword ptr [rdi + 0x90], eax           
+180007D22: 4883c420           add rsp, 0x20                             
+180007D26: 5f                 pop rdi                                   
+180007D27: c3                 ret                                       
+180007D28: cc                 int3                                      
+180007D29: cc                 int3                                      
+180007D2A: cc                 int3                                      
+180007D2B: cc                 int3                                      
+180007D2C: cc                 int3                                      
+180007D2D: cc                 int3                                      
+180007D2E: cc                 int3                                      
+180007D2F: cc                 int3                                      
+180007D30: 48895c2408         mov qword ptr [rsp + 8], rbx              
+180007D35: 57                 push rdi                                  
+180007D36: 4883ec20           sub rsp, 0x20                             
+180007D3A: 488bd9             mov rbx, rcx                              
+180007D3D: 488bfa             mov rdi, rdx                              
+180007D40: 488b09             mov rcx, qword ptr [rcx]                  
+180007D43: e8d89a6d00         call 0x1806e1820                          
+180007D48: 488907             mov qword ptr [rdi], rax                  
+180007D4B: 488b0b             mov rcx, qword ptr [rbx]                  
+180007D4E: e8cd9a6d00         call 0x1806e1820                          
+180007D53: 488bd0             mov rdx, rax                              
+180007D56: 488bcf             mov rcx, rdi                              
+180007D59: e8628c6d00         call 0x1806e09c0                           ; il2cpp_gc_wbarrier_set_field
+180007D5E: 837b0800           cmp dword ptr [rbx + 8], 0                
+180007D62: 0f95c0             setne al                                  
+180007D65: 884708             mov byte ptr [rdi + 8], al                
+180007D68: f20f10430c         movsd xmm0, qword ptr [rbx + 0xc]         
+180007D6D: 8b4314             mov eax, dword ptr [rbx + 0x14]           
+180007D70: f20f11470c         movsd qword ptr [rdi + 0xc], xmm0         
+180007D75: 894714             mov dword ptr [rdi + 0x14], eax           
+180007D78: f20f104318         movsd xmm0, qword ptr [rbx + 0x18]        
+180007D7D: 8b4320             mov eax, dword ptr [rbx + 0x20]           
+180007D80: f20f114718         movsd qword ptr [rdi + 0x18], xmm0        
+180007D85: 894720             mov dword ptr [rdi + 0x20], eax           
+180007D88: 8b4324             mov eax, dword ptr [rbx + 0x24]           
+180007D8B: 894724             mov dword ptr [rdi + 0x24], eax           
+180007D8E: 8b4328             mov eax, dword ptr [rbx + 0x28]           
+180007D91: 894728             mov dword ptr [rdi + 0x28], eax           
+180007D94: 8b432c             mov eax, dword ptr [rbx + 0x2c]           
+180007D97: 89472c             mov dword ptr [rdi + 0x2c], eax           
+180007D9A: 8b4330             mov eax, dword ptr [rbx + 0x30]           
+180007D9D: 894730             mov dword ptr [rdi + 0x30], eax           
+180007DA0: 837b3400           cmp dword ptr [rbx + 0x34], 0             
+180007DA4: 0f95c0             setne al                                  
+180007DA7: 884734             mov byte ptr [rdi + 0x34], al             
+180007DAA: f20f104338         movsd xmm0, qword ptr [rbx + 0x38]        
+180007DAF: 8b4340             mov eax, dword ptr [rbx + 0x40]           
+180007DB2: f20f114738         movsd qword ptr [rdi + 0x38], xmm0        
+180007DB7: 894740             mov dword ptr [rdi + 0x40], eax           
+180007DBA: f20f104344         movsd xmm0, qword ptr [rbx + 0x44]        
+180007DBF: 8b434c             mov eax, dword ptr [rbx + 0x4c]           
+180007DC2: f20f114744         movsd qword ptr [rdi + 0x44], xmm0        
+180007DC7: 89474c             mov dword ptr [rdi + 0x4c], eax           
+180007DCA: 8b4350             mov eax, dword ptr [rbx + 0x50]           
+180007DCD: 894750             mov dword ptr [rdi + 0x50], eax           
+180007DD0: 0fb64354           movzx eax, byte ptr [rbx + 0x54]          
+180007DD4: 884754             mov byte ptr [rdi + 0x54], al             
+180007DD7: 837b5800           cmp dword ptr [rbx + 0x58], 0             
+180007DDB: 0f95c0             setne al                                  
+180007DDE: 884755             mov byte ptr [rdi + 0x55], al             
+180007DE1: f20f10435c         movsd xmm0, qword ptr [rbx + 0x5c]        
+180007DE6: 8b4364             mov eax, dword ptr [rbx + 0x64]           
+180007DE9: f20f114758         movsd qword ptr [rdi + 0x58], xmm0        
+180007DEE: 894760             mov dword ptr [rdi + 0x60], eax           
+180007DF1: 8b4370             mov eax, dword ptr [rbx + 0x70]           
+180007DF4: f20f104368         movsd xmm0, qword ptr [rbx + 0x68]        
+180007DF9: f20f114764         movsd qword ptr [rdi + 0x64], xmm0        
+180007DFE: 89476c             mov dword ptr [rdi + 0x6c], eax           
+180007E01: 8b4374             mov eax, dword ptr [rbx + 0x74]           
+180007E04: 894770             mov dword ptr [rdi + 0x70], eax           
+180007E07: 0fb64378           movzx eax, byte ptr [rbx + 0x78]          
+180007E0B: 884774             mov byte ptr [rdi + 0x74], al             
+180007E0E: 8b437c             mov eax, dword ptr [rbx + 0x7c]           
+180007E11: 894778             mov dword ptr [rdi + 0x78], eax           
+180007E14: 83bb8000000000     cmp dword ptr [rbx + 0x80], 0             
+180007E1B: 0f95c0             setne al                                  
+180007E1E: 88477c             mov byte ptr [rdi + 0x7c], al             
+180007E21: 83bb8400000000     cmp dword ptr [rbx + 0x84], 0             
+180007E28: 0f95c0             setne al                                  
+180007E2B: 88477d             mov byte ptr [rdi + 0x7d], al             
+180007E2E: 83bb8800000000     cmp dword ptr [rbx + 0x88], 0             
+180007E35: 0f95c0             setne al                                  
+180007E38: 88477e             mov byte ptr [rdi + 0x7e], al             
+180007E3B: 83bb8c00000000     cmp dword ptr [rbx + 0x8c], 0             
+180007E42: 0f95c0             setne al                                  
+180007E45: 88477f             mov byte ptr [rdi + 0x7f], al             
+180007E48: 83bb9000000000     cmp dword ptr [rbx + 0x90], 0             
+180007E4F: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+180007E54: 0f95c0             setne al                                  
+180007E57: 888780000000       mov byte ptr [rdi + 0x80], al             
+180007E5D: 4883c420           add rsp, 0x20                             
+180007E61: 5f                 pop rdi                                   
+180007E62: c3                 ret                                       
+180007E63: cc                 int3                                      
+180007E64: cc                 int3                                      
+180007E65: cc                 int3                                      
+180007E66: cc                 int3                                      
+180007E67: cc                 int3                                      
+180007E68: cc                 int3                                      
+180007E69: cc                 int3                                      
+180007E6A: cc                 int3                                      
+180007E6B: cc                 int3                                      
+180007E6C: cc                 int3                                      
+180007E6D: cc                 int3                                      
+180007E6E: cc                 int3                                      
+180007E6F: cc                 int3                                      
+180007E70: 4883c110           add rcx, 0x10                             
+180007E74: e947649600         jmp 0x18096e2c0                            ; Game.Battle.PhysicsDebug.View.BattleCharacter.PhysicsDebugBattleCharacterHeightAboveWaterView :: public void OnDrawGizmos() { }
+180007E79: cc                 int3                                      
+180007E7A: cc                 int3                                      
+180007E7B: cc                 int3                                      
+180007E7C: cc                 int3                                      
+180007E7D: cc                 int3                                      
+180007E7E: cc                 int3                                      
+180007E7F: cc                 int3                                      
+180007E80: 0fb601             movzx eax, byte ptr [rcx]                 
+180007E83: 8902               mov dword ptr [rdx], eax                  
+180007E85: f20f104104         movsd xmm0, qword ptr [rcx + 4]           
+180007E8A: f20f114204         movsd qword ptr [rdx + 4], xmm0           
+180007E8F: 8b410c             mov eax, dword ptr [rcx + 0xc]            
+180007E92: 89420c             mov dword ptr [rdx + 0xc], eax            
+180007E95: 8b4110             mov eax, dword ptr [rcx + 0x10]           
+180007E98: 894210             mov dword ptr [rdx + 0x10], eax           
+180007E9B: 8b4114             mov eax, dword ptr [rcx + 0x14]           
+180007E9E: 894214             mov dword ptr [rdx + 0x14], eax           
+180007EA1: 8b4118             mov eax, dword ptr [rcx + 0x18]           
+180007EA4: 894218             mov dword ptr [rdx + 0x18], eax           
+180007EA7: 8b411c             mov eax, dword ptr [rcx + 0x1c]           
+180007EAA: 89421c             mov dword ptr [rdx + 0x1c], eax           
+180007EAD: 8b4120             mov eax, dword ptr [rcx + 0x20]           
+180007EB0: 894220             mov dword ptr [rdx + 0x20], eax           
+180007EB3: 8b4124             mov eax, dword ptr [rcx + 0x24]           
+180007EB6: 894224             mov dword ptr [rdx + 0x24], eax           
+180007EB9: 8b4128             mov eax, dword ptr [rcx + 0x28]           
+180007EBC: 894228             mov dword ptr [rdx + 0x28], eax           
+180007EBF: 0fb6412c           movzx eax, byte ptr [rcx + 0x2c]          
+180007EC3: 89422c             mov dword ptr [rdx + 0x2c], eax           
+180007EC6: 0fb6412d           movzx eax, byte ptr [rcx + 0x2d]          
+180007ECA: 894230             mov dword ptr [rdx + 0x30], eax           
+180007ECD: 8b4130             mov eax, dword ptr [rcx + 0x30]           
+180007ED0: 894234             mov dword ptr [rdx + 0x34], eax           
+180007ED3: 0fb64134           movzx eax, byte ptr [rcx + 0x34]          
+180007ED7: 894238             mov dword ptr [rdx + 0x38], eax           
+180007EDA: 8b4138             mov eax, dword ptr [rcx + 0x38]           
+180007EDD: 89423c             mov dword ptr [rdx + 0x3c], eax           
+180007EE0: 0fb6413c           movzx eax, byte ptr [rcx + 0x3c]          
+180007EE4: 894240             mov dword ptr [rdx + 0x40], eax           
+180007EE7: 0fb6413d           movzx eax, byte ptr [rcx + 0x3d]          
+180007EEB: 894244             mov dword ptr [rdx + 0x44], eax           
+180007EEE: 0fb6413e           movzx eax, byte ptr [rcx + 0x3e]          
+180007EF2: 894248             mov dword ptr [rdx + 0x48], eax           
+180007EF5: 0fb6413f           movzx eax, byte ptr [rcx + 0x3f]          
+180007EF9: 89424c             mov dword ptr [rdx + 0x4c], eax           
+180007EFC: c3                 ret                                       
+180007EFD: cc                 int3                                      
+180007EFE: cc                 int3                                      
+180007EFF: cc                 int3                                      
+180007F00: 833900             cmp dword ptr [rcx], 0                    
+180007F03: 0f95c0             setne al                                  
+180007F06: 8802               mov byte ptr [rdx], al                    
+180007F08: 8b410c             mov eax, dword ptr [rcx + 0xc]            
+180007F0B: f20f104104         movsd xmm0, qword ptr [rcx + 4]           
+180007F10: f20f114204         movsd qword ptr [rdx + 4], xmm0           
+180007F15: 89420c             mov dword ptr [rdx + 0xc], eax            
+180007F18: 8b4110             mov eax, dword ptr [rcx + 0x10]           
+180007F1B: 894210             mov dword ptr [rdx + 0x10], eax           
+180007F1E: 8b4114             mov eax, dword ptr [rcx + 0x14]           
+180007F21: 894214             mov dword ptr [rdx + 0x14], eax           
+180007F24: 8b4118             mov eax, dword ptr [rcx + 0x18]           
+180007F27: 894218             mov dword ptr [rdx + 0x18], eax           
+180007F2A: 8b411c             mov eax, dword ptr [rcx + 0x1c]           
+180007F2D: 89421c             mov dword ptr [rdx + 0x1c], eax           
+180007F30: 8b4120             mov eax, dword ptr [rcx + 0x20]           
+180007F33: 894220             mov dword ptr [rdx + 0x20], eax           
+180007F36: 8b4124             mov eax, dword ptr [rcx + 0x24]           
+180007F39: 894224             mov dword ptr [rdx + 0x24], eax           
+180007F3C: 8b4128             mov eax, dword ptr [rcx + 0x28]           
+180007F3F: 894228             mov dword ptr [rdx + 0x28], eax           
+180007F42: 83792c00           cmp dword ptr [rcx + 0x2c], 0             
+180007F46: 0f95c0             setne al                                  
+180007F49: 88422c             mov byte ptr [rdx + 0x2c], al             
+180007F4C: 83793000           cmp dword ptr [rcx + 0x30], 0             
+180007F50: 0f95c0             setne al                                  
+180007F53: 88422d             mov byte ptr [rdx + 0x2d], al             
+180007F56: 8b4134             mov eax, dword ptr [rcx + 0x34]           
+180007F59: 894230             mov dword ptr [rdx + 0x30], eax           
+180007F5C: 83793800           cmp dword ptr [rcx + 0x38], 0             
+180007F60: 0f95c0             setne al                                  
+180007F63: 884234             mov byte ptr [rdx + 0x34], al             
+180007F66: 8b413c             mov eax, dword ptr [rcx + 0x3c]           
+180007F69: 894238             mov dword ptr [rdx + 0x38], eax           
+180007F6C: 83794000           cmp dword ptr [rcx + 0x40], 0             
+180007F70: 0f95c0             setne al                                  
+180007F73: 88423c             mov byte ptr [rdx + 0x3c], al             
+180007F76: 83794400           cmp dword ptr [rcx + 0x44], 0             
+180007F7A: 0f95c0             setne al                                  
+180007F7D: 88423d             mov byte ptr [rdx + 0x3d], al             
+180007F80: 83794800           cmp dword ptr [rcx + 0x48], 0             
+180007F84: 0f95c0             setne al                                  
+180007F87: 88423e             mov byte ptr [rdx + 0x3e], al             
+180007F8A: 83794c00           cmp dword ptr [rcx + 0x4c], 0             
+180007F8E: 0f95c0             setne al                                  
+180007F91: 88423f             mov byte ptr [rdx + 0x3f], al             
+180007F94: c3                 ret                                       
+180007F95: cc                 int3                                      
+180007F96: cc                 int3                                      
+180007F97: cc                 int3                                      
+180007F98: cc                 int3                                      
+180007F99: cc                 int3                                      
+180007F9A: cc                 int3                                      
+180007F9B: cc                 int3                                      
+180007F9C: cc                 int3                                      
+180007F9D: cc                 int3                                      
+180007F9E: cc                 int3                                      
+180007F9F: cc                 int3                                      
+180007FA0: 4883c110           add rcx, 0x10                             
+180007FA4: e9f7679600         jmp 0x18096e7a0                            ; Game.Battle.PhysicsDebug.View.BattleCharacter.PhysicsDebugBattleCharacterWaterCheckByCollisionsView :: public void OnDrawGizmos() { }
+180007FA9: cc                 int3                                      
+180007FAA: cc                 int3                                      
+180007FAB: cc                 int3                                      
+180007FAC: cc                 int3                                      
+180007FAD: cc                 int3                                      
+180007FAE: cc                 int3                                      
+180007FAF: cc                 int3                                      
+180007FB0: 48895c2408         mov qword ptr [rsp + 8], rbx              
+180007FB5: 57                 push rdi                                  
+180007FB6: 4883ec20           sub rsp, 0x20                             
+180007FBA: 488bd9             mov rbx, rcx                              
+180007FBD: 488bfa             mov rdi, rdx                              
+180007FC0: 488b09             mov rcx, qword ptr [rcx]                  
+180007FC3: e818986d00         call 0x1806e17e0                          
+180007FC8: 488907             mov qword ptr [rdi], rax                  
+180007FCB: 0fb64308           movzx eax, byte ptr [rbx + 8]             
+180007FCF: 894708             mov dword ptr [rdi + 8], eax              
+180007FD2: f20f10430c         movsd xmm0, qword ptr [rbx + 0xc]         
+180007FD7: f20f11470c         movsd qword ptr [rdi + 0xc], xmm0         
+180007FDC: 8b4314             mov eax, dword ptr [rbx + 0x14]           
+180007FDF: 894714             mov dword ptr [rdi + 0x14], eax           
+180007FE2: 8b4318             mov eax, dword ptr [rbx + 0x18]           
+180007FE5: 894718             mov dword ptr [rdi + 0x18], eax           
+180007FE8: 8b431c             mov eax, dword ptr [rbx + 0x1c]           
+180007FEB: 89471c             mov dword ptr [rdi + 0x1c], eax           
+180007FEE: 0fb64320           movzx eax, byte ptr [rbx + 0x20]          
+180007FF2: 894720             mov dword ptr [rdi + 0x20], eax           
+180007FF5: 8b4324             mov eax, dword ptr [rbx + 0x24]           
+180007FF8: 894724             mov dword ptr [rdi + 0x24], eax           
+180007FFB: 8b4328             mov eax, dword ptr [rbx + 0x28]           

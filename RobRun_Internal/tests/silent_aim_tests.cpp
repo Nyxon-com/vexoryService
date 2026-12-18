@@ -1,0 +1,590 @@
+#include "silent_aim.h"
+#include "hook_engine.h"
+#include "il2cpp.h"
+#include "target_visibility.h"
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+
+namespace {
+using rr::il2cpp::Il2CppClass;
+using rr::il2cpp::FieldInfo;
+using rr::il2cpp::MethodInfo;
+using Capture = bool (*)(void*, int64_t, void*, const void*);
+constexpr float kPi = 3.14159265358979323846f;
+constexpr size_t kInputSize = 0xF8;
+constexpr DWORD kTestException = 0xE0120011;
+int checks = 0, originalCalls = 0, inputClassToken = 0;
+int updaterClassToken = 0, updaterInterfaceToken = 0, dataModelClassToken = 0, dataStructClassToken = 0;
+int privateClassToken = 0, camClassToken = 0, aimingClassToken = 0, crouchClassToken = 0, cfgClassToken = 0, tripodClassToken = 0;
+bool vtableMode = false, exposeTripod = false, tripodIsAimed = false, tripodIsLeft = false, crouchActive = false;
+void* updaterVtableSlot = nullptr;
+void* updaterInterfaceSlot = nullptr;
+std::array<unsigned char, 0x30> battleInputUpdaterObj{};
+std::array<unsigned char, 0x120> battleInputDataModelObj{};
+std::array<unsigned char, 0x300> localBattleCharObj{};
+std::array<unsigned char, 0x30> localPrivateObj{};
+std::array<unsigned char, 0x30> camModelObj{};
+std::array<unsigned char, 0x18> aimingModelObj{};
+std::array<unsigned char, 0x18> crouchModelObj{};
+std::array<unsigned char, 0x80> charCfgObj{};
+int visibilityCalls = 0;
+int32_t visibilityTargetEntityId = 0;
+rr::target_visibility::Result visibilityResult = rr::target_visibility::Result::Clear;
+rr::Vec3 visibilityOrigin{}, visibilityTarget{};
+int worldToken = 0, playerToken = 0, cameraToken = 0, replacementCameraToken = 0;
+bool exposeClass = false, captureResult = true, basisValid = true, raiseInCapture = false, reenter = false;
+rr::Vec3 cameraPosition{};
+std::array<unsigned char, 0x58> battleModel{};
+std::array<unsigned char, 0x38> rotationModel{};
+std::array<unsigned char, kInputSize> otherInput{};
+void* inputStorage = nullptr;
+unsigned char* input = nullptr;
+size_t pageSize = 0;
+Capture capture = nullptr;
+struct Method { void* pointer = nullptr; const MethodInfo* ptr() const { return reinterpret_cast<const MethodInfo*>(this); } } captureMethod, updaterUpdateMethod, crouchGetMethod, camLeftMethod, aimedGetMethod;
+struct Field { const char* name; size_t offset; };
+Field fields[]{
+    {"_lookDirection", 0x18}, {"<IsLookDirectionChanged>k__BackingField", 0x32},
+    {"<IsShot>k__BackingField", 0x34}, {"<ShotLookOffset>k__BackingField", 0x38}
+};
+Field updaterFields[]{
+    {"_battleInputModel", 0x10}, {"_battleInputDataModel", 0x18}
+};
+Field dataModelFields[]{
+    {"<HasNewInputData>k__BackingField", 0x10}, {"<InputData>k__BackingField", 0x18}
+};
+Field dataStructFields[]{
+    {"<IsLookDirectionInput>k__BackingField", 0x24}, {"<Lx>k__BackingField", 0x28},
+    {"<Ly>k__BackingField", 0x2C}, {"<IsShotInput>k__BackingField", 0x3C},
+    {"<ShotLookOffset>k__BackingField", 0x48}
+};
+Field privateFields[]{ {"<CameraModel>k__BackingField", 0x10} };
+Field camFields[]{ {"_battleCharacterConfig", 0x10}, {"_aimingModel", 0x18} };
+Field cfgFields[]{ {"<CameraStand>k__BackingField", 0x30}, {"<CameraCrouch>k__BackingField", 0x48} };
+Field tripodFields[]{
+    {"<Height>k__BackingField", 0x10}, {"<ShoulderOffset>k__BackingField", 0x14}, {"<Hand>k__BackingField", 0x20}
+};
+bool MockGetCrouching(void*, const void*) { return crouchActive; }
+bool MockGetLeftShoulder(void*, const void*) { return tripodIsLeft; }
+bool MockGetIsAimed(void*, const void*) { return tripodIsAimed; }
+struct Observation {
+    float yaw = 0.0f, pitch = 0.0f;
+    bool shot = false, changed = false;
+    int32_t lookOffset = 0, playerTime = 0, simulatedTime = 0;
+    int64_t timestamp = 0;
+    const void* method = nullptr;
+};
+void Check(bool value, const char* label) {
+    ++checks;
+    if (!value) { std::fprintf(stderr, "FAIL: %s\n", label); std::exit(1); }
+}
+bool Near(float a, float b) { return std::fabs(a - b) < 0.00001f; }
+template<typename T> void Store(void* object, size_t offset, T value) {
+    std::memcpy(static_cast<unsigned char*>(object) + offset, &value, sizeof(value));
+}
+template<typename T> T Load(void* object, size_t offset) {
+    T result{}; std::memcpy(&result, static_cast<unsigned char*>(object) + offset, sizeof(result)); return result;
+}
+std::array<unsigned char, kInputSize> Snapshot() {
+    std::array<unsigned char, kInputSize> result{};
+    std::memcpy(result.data(), input, result.size());
+    return result;
+}
+void ResetInput() {
+    std::memset(input, 0, kInputSize);
+    Store(input, 0, reinterpret_cast<Il2CppClass*>(&inputClassToken));
+    Store(input, 0x10, 0.25f); Store(input, 0x14, -0.5f);
+    Store(input, 0x18, -0.4f); Store(input, 0x1C, 0.1f);
+    Store(input, 0x32, uint8_t{0}); Store(input, 0x34, uint8_t{1});
+    Store(input, 0x35, uint8_t{1}); Store(input, 0x38, int32_t{17});
+    Store(input, 0x3C, int32_t{9}); Store(input, 0x40, int32_t{11});
+}
+bool OriginalCapture(void* model, int64_t timestamp, void* output, const void* method) {
+    ++originalCalls;
+    if (reenter) {
+        reenter = false;
+        Observation nested;
+        capture(model, timestamp, &nested, method);
+    }
+    if (output) {
+        *static_cast<Observation*>(output) = {Load<float>(model, 0x18), Load<float>(model, 0x1C),
+            Load<uint8_t>(model, 0x34) != 0, Load<uint8_t>(model, 0x32) != 0,
+            Load<int32_t>(model, 0x38), Load<int32_t>(model, 0x3C), Load<int32_t>(model, 0x40), timestamp, method};
+    }
+    if (raiseInCapture) RaiseException(kTestException, 0, 0, nullptr);
+    return output && captureResult;
+}
+bool CaptureException(Observation* result) {
+    __try { capture(input, 123, result, captureMethod.ptr()); }
+    __except (GetExceptionCode() == kTestException ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) { return true; }
+    return false;
+}
+DWORD WINAPI CaptureOnWorker(void* output) {
+    return capture(input, 123, output, captureMethod.ptr()) ? 0 : 1;
+}
+FieldInfo* FindField(Il2CppClass* klass, const char* name) {
+    if (klass == reinterpret_cast<Il2CppClass*>(&inputClassToken)) {
+        for (auto& field : fields)
+            if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+    }
+    if (vtableMode) {
+        if (klass == reinterpret_cast<Il2CppClass*>(&updaterClassToken)) {
+            for (auto& field : updaterFields)
+                if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+        }
+        if (klass == reinterpret_cast<Il2CppClass*>(&dataModelClassToken)) {
+            for (auto& field : dataModelFields)
+                if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+        }
+        if (klass == reinterpret_cast<Il2CppClass*>(&dataStructClassToken)) {
+            for (auto& field : dataStructFields)
+                if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+        }
+        if (exposeTripod) {
+            if (klass == reinterpret_cast<Il2CppClass*>(&privateClassToken)) {
+                for (auto& field : privateFields)
+                    if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&camClassToken)) {
+                for (auto& field : camFields)
+                    if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&cfgClassToken)) {
+                for (auto& field : cfgFields)
+                    if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&tripodClassToken)) {
+                for (auto& field : tripodFields)
+                    if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+            }
+        }
+    }
+    return nullptr;
+}
+void OriginalUpdaterUpdate(void* updaterObj, const void*) {
+    ++originalCalls;
+    void* srcInput = Load<void*>(updaterObj, 0x10);
+    void* dstDataModel = Load<void*>(updaterObj, 0x18);
+    if (!srcInput || !dstDataModel) return;
+    Store(dstDataModel, 0x10, uint8_t{1}); // HasNewInputData
+    Store(dstDataModel, 0x18 + 0x14, Load<uint8_t>(srcInput, 0x32)); // IsLookDirectionInput
+    Store(dstDataModel, 0x18 + 0x18, Load<float>(srcInput, 0x18));   // Lx
+    Store(dstDataModel, 0x18 + 0x1C, Load<float>(srcInput, 0x1C));   // Ly
+    Store(dstDataModel, 0x18 + 0x2C, Load<uint8_t>(srcInput, 0x34)); // IsShotInput
+    Store(dstDataModel, 0x18 + 0x38, Load<int32_t>(srcInput, 0x38)); // ShotLookOffset
+    // Real BattleInputUpdater resets BattleInputModel after copying into BattleInputDataModel.
+    Store(srcInput, 0x32, uint8_t{0});
+    Store(srcInput, 0x34, uint8_t{0});
+    Store(srcInput, 0x38, int32_t{0});
+}
+size_t FieldOffset(FieldInfo* field) { return reinterpret_cast<Field*>(field)->offset; }
+void Unchanged(const std::array<unsigned char, kInputSize>& before, const char* label) {
+    Check(std::memcmp(before.data(), input, before.size()) == 0, label);
+}
+} // namespace
+
+namespace rr::il2cpp {
+Il2CppClass* FindClass(const char* image, const char* ns, const char* name) {
+    if (!exposeClass) return nullptr;
+    if (std::strcmp(image, "Models.dll") == 0 &&
+        std::strcmp(ns, "Models.Prediction.BattleInput") == 0 && std::strcmp(name, "BattleInputModel") == 0)
+        return reinterpret_cast<Il2CppClass*>(&inputClassToken);
+    if (vtableMode) {
+        if (std::strcmp(image, "Client.dll") == 0 &&
+            std::strcmp(ns, "ClientCore.Prediction.BattleInputUpdater") == 0 &&
+            std::strcmp(name, "BattleInputUpdater") == 0)
+            return reinterpret_cast<Il2CppClass*>(&updaterClassToken);
+        if (std::strcmp(image, "Client.dll") == 0 &&
+            std::strcmp(ns, "ClientCore.Prediction.BattleInputUpdater") == 0 &&
+            std::strcmp(name, "IBattleInputUpdater") == 0)
+            return reinterpret_cast<Il2CppClass*>(&updaterInterfaceToken);
+        if (std::strcmp(image, "Client.dll") == 0 &&
+            std::strcmp(ns, "ClientCore.Prediction.BattleInputDataModel") == 0 &&
+            std::strcmp(name, "BattleInputDataModel") == 0)
+            return reinterpret_cast<Il2CppClass*>(&dataModelClassToken);
+        if (std::strcmp(image, "Models.dll") == 0 &&
+            std::strcmp(ns, "Models.Prediction") == 0 &&
+            std::strcmp(name, "BattleInputData") == 0)
+            return reinterpret_cast<Il2CppClass*>(&dataStructClassToken);
+        if (exposeTripod) {
+            if (std::strcmp(image, "Models.dll") == 0 &&
+                std::strcmp(ns, "Models.Models.BattleCharacterCamera") == 0 &&
+                std::strcmp(name, "BattleCharacterCameraModel") == 0)
+                return reinterpret_cast<Il2CppClass*>(&camClassToken);
+            if (std::strcmp(image, "Models.dll") == 0 &&
+                std::strcmp(ns, "Models.Models.Aiming") == 0 &&
+                std::strcmp(name, "AimingModel") == 0)
+                return reinterpret_cast<Il2CppClass*>(&aimingClassToken);
+            if (std::strcmp(image, "Models.dll") == 0 &&
+                std::strcmp(ns, "Models.References.Character") == 0 &&
+                std::strcmp(name, "BattleCharacterConfig") == 0)
+                return reinterpret_cast<Il2CppClass*>(&cfgClassToken);
+            if (std::strcmp(image, "Models.dll") == 0 &&
+                std::strcmp(ns, "Models.References") == 0 &&
+                std::strcmp(name, "TripodDescription") == 0)
+                return reinterpret_cast<Il2CppClass*>(&tripodClassToken);
+        }
+    }
+    return nullptr;
+}
+const MethodInfo* FindMethod(Il2CppClass* klass, const char* name, int args) {
+    if (klass == reinterpret_cast<Il2CppClass*>(&inputClassToken) && args == 2 &&
+        std::strcmp(name, "TryGetInputData") == 0) return captureMethod.ptr();
+    if (vtableMode && klass == reinterpret_cast<Il2CppClass*>(&updaterClassToken) && args == 0 &&
+        std::strcmp(name, "Update") == 0) return updaterUpdateMethod.ptr();
+    if (exposeTripod) {
+        if (klass == reinterpret_cast<Il2CppClass*>(&crouchClassToken) && args == 0 &&
+            std::strcmp(name, "get_IsCrouching") == 0) return crouchGetMethod.ptr();
+        if (klass == reinterpret_cast<Il2CppClass*>(&camClassToken) && args == 0 &&
+            std::strcmp(name, "get_IsLeftShoulder") == 0) return camLeftMethod.ptr();
+        if (klass == reinterpret_cast<Il2CppClass*>(&aimingClassToken) && args == 0 &&
+            std::strcmp(name, "get_IsAimed") == 0) return aimedGetMethod.ptr();
+    }
+    return nullptr;
+}
+void* GetMethodPointer(const MethodInfo* method) {
+    return method ? *reinterpret_cast<void* const*>(method) : nullptr;
+}
+bool SetMethodPointer(const MethodInfo* method, void* replacement, void** original) {
+    if (!vtableMode || !method || !replacement) return false;
+    auto* m = const_cast<Method*>(reinterpret_cast<const Method*>(method));
+    if (original && !*original) *original = m->pointer;
+    m->pointer = replacement;
+    return true;
+}
+bool PatchClassVirtualSlot(Il2CppClass* klass, const MethodInfo* method, void* replacement, void** original) {
+    if (!vtableMode || klass != reinterpret_cast<Il2CppClass*>(&updaterClassToken) ||
+        method != updaterUpdateMethod.ptr() || !updaterVtableSlot) return false;
+    return rr::hooks::InstallPointerHook(&updaterVtableSlot, replacement, original);
+}
+bool PatchClassInterfaceSlot(Il2CppClass* klass, Il2CppClass* iface, uint32_t slotIndex,
+                             void* replacement, void** original, const MethodInfo*) {
+    if (!vtableMode || klass != reinterpret_cast<Il2CppClass*>(&updaterClassToken) ||
+        iface != reinterpret_cast<Il2CppClass*>(&updaterInterfaceToken) || slotIndex != 0 ||
+        !updaterInterfaceSlot) return false;
+    return rr::hooks::InstallPointerHook(&updaterInterfaceSlot, replacement, original);
+}
+bool GetMainCameraBasis(Vec3& forward, Vec3& right, Vec3& up, Vec3& position) {
+    forward = {0, 0, 1}; right = {1, 0, 0}; up = {0, 1, 0}; position = cameraPosition;
+    return basisValid;
+}
+bool GuardEnter() { return true; }
+void GuardLeave() {}
+} // namespace rr::il2cpp
+
+namespace rr::target_visibility {
+Result Check(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
+    ++visibilityCalls;
+    visibilityOrigin = origin; visibilityTarget = target; visibilityTargetEntityId = targetEntityId;
+    return visibilityResult;
+}
+} // namespace rr::target_visibility
+
+int main(int argc, char** argv) {
+    using namespace rr;
+    using namespace rr::silent_aim;
+    if (argc == 2 && std::strcmp(argv[1], "--vtable") == 0) {
+        vtableMode = true;
+        std::array<unsigned char, kInputSize> localInputBuf{};
+        input = localInputBuf.data();
+        ResetInput();
+        g_cfg.protectedLaunch = true;
+        g_cfg.preferDataHooksOnly = true;
+        g_cfg.allowInlineFallbacks = false;
+        g_cfg.menuOpen = false;
+        g_cfg.silentAimEnabled = true;
+        g_cfg.silentAimMaxDistance = 250.0f;
+        g_cfg.silentAimIgnoreBehindWalls = false;
+        g_status.hasLocalPlayer = true;
+        g_status.battleModel = battleModel.data();
+        g_status.battleEntities = &worldToken;
+        g_status.playerEntity = &playerToken;
+        g_status.playerRotationInput = rotationModel.data();
+        g_status.mainCamera = &cameraToken;
+        Store(battleModel.data(), offsets::field::BattleModel_BattleInputModel, input);
+        Store(battleInputUpdaterObj.data(), 0x10, input);
+        Store(battleInputUpdaterObj.data(), 0x18, battleInputDataModelObj.data());
+        il2cpp::g_api.initialized = true;
+        il2cpp::g_api.base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+        il2cpp::g_api.class_get_field_from_name = &FindField;
+        il2cpp::g_api.field_get_offset = &FieldOffset;
+        testing::SetFocused(true);
+        exposeClass = true;
+        updaterUpdateMethod.pointer = reinterpret_cast<void*>(&OriginalUpdaterUpdate);
+        updaterVtableSlot = reinterpret_cast<void*>(&OriginalUpdaterUpdate);
+        updaterInterfaceSlot = reinterpret_cast<void*>(&OriginalUpdaterUpdate);
+        Check(Initialize() && GetDiagnostics().hooked, "connect BattleInputUpdater via data vtable with inline fallbacks disabled");
+        using UpdaterFn = void (*)(void*, const void*);
+        g_status.playerPos = {0.0f, -1.55f, 0.0f}; // eye origin at world origin
+        const Vec3 target{std::sin(kPi / 9.0f) * 100.0f, 0, std::cos(kPi / 9.0f) * 100.0f};
+        Schedule(target);
+        reinterpret_cast<UpdaterFn>(updaterVtableSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(originalCalls == 1 && GetDiagnostics().redirected == 1 && GetDiagnostics().state == State::Applied,
+            "vtable silent aim redirects captured shot input inside BattleInputDataModel");
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x14) == 1 &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.34906585f) &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C), 0.0f) &&
+              Load<int32_t>(battleInputDataModelObj.data(), 0x18 + 0x38) == 0,
+            "captured BattleInputData receives exact target radians and cleared shot offset");
+        // Verify IBattleInputUpdater interface dispatch also routes through the hook.
+        ResetInput();
+        Schedule(target);
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(originalCalls == 2 && GetDiagnostics().redirected == 2 && GetDiagnostics().state == State::Applied,
+            "IBattleInputUpdater interface slot dispatch also redirects shot input");
+        // Non-shot ticks must pass through unmodified.
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        Schedule(target);
+        reinterpret_cast<UpdaterFn>(updaterVtableSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), -0.4f) &&
+              GetDiagnostics().redirected == 2,
+            "non-shot vtable ticks leave captured look direction untouched");
+
+        // 3rd-person shoulder tripod offset convergence.
+        exposeTripod = true;
+        crouchGetMethod.pointer = reinterpret_cast<void*>(&MockGetCrouching);
+        camLeftMethod.pointer = reinterpret_cast<void*>(&MockGetLeftShoulder);
+        aimedGetMethod.pointer = reinterpret_cast<void*>(&MockGetIsAimed);
+        Store(crouchModelObj.data(), 0, &crouchClassToken);
+        Store(aimingModelObj.data(), 0, &aimingClassToken);
+        Store(camModelObj.data(), 0, &camClassToken);
+        Store(camModelObj.data(), 0x10, charCfgObj.data());
+        Store(camModelObj.data(), 0x18, aimingModelObj.data());
+        Store(localPrivateObj.data(), 0, &privateClassToken);
+        Store(localPrivateObj.data(), 0x10, camModelObj.data());
+        Store(localBattleCharObj.data(), rr::offsets::field::BattleChar_PrivateModel, localPrivateObj.data());
+        Store(localBattleCharObj.data(), rr::offsets::field::BattleChar_CrouchModel, crouchModelObj.data());
+        // Stand TripodDescription at +0x30 (Height=+0x00, ShoulderOffset=+0x04, Hand=+0x10)
+        Store(charCfgObj.data(), 0x30 + 0x00, 1.55f);
+        Store(charCfgObj.data(), 0x30 + 0x04, Vec3{0.5f, 0.0f, 0.0f});
+        Store(charCfgObj.data(), 0x30 + 0x10, 0.0f);
+        // Crouch TripodDescription at +0x48
+        Store(charCfgObj.data(), 0x48 + 0x00, 1.08f);
+        Store(charCfgObj.data(), 0x48 + 0x04, Vec3{0.4f, 0.0f, 0.0f});
+        Store(charCfgObj.data(), 0x48 + 0x10, 0.0f);
+        g_status.battleCharacter = localBattleCharObj.data();
+        g_status.playerPos = {0.0f, -1.55f, 0.0f};
+        ResetInput();
+        tripodIsLeft = false; tripodIsAimed = false; crouchActive = false;
+        Schedule(Vec3{0.5f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f) &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C), 0.0f),
+            "right-shoulder tripod offset solves zero yaw for shoulder-aligned target");
+        ResetInput();
+        tripodIsLeft = true;
+        Schedule(Vec3{-0.5f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f),
+            "left-shoulder tripod mirror solves zero yaw for mirrored target");
+        ResetInput();
+        tripodIsLeft = false; tripodIsAimed = true;
+        Schedule(Vec3{0.5f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), std::atan2(0.5f, 10.0f)),
+            "aimed state falls back to shooter eye origin");
+        g_status.battleCharacter = nullptr;
+        exposeTripod = false;
+
+        Unhook();
+        Check(!GetDiagnostics().hooked &&
+              updaterVtableSlot == reinterpret_cast<void*>(&OriginalUpdaterUpdate) &&
+              updaterInterfaceSlot == reinterpret_cast<void*>(&OriginalUpdaterUpdate),
+            "silent_aim::Unhook restores both virtual and interface slots cleanly");
+        Check(Initialize() && GetDiagnostics().hooked, "silent_aim re-initializes cleanly after Unhook");
+        hooks::RemoveAllHooks();
+        Check(updaterVtableSlot == reinterpret_cast<void*>(&OriginalUpdaterUpdate) &&
+              updaterInterfaceSlot == reinterpret_cast<void*>(&OriginalUpdaterUpdate),
+            "restore BattleInputUpdater virtual and interface slots on final teardown");
+        std::printf("PASS: %d silent aim vtable checks\n", checks);
+        return 0;
+    }
+    SYSTEM_INFO system{}; GetSystemInfo(&system); pageSize = system.dwPageSize;
+    inputStorage = VirtualAlloc(nullptr, pageSize * 2, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    Check(inputStorage != nullptr, "allocate isolated input model across page boundary");
+    input = static_cast<unsigned char*>(inputStorage) + pageSize - 0x20;
+    ResetInput();
+    g_cfg.menuOpen = false;
+    g_cfg.silentAimEnabled = true;
+    g_cfg.silentAimMaxDistance = 250.0f;
+    g_cfg.allowInlineFallbacks = true;
+    g_status.hasLocalPlayer = true;
+    g_status.battleModel = battleModel.data();
+    g_status.battleEntities = &worldToken;
+    g_status.playerEntity = &playerToken;
+    g_status.playerRotationInput = rotationModel.data();
+    g_status.mainCamera = &cameraToken;
+    // Shot direction now originates at the shooter eye (playerPos + 1.55 y);
+    // model the eye at the origin these expectations were written against.
+    g_status.playerPos = {0.0f, -1.55f, 0.0f};
+    Store(battleModel.data(), offsets::field::BattleModel_BattleInputModel, input);
+    Store(rotationModel.data(), offsets::field::RotInput_Yaw, 0.4f);
+    Store(rotationModel.data(), offsets::field::RotInput_Pitch, -0.2f);
+    Store(rotationModel.data(), offsets::field::RotInput_Roll, 0.1f);
+    const auto originalRotation = rotationModel;
+    il2cpp::g_api.initialized = true;
+    il2cpp::g_api.base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    il2cpp::g_api.class_get_field_from_name = &FindField;
+    il2cpp::g_api.field_get_offset = &FieldOffset;
+    testing::SetFocused(true);
+    Check(!Initialize(), "missing input metadata does not select an arbitrary native RVA");
+    exposeClass = true;
+    fields[0].offset = 0x20;
+    Check(!Initialize(), "reject a build whose input layout no longer matches verified fields");
+    fields[0].offset = 0x18;
+    void* code = VirtualAlloc(nullptr, 64, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    Check(code != nullptr, "allocate isolated native capture entry");
+    std::array<unsigned char, 64> thunk{}; thunk.fill(0x90);
+    thunk[0] = 0x48; thunk[1] = 0xB8;
+    const uintptr_t original = reinterpret_cast<uintptr_t>(&OriginalCapture);
+    std::memcpy(thunk.data() + 2, &original, sizeof(original));
+    thunk[10] = 0xFF; thunk[11] = 0xE0;
+    std::memcpy(code, thunk.data(), thunk.size());
+    FlushInstructionCache(GetCurrentProcess(), code, thunk.size());
+    captureMethod.pointer = code;
+    capture = reinterpret_cast<Capture>(code);
+    Check(Initialize() && GetDiagnostics().hooked, "connect verified local input capture consumer");
+    Check(Initialize(), "repeated initialization preserves original capture trampoline");
+    Observation result;
+    const Vec3 target{std::sin(kPi / 9.0f) * 100.0f, 0, std::cos(kPi / 9.0f) * 100.0f};
+    const auto before = Snapshot();
+    Schedule(target);
+    Check(capture(input, 987, &result, captureMethod.ptr()), "native capture result is preserved");
+    Check(Near(result.yaw, 0.34906585f) && Near(result.pitch, 0.0f), "shot capture contains target-facing native radians");
+    Check(result.shot && result.changed && result.lookOffset == 0, "only actual shot input selects the current redirected direction");
+    Check(result.playerTime == 9 && result.simulatedTime == 11 && result.timestamp == 987 &&
+        result.method == captureMethod.ptr(), "preserve shot timestamps, delay settings, and native method arguments");
+    Unchanged(before, "restore every live input byte after native capture");
+    Check(rotationModel == originalRotation, "normal camera yaw pitch roll model is never modified");
+    Check(GetDiagnostics().redirected == 1 && GetDiagnostics().restored == 1 && GetDiagnostics().state == State::Applied,
+        "diagnostics count copied shot input and successful restoration");
+
+    const auto unmodified = [&](State state, const char* label) {
+        result = {}; capture(input, 123, &result, captureMethod.ptr());
+        Check(Near(result.yaw, -0.4f) && Near(result.pitch, 0.1f) && result.lookOffset == 17 &&
+            !result.changed && GetDiagnostics().state == state, label);
+        Unchanged(before, "blocked path preserves all normal live input bytes");
+    };
+    Clear(); unmodified(State::NoTarget, "no selection preserves ordinary captured input");
+    g_cfg.silentAimIgnoreBehindWalls = true;
+    for (const auto obstruction : {target_visibility::Result::Blocked, target_visibility::Result::Unavailable}) {
+        Clear(); visibilityResult = target_visibility::Result::Clear;
+        Schedule(target,101);
+        const auto beforeObstruction = GetDiagnostics().redirected;
+        const int queriesAfterSchedule = visibilityCalls;
+        visibilityResult = obstruction;
+        const State expected = obstruction == target_visibility::Result::Blocked ? State::Obstructed : State::VisibilityUnavailable;
+        unmodified(expected, "newly blocked or unavailable visibility preserves ordinary shot direction at consumption");
+        Check(GetDiagnostics().redirected == beforeObstruction && visibilityCalls > queriesAfterSchedule &&
+            visibilityTargetEntityId == 101 && Near(visibilityTarget.x,target.x) && Near(visibilityTarget.z,target.z) &&
+            Near(visibilityOrigin.x,cameraPosition.x) && Near(visibilityOrigin.y,cameraPosition.y) && Near(visibilityOrigin.z,cameraPosition.z),
+            "shot consumer rechecks visibility with the pending entity identity and current camera-to-target segment");
+    }
+    Clear(); visibilityResult = target_visibility::Result::Clear;
+    const auto beforeVisible = GetDiagnostics().redirected;
+    const int beforeVisibleQueries = visibilityCalls;
+    Schedule(target,102); capture(input,123,&result,captureMethod.ptr());
+    Check(Near(result.yaw,kPi / 9.0f) && GetDiagnostics().redirected == beforeVisible + 1 &&
+        GetDiagnostics().state == State::Applied && visibilityCalls > beforeVisibleQueries && visibilityTargetEntityId == 102,
+        "a fresh clear query permits redirected shot input for the matching entity");
+    Unchanged(before,"clear visibility retains complete live-input restoration");
+    Clear(); g_cfg.silentAimIgnoreBehindWalls = false; visibilityResult = target_visibility::Result::Blocked;
+    const auto beforeBypass = GetDiagnostics().redirected;
+    const int beforeBypassQueries = visibilityCalls;
+    Schedule(target,103); capture(input,123,&result,captureMethod.ptr());
+    Check(Near(result.yaw,kPi / 9.0f) && GetDiagnostics().redirected == beforeBypass + 1 &&
+        visibilityCalls == beforeBypassQueries,"disabled silent obstruction filtering bypasses queries while retaining shot redirection");
+    Unchanged(before,"disabled obstruction filtering still restores all temporary shot fields");
+    g_cfg.silentAimIgnoreBehindWalls = true; visibilityResult = target_visibility::Result::Clear;
+    Clear();
+    Schedule(target); Store(input, 0x34, uint8_t{0});
+    capture(input, 123, &result, captureMethod.ptr());
+    Check(!result.shot && Near(result.yaw, -0.4f) && GetDiagnostics().state == State::WaitingShot,
+        "movement and view-only input records are never redirected");
+    Store(input, 0x34, uint8_t{1});
+    g_cfg.silentAimEnabled = false; unmodified(State::Disabled, "disabled feature preserves real shot input");
+    g_cfg.silentAimEnabled = true;
+    g_cfg.menuOpen = true; Schedule(target); unmodified(State::MenuOpen, "open menu blocks shot redirection");
+    g_cfg.menuOpen = false; unmodified(State::NoTarget, "closing menu cannot reuse a target captured while blocked");
+    testing::SetFocused(false); Schedule(target); unmodified(State::Unfocused, "unfocused game blocks shot redirection");
+    testing::SetFocused(true);
+    Schedule(target); testing::AdvanceTime(151); unmodified(State::Stale, "expired target preserves unmodified shot input");
+    Check(GetDiagnostics().expired == 1, "expired target increments bounded diagnostic once");
+    Schedule(target); g_status.mainCamera = &replacementCameraToken;
+    unmodified(State::InvalidModel, "camera transition cannot consume a previous camera selection");
+    Schedule(target); capture(input, 123, &result, captureMethod.ptr());
+    Check(Near(result.yaw, kPi / 9.0f), "fresh selection recovers on the replacement camera");
+    g_status.mainCamera = &cameraToken;
+    Schedule(target); basisValid = false;
+    unmodified(State::InvalidDirection, "unavailable current camera origin blocks redirection"); basisValid = true;
+    Schedule({1000, 0, 1000}); unmodified(State::InvalidDirection, "respect configured maximum shot selection distance");
+    Schedule({0, 0, 0}); unmodified(State::InvalidDirection, "zero-length direction does not synthesize a shot angle");
+    Schedule({std::numeric_limits<float>::quiet_NaN(), 0, 10});
+    unmodified(State::NoTarget, "invalid target coordinates cannot remain scheduled");
+
+    Schedule({0, 0, -100}); capture(input, 123, &result, captureMethod.ptr());
+    Check(Near(std::fabs(result.yaw), kPi), "shot input can face a selected point behind the unchanged camera");
+    Unchanged(before, "behind-camera selection still restores all live input");
+    cameraPosition = {10, 2, 3};
+    g_status.playerPos = {10.0f, 0.45f, 3.0f}; // eye = {10, 2, 3}
+    Schedule({10, 12, 13}); capture(input, 123, &result, captureMethod.ptr());
+    Check(Near(result.yaw, 0.0f) && Near(result.pitch, -kPi / 4.0f), "derive direction from current world eye origin");
+    cameraPosition = {};
+    g_status.playerPos = {0.0f, -1.55f, 0.0f};
+
+    std::memcpy(otherInput.data(), input, otherInput.size());
+    Schedule(target); capture(otherInput.data(), 123, &result, captureMethod.ptr());
+    Check(Near(result.yaw, -0.4f) && result.lookOffset == 17, "other prediction input models retain native shot direction");
+    HANDLE thread = CreateThread(nullptr, 0, &CaptureOnWorker, &result, 0, nullptr);
+    Check(thread != nullptr, "start isolated non-owner input callback");
+    Check(WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0, "join isolated non-owner callback");
+    CloseHandle(thread);
+    // Scheduling (collection pass) and consumption (input updater) run on
+    // different threads in the live game; identity + lifetime, not thread
+    // ownership, gate consumption. The worker capture must redirect.
+    Check(!Near(result.yaw, -0.4f) && GetDiagnostics().state == State::Applied,
+        "cross-thread capture consumes a selection with matching identity");
+
+    Schedule(target); captureResult = false;
+    Check(!capture(input, 123, &result, captureMethod.ptr()), "preserve rejected native capture result");
+    captureResult = true;
+    Unchanged(before, "restore temporary input even when native capture returns false");
+    Schedule(target); reenter = true;
+    const auto redirectedBefore = GetDiagnostics().redirected;
+    capture(input, 123, &result, captureMethod.ptr());
+    Check(GetDiagnostics().redirected == redirectedBefore + 1, "reentrant native capture cannot nest temporary mutations");
+    Unchanged(before, "outer capture restores the original input after a nested native call");
+    Schedule(target); raiseInCapture = true;
+    Check(CaptureException(&result), "native structured exception retains its normal propagation");
+    raiseInCapture = false;
+    Unchanged(before, "SEH finally restores all temporary fields when the original native consumer throws");
+
+    DWORD oldProtection = 0, ignored = 0;
+    Schedule(target);
+    Check(VirtualProtect(inputStorage, pageSize, PAGE_READONLY, &oldProtection) != 0,
+        "protect first input page for write-failure regression");
+    unmodified(State::InvalidModel, "unwritable angle fields leave ordinary capture intact");
+    Check(VirtualProtect(inputStorage, pageSize, oldProtection, &ignored) != 0, "restore first input page protection");
+    Schedule(target);
+    void* secondPage = static_cast<unsigned char*>(inputStorage) + pageSize;
+    Check(VirtualProtect(secondPage, pageSize, PAGE_READONLY, &oldProtection) != 0,
+        "protect later fields while angle fields remain writable");
+    unmodified(State::InvalidModel, "partial mutation failure rolls angles back before native capture");
+    Check(VirtualProtect(secondPage, pageSize, oldProtection, &ignored) != 0, "restore second input page protection");
+    Schedule(target); g_unloadRequested = true; unmodified(State::Disabled, "unload request bypasses temporary shot changes");
+    g_unloadRequested = false;
+    ShutdownOnMainThread();
+    Check(GetDiagnostics().state == State::NoTarget, "shutdown clears pending shot selection");
+    Check(rotationModel == originalRotation, "all success and failure paths preserve the normal view rotation model");
+    hooks::RemoveAllHooks();
+    capture(input, 123, &result, captureMethod.ptr());
+    Check(Near(result.yaw, -0.4f), "hook removal restores original native input capture");
+    VirtualFree(code, 0, MEM_RELEASE);
+    VirtualFree(inputStorage, 0, MEM_RELEASE);
+    std::printf("PASS: %d shot-only input consumer checks (%d native calls)\n", checks, originalCalls);
+}

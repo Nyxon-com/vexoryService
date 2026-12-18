@@ -1,0 +1,164 @@
+﻿=== RVA 910EC0-911024 (VA 180910EC0) ===
+180910EC0: 48895c2410         mov qword ptr [rsp + 0x10], rbx           
+180910EC5: 48896c2418         mov qword ptr [rsp + 0x18], rbp           
+180910ECA: 48897c2420         mov qword ptr [rsp + 0x20], rdi           
+180910ECF: 4156               push r14                                  
+180910ED1: 4883ec30           sub rsp, 0x30                             
+180910ED5: 803d3a90d60700     cmp byte ptr [rip + 0x7d6903a], 0          ; [RVA 8679F16]
+180910EDC: 4c8bf1             mov r14, rcx                              
+180910EDF: 7513               jne 0x180910ef4                           
+180910EE1: 488d0d28cc9007     lea rcx, [rip + 0x790cc28]                 ; [RVA 821DB10]
+180910EE8: e8a307ddff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+180910EED: c6052290d60701     mov byte ptr [rip + 0x7d69022], 1          ; [RVA 8679F16]
+180910EF4: 488b0515cc9007     mov rax, qword ptr [rip + 0x790cc15]       ; [RVA 821DB10]
+180910EFB: 83b8e400000000     cmp dword ptr [rax + 0xe4], 0             
+180910F02: 750f               jne 0x180910f13                           
+180910F04: 488bc8             mov rcx, rax                              
+180910F07: e8c40addff         call 0x1806e19d0                           ; ??runtime
+180910F0C: 488b05fdcb9007     mov rax, qword ptr [rip + 0x790cbfd]       ; [RVA 821DB10]
+180910F13: 488b80b8000000     mov rax, qword ptr [rax + 0xb8]           
+180910F1A: 33db               xor ebx, ebx                              
+180910F1C: 4889742440         mov qword ptr [rsp + 0x40], rsi           
+180910F21: 8bfb               mov edi, ebx                              
+180910F23: 488b28             mov rbp, qword ptr [rax]                  
+180910F26: 8bc3               mov eax, ebx                              
+180910F28: 4885ed             test rbp, rbp                             
+180910F2B: 0f84e7000000       je 0x180911018                            
+180910F31: 488d7520           lea rsi, [rbp + 0x20]                     
+180910F35: 3b4518             cmp eax, dword ptr [rbp + 0x18]           
+180910F38: 7d67               jge 0x180910fa1                           
+180910F3A: 3b7d18             cmp edi, dword ptr [rbp + 0x18]           
+180910F3D: 0f83db000000       jae 0x18091101e                           
+180910F43: 0f1006             movups xmm0, xmmword ptr [rsi]            
+180910F46: 0f11442420         movups xmmword ptr [rsp + 0x20], xmm0     
+180910F4B: 4d85f6             test r14, r14                             
+180910F4E: 0f84c4000000       je 0x180911018                            
+180910F54: 4533c9             xor r9d, r9d                              
+180910F57: 41b804000000       mov r8d, 4                                
+180910F5D: 66480f7ec2         movq rdx, xmm0                            
+180910F62: 498bce             mov rcx, r14                              
+180910F65: e836b02804         call 0x184b9bfa0                           ; System.String :: public bool StartsWith(string value, StringComparison comparisonType) { }
+180910F6A: 84c0               test al, al                               
+180910F6C: 750a               jne 0x180910f78                           
+180910F6E: ffc7               inc edi                                   
+180910F70: 4883c610           add rsi, 0x10                             
+180910F74: 8bc7               mov eax, edi                              
+180910F76: ebbd               jmp 0x180910f35                            ; func 910F35
+180910F78: 0f10442420         movups xmm0, xmmword ptr [rsp + 0x20]     
+180910F7D: 660f73d808         psrldq xmm0, 8                            
+180910F82: 660f7ec0           movd eax, xmm0                            
+180910F86: 488b742440         mov rsi, qword ptr [rsp + 0x40]           
+180910F8B: 488b5c2448         mov rbx, qword ptr [rsp + 0x48]           
+180910F90: 488b6c2450         mov rbp, qword ptr [rsp + 0x50]           
+180910F95: 488b7c2458         mov rdi, qword ptr [rsp + 0x58]           
+180910F9A: 4883c430           add rsp, 0x30                             
+180910F9E: 415e               pop r14                                   
+180910FA0: c3                 ret                                       
+180910FA1: 488b0568cb9007     mov rax, qword ptr [rip + 0x790cb68]       ; [RVA 821DB10]
+180910FA8: 3998e4000000       cmp dword ptr [rax + 0xe4], ebx           
+180910FAE: 750f               jne 0x180910fbf                           
+180910FB0: 488bc8             mov rcx, rax                              
+180910FB3: e8180addff         call 0x1806e19d0                           ; ??runtime
+180910FB8: 488b0551cb9007     mov rax, qword ptr [rip + 0x790cb51]       ; [RVA 821DB10]
+180910FBF: 488b80b8000000     mov rax, qword ptr [rax + 0xb8]           
+180910FC6: 488b7008           mov rsi, qword ptr [rax + 8]              
+180910FCA: 8bc3               mov eax, ebx                              
+180910FCC: 4885f6             test rsi, rsi                             
+180910FCF: 7447               je 0x180911018                            
+180910FD1: 488d7e20           lea rdi, [rsi + 0x20]                     
+180910FD5: 3b4618             cmp eax, dword ptr [rsi + 0x18]           
+180910FD8: 7d34               jge 0x18091100e                           
+180910FDA: 3b5e18             cmp ebx, dword ptr [rsi + 0x18]           
+180910FDD: 733f               jae 0x18091101e                           
+180910FDF: 0f1007             movups xmm0, xmmword ptr [rdi]            
+180910FE2: 66480f7ec1         movq rcx, xmm0                            
+180910FE7: 0f11442420         movups xmmword ptr [rsp + 0x20], xmm0     
+180910FEC: 4885c9             test rcx, rcx                             
+180910FEF: 7427               je 0x180911018                            
+180910FF1: 4533c0             xor r8d, r8d                              
+180910FF4: 498bd6             mov rdx, r14                              
+180910FF7: e8e436d904         call 0x1856a46e0                           ; System.Text.RegularExpressions.Regex :: public bool IsMatch(string input) { }
+180910FFC: 84c0               test al, al                               
+180910FFE: 0f8574ffffff       jne 0x180910f78                           
+180911004: ffc3               inc ebx                                   
+180911006: 4883c710           add rdi, 0x10                             
+18091100A: 8bc3               mov eax, ebx                              
+18091100C: ebc7               jmp 0x180910fd5                            ; func 910FD5
+18091100E: b8f7010000         mov eax, 0x1f7                            
+180911013: e96effffff         jmp 0x180910f86                            ; func 910F86
+180911018: e82309ddff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+18091101D: cc                 int3                                      
+18091101E: e80d09ddff         call 0x1806e1930                           ; func 6E1930
+180911023: cc                 int3                                      
+=== RVA 911030-91112F (VA 180911030) ===
+180911030: 48895c2418         mov qword ptr [rsp + 0x18], rbx           
+180911035: 4889742420         mov qword ptr [rsp + 0x20], rsi           
+18091103A: 57                 push rdi                                  
+18091103B: 4883ec20           sub rsp, 0x20                             
+18091103F: 803dd18ed60700     cmp byte ptr [rip + 0x7d68ed1], 0          ; [RVA 8679F17]
+180911046: 488bf9             mov rdi, rcx                              
+180911049: 7513               jne 0x18091105e                           
+18091104B: 488d0dbeca9007     lea rcx, [rip + 0x790cabe]                 ; [RVA 821DB10]
+180911052: e83906ddff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+180911057: c605b98ed60701     mov byte ptr [rip + 0x7d68eb9], 1          ; [RVA 8679F17]
+18091105E: 488b05abca9007     mov rax, qword ptr [rip + 0x790caab]       ; [RVA 821DB10]
+180911065: 83b8e400000000     cmp dword ptr [rax + 0xe4], 0             
+18091106C: 750f               jne 0x18091107d                           
+18091106E: 488bc8             mov rcx, rax                              
+180911071: e85a09ddff         call 0x1806e19d0                           ; ??runtime
+180911076: 488b0593ca9007     mov rax, qword ptr [rip + 0x790ca93]       ; [RVA 821DB10]
+18091107D: 488b80b8000000     mov rax, qword ptr [rax + 0xb8]           
+180911084: 33db               xor ebx, ebx                              
+180911086: 48896c2430         mov qword ptr [rsp + 0x30], rbp           
+18091108B: 4c89742438         mov qword ptr [rsp + 0x38], r14           
+180911090: 488b30             mov rsi, qword ptr [rax]                  
+180911093: 8bc3               mov eax, ebx                              
+180911095: 4885f6             test rsi, rsi                             
+180911098: 0f8485000000       je 0x180911123                            
+18091109E: 4c8d7620           lea r14, [rsi + 0x20]                     
+1809110A2: 3b4618             cmp eax, dword ptr [rsi + 0x18]           
+1809110A5: 7d4c               jge 0x1809110f3                           
+1809110A7: 3b5e18             cmp ebx, dword ptr [rsi + 0x18]           
+1809110AA: 737d               jae 0x180911129                           
+1809110AC: 4885ff             test rdi, rdi                             
+1809110AF: 7472               je 0x180911123                            
+1809110B1: 498b2e             mov rbp, qword ptr [r14]                  
+1809110B4: 4533c9             xor r9d, r9d                              
+1809110B7: 488bd5             mov rdx, rbp                              
+1809110BA: 41b804000000       mov r8d, 4                                
+1809110C0: 488bcf             mov rcx, rdi                              
+1809110C3: e8d8ae2804         call 0x184b9bfa0                           ; System.String :: public bool StartsWith(string value, StringComparison comparisonType) { }
+1809110C8: 84c0               test al, al                               
+1809110CA: 750a               jne 0x1809110d6                           
+1809110CC: ffc3               inc ebx                                   
+1809110CE: 4983c610           add r14, 0x10                             
+1809110D2: 8bc3               mov eax, ebx                              
+1809110D4: ebcc               jmp 0x1809110a2                            ; func 9110A2
+1809110D6: 488bc5             mov rax, rbp                              
+1809110D9: 4c8b742438         mov r14, qword ptr [rsp + 0x38]           
+1809110DE: 488b6c2430         mov rbp, qword ptr [rsp + 0x30]           
+1809110E3: 488b5c2440         mov rbx, qword ptr [rsp + 0x40]           
+1809110E8: 488b742448         mov rsi, qword ptr [rsp + 0x48]           
+1809110ED: 4883c420           add rsp, 0x20                             
+1809110F1: 5f                 pop rdi                                   
+1809110F2: c3                 ret                                       
+1809110F3: 4885ff             test rdi, rdi                             
+1809110F6: 742b               je 0x180911123                            
+1809110F8: ba3a000000         mov edx, 0x3a                             
+1809110FD: 4533c0             xor r8d, r8d                              
+180911100: 488bcf             mov rcx, rdi                              
+180911103: e8e8672804         call 0x184b978f0                           ; System.String :: public int IndexOf(char value) { }
+180911108: 85c0               test eax, eax                             
+18091110A: 7905               jns 0x180911111                           
+18091110C: 488bc7             mov rax, rdi                              
+18091110F: ebc8               jmp 0x1809110d9                            ; func 9110D9
+180911111: 4533c9             xor r9d, r9d                              
+180911114: 448bc0             mov r8d, eax                              
+180911117: 33d2               xor edx, edx                              
+180911119: 488bcf             mov rcx, rdi                              
+18091111C: e80fb32804         call 0x184b9c430                           ; System.String :: public string Substring(int startIndex, int length) { }
+180911121: ebb6               jmp 0x1809110d9                            ; func 9110D9
+180911123: e81808ddff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+180911128: cc                 int3                                      
+180911129: e80208ddff         call 0x1806e1930                           ; func 6E1930
+18091112E: cc                 int3                                      

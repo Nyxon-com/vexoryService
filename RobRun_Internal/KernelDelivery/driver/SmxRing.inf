@@ -1,0 +1,46 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %ManufacturerName%
+CatalogFile = SmxRing.cat
+DriverVer   = 02/12/2026,1.0.0.0
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,
+
+[SourceDisksFiles]
+SmxRing.sys = 1
+
+[Manufacturer]
+%ManufacturerName% = Standard, NTamd64
+
+[Standard.NTamd64]
+%SmxRing.DeviceDesc% = SmxRing_Device, Root\SmxRing
+
+[SmxRing_Device.NT]
+CopyFiles = Drivers_Dir
+
+[Drivers_Dir]
+SmxRing.sys
+
+[SmxRing_Device.NT.Services]
+AddService = SmxRing, %SPSVCINST_ASSOCSERVICE%, SmxRing_Service_Inst
+
+[SmxRing_Service_Inst]
+DisplayName    = %SmxRing.SvcDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\SmxRing.sys
+
+[Strings]
+ManufacturerName      = "Bench"
+DiskName              = "SmxRing Installation Disk"
+SmxRing.DeviceDesc    = "SmxRing Kernel Delivery"
+SmxRing.SvcDesc       = "SmxRing Kernel Delivery Driver"
+SPSVCINST_ASSOCSERVICE = 0x00000002

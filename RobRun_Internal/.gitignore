@@ -1,0 +1,10 @@
+/build/
+/build-protected/
+/build-ui/
+/bin/
+/archive/
+.vs/
+*.obj
+*.pdb
+*.ilk
+*.tlog

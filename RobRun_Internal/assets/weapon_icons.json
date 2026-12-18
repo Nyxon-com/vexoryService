@@ -1,0 +1,1194 @@
+{
+  "source_bundles": [
+    {
+      "name": "ui-spriteatlas_assets_weaponsspriteatlas_4k.bundle",
+      "sha256": "1b7101a44dd0c24b8224171e656022555183229e1950246380f73003eb82bbd6"
+    },
+    {
+      "name": "localization-assets-shared_assets_all.bundle",
+      "sha256": "b8ea9d49dc0d05efba640e514b68dc522fe2b68c2cf92d007e025868773bfe64"
+    },
+    {
+      "name": "localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle",
+      "sha256": "0d3123a263a1429522a7478d683e6c898240ba23a6a8b253597df15b78004b59"
+    },
+    {
+      "name": "weapon-apscalar_assets_all.bundle",
+      "sha256": "70d287aa8e07cdf477f30605ab6006a738cdcf5d294d82fcfcc68c31fe04c98c"
+    },
+    {
+      "name": "weapon-cb45_assets_all.bundle",
+      "sha256": "f09cc8d45d78c587c91ab0b7dc6b9fd847ad888d7fcee41696499bfdad9f1b77"
+    },
+    {
+      "name": "weapon-dp9_assets_all.bundle",
+      "sha256": "751031eb4aa98c521f8f0775f743a3639da78d8f05596e455f0f36476e1ebe5f"
+    },
+    {
+      "name": "weapon-drm14_assets_all.bundle",
+      "sha256": "102f796b33a72d99b87407c70691201743d1f59cc97d3164bb1be1f9df86b3bd"
+    },
+    {
+      "name": "weapon-harris500_assets_all.bundle",
+      "sha256": "f8d1d3cf25d592f403287cf36733d4d7a36bc048e22c5d3a1aa22154815be8f9"
+    },
+    {
+      "name": "weapon-jp7_assets_all.bundle",
+      "sha256": "e59aa4b0f7724d87b0d455b11664c114fafc37b75fd10e70782ec85b47faa00b"
+    },
+    {
+      "name": "weapon-kl545_assets_all.bundle",
+      "sha256": "ed404a6f47b6cc66edeac613f3c9dfe76fb0fb138b85fb7cf33708037c954ef2"
+    },
+    {
+      "name": "weapon-lbr44_assets_all.bundle",
+      "sha256": "a1bd11002d3adcec0836782980f983307644cad39a808b3a0228e94ce5cbc5c8"
+    },
+    {
+      "name": "weapon-lmg_assets_all.bundle",
+      "sha256": "d2776bbcadaa8d923118494748f02606eed8f2168cd9c5d2a45650ce815bcb52"
+    },
+    {
+      "name": "weapon-mc10_assets_all.bundle",
+      "sha256": "606479f97dfe37499b038e9df7eff1a26b1b5a44f8af9ef4da18a3107360a0e5"
+    },
+    {
+      "name": "weapon-ordr12_assets_all.bundle",
+      "sha256": "25121c8585ebf556b4ecbcd8cdbaddd1ae5a9a5548f64c94be871ff1401da529"
+    },
+    {
+      "name": "weapon-pdw90_assets_all.bundle",
+      "sha256": "5df47e13e890a0d040913b336178887f3ea71ee829bdee4bb3aac7216b18ad4f"
+    },
+    {
+      "name": "weapon-rc556_assets_all.bundle",
+      "sha256": "552647a80e43bf290daa841679308b8e33ff6924b470a1473f419adcfd677f2f"
+    },
+    {
+      "name": "weapon-srreaper_assets_all.bundle",
+      "sha256": "e1cb214cc189fa43f544c5acb71c18d181854b6ef3044d3639312d0042f3cec8"
+    },
+    {
+      "name": "weapon-starh_assets_all.bundle",
+      "sha256": "e5d307026ba8f6b746316f1bbee06ac704ff3a313c141f9440356cb75654b8d1"
+    },
+    {
+      "name": "weapon-tag12k_assets_all.bundle",
+      "sha256": "2271fbbc45204b3f6766f8ff4e4d1bd9fff13730ec1a53616c9725242fb39cd8"
+    },
+    {
+      "name": "weapon-vulture50_assets_all.bundle",
+      "sha256": "576c2da1b7f987bffad5737c50c5b5e5b9195c3d673eee3416c84af897746377"
+    }
+  ],
+  "atlas_size": [
+    512,
+    320
+  ],
+  "rgba_sha256": "7828086544e80f0af559b42d3e1a3cfdc40760e89d20d0458ae1ce11ec54aa44",
+  "sprites": [
+    {
+      "family": "apscalar",
+      "sprite": "ap_scalar_s_0",
+      "x": 2,
+      "y": 2,
+      "width": 114,
+      "height": 60
+    },
+    {
+      "family": "cb45",
+      "sprite": "cb_45_s_0",
+      "x": 130,
+      "y": 2,
+      "width": 124,
+      "height": 60
+    },
+    {
+      "family": "dp9",
+      "sprite": "dp_9_s_0",
+      "x": 258,
+      "y": 2,
+      "width": 86,
+      "height": 60
+    },
+    {
+      "family": "drm14",
+      "sprite": "drm_14_s_0",
+      "x": 386,
+      "y": 2,
+      "width": 124,
+      "height": 27
+    },
+    {
+      "family": "harris500",
+      "sprite": "harris_500_s_0",
+      "x": 2,
+      "y": 66,
+      "width": 124,
+      "height": 24
+    },
+    {
+      "family": "jp7",
+      "sprite": "jp_7_s_0",
+      "x": 130,
+      "y": 66,
+      "width": 118,
+      "height": 60
+    },
+    {
+      "family": "kl545",
+      "sprite": "kl_545_s_0",
+      "x": 258,
+      "y": 66,
+      "width": 124,
+      "height": 35
+    },
+    {
+      "family": "lbr44",
+      "sprite": "lbr_44_s_0",
+      "x": 386,
+      "y": 66,
+      "width": 124,
+      "height": 59
+    },
+    {
+      "family": "lmg",
+      "sprite": "lmg_s_0",
+      "x": 2,
+      "y": 130,
+      "width": 124,
+      "height": 46
+    },
+    {
+      "family": "mc10",
+      "sprite": "mc_10_s_0",
+      "x": 130,
+      "y": 130,
+      "width": 121,
+      "height": 60
+    },
+    {
+      "family": "ordr12",
+      "sprite": "ordr_12_s_0",
+      "x": 258,
+      "y": 130,
+      "width": 124,
+      "height": 25
+    },
+    {
+      "family": "pdw90",
+      "sprite": "pdw_90_s_0",
+      "x": 386,
+      "y": 130,
+      "width": 124,
+      "height": 52
+    },
+    {
+      "family": "rc556",
+      "sprite": "rc_556_s_0",
+      "x": 2,
+      "y": 194,
+      "width": 124,
+      "height": 41
+    },
+    {
+      "family": "srreaper",
+      "sprite": "sr_reaper_s_0",
+      "x": 130,
+      "y": 194,
+      "width": 124,
+      "height": 31
+    },
+    {
+      "family": "starh",
+      "sprite": "star_h_s_0",
+      "x": 258,
+      "y": 194,
+      "width": 124,
+      "height": 40
+    },
+    {
+      "family": "tag12k",
+      "sprite": "tag_12k_s_0",
+      "x": 386,
+      "y": 194,
+      "width": 124,
+      "height": 40
+    },
+    {
+      "family": "vulture50",
+      "sprite": "vulture_50_s_0",
+      "x": 2,
+      "y": 258,
+      "width": 107,
+      "height": 60
+    }
+  ],
+  "english_names": {
+    "pdw90m1": {
+      "name": "PDW90 Mk1",
+      "key": "pdw90_m1_name"
+    },
+    "apscalarm1": {
+      "name": "AP Scalar Mk1",
+      "key": "apscalar_m1_name"
+    },
+    "srreaperm1": {
+      "name": "SR Reaper Mk1",
+      "key": "srreaper_m1_name"
+    },
+    "dp9m1": {
+      "name": "DP-9 Mk1",
+      "key": "dp9_m1_name"
+    },
+    "starhm1": {
+      "name": "STAR-H Mk1",
+      "key": "starh_m1_name"
+    },
+    "tag12km1": {
+      "name": "TAG-12K Mk1",
+      "key": "tag12_m1_name"
+    },
+    "harris500m1": {
+      "name": "Harris 500 Mk1",
+      "key": "harris500_m1_name"
+    },
+    "ordr12m1": {
+      "name": "ORDR-12 Mk1",
+      "key": "ordr12_m1_name"
+    },
+    "mc10m1": {
+      "name": "MC-10 Mk1",
+      "key": "mc10_m1_name"
+    },
+    "mc10m2": {
+      "name": "MC-10 Mk2",
+      "key": "mc10_m2_name"
+    },
+    "mc10m3": {
+      "name": "MC-10 Mk3",
+      "key": "mc10_m3_name"
+    },
+    "lbr44m1": {
+      "name": "LBR-44 Mk1",
+      "key": "lbr44_m1_name"
+    },
+    "cb45m1": {
+      "name": "CB45 Mk1",
+      "key": "cb45_m1_name"
+    },
+    "drm14m1": {
+      "name": "DRM-14 Mk1",
+      "key": "drm14_m1_name"
+    },
+    "jp7m1": {
+      "name": "JP-7 Mk1",
+      "key": "jp7_m1_name"
+    },
+    "rc556m1": {
+      "name": "RC 5.56 Mk1",
+      "key": "rc556_m1_name"
+    },
+    "kl545m1": {
+      "name": "KL-545 Mk1",
+      "key": "kl545_m1_name"
+    },
+    "kl545m2": {
+      "name": "KL-545 Mk2",
+      "key": "kl545_m2_name"
+    },
+    "kl545m3": {
+      "name": "KL-545 Mk3",
+      "key": "kl545_m3_name"
+    },
+    "dp9m2": {
+      "name": "DP-9 Mk2",
+      "key": "weapon_dp9_mk2_name"
+    },
+    "lbr44m2": {
+      "name": "LBR-44 Mk2",
+      "key": "weapon_lbr44_mk2_name"
+    },
+    "tag12km2": {
+      "name": "TAG-12K Mk2",
+      "key": "weapon_tag12_mk2_name"
+    },
+    "tag12km3": {
+      "name": "TAG-12K Mk3",
+      "key": "weapon_tag12_mk3_name"
+    },
+    "drm14m2": {
+      "name": "DRM-14 Mk2",
+      "key": "weapon_drm14_mk2_name"
+    },
+    "drm14m3": {
+      "name": "DRM-14 Mk3",
+      "key": "weapon_drm14_mk3_name"
+    },
+    "jp7": {
+      "name": "JP-7",
+      "key": "weapon_jp7"
+    },
+    "cb45": {
+      "name": "CB45",
+      "key": "weapon_cb45"
+    },
+    "pdw90": {
+      "name": "PDW90",
+      "key": "weapon_pdw90"
+    },
+    "apscalar": {
+      "name": "AP Scalar",
+      "key": "weapon_apscalar"
+    },
+    "dp9": {
+      "name": "DP-9",
+      "key": "weapon_dp9"
+    },
+    "lbr44": {
+      "name": "LBR44",
+      "key": "weapon_lbr44"
+    },
+    "kl545": {
+      "name": "KL-545",
+      "key": "weapon_kl545"
+    },
+    "rc556": {
+      "name": "RC 5.56",
+      "key": "weapon_rc556"
+    },
+    "starh": {
+      "name": "Star-H",
+      "key": "weapon_starh"
+    },
+    "srreaper": {
+      "name": "SR Reaper",
+      "key": "weapon_srreaper"
+    },
+    "drm14": {
+      "name": "DRM-14",
+      "key": "weapon_drm14"
+    },
+    "harris500": {
+      "name": "Harris 500",
+      "key": "weapon_harris500"
+    },
+    "ordr12": {
+      "name": "ORDR-12",
+      "key": "weapon_ordr12"
+    },
+    "tag12k": {
+      "name": "TAG-12k",
+      "key": "weapon_tag12k"
+    },
+    "mc10": {
+      "name": "MC-10",
+      "key": "weapon_mc10"
+    },
+    "rc556m2": {
+      "name": "RC 5.56 Mk2",
+      "key": "rc556_m2_name"
+    },
+    "jp7m2": {
+      "name": "JP-7 Mk2",
+      "key": "jp7_m2_name"
+    },
+    "jp7m3": {
+      "name": "JP-7 Mk3",
+      "key": "jp7_m3_name"
+    },
+    "cb45m2": {
+      "name": "CB45 Mk2",
+      "key": "cb45_m2_name"
+    },
+    "cb45m3": {
+      "name": "CB45 Mk3",
+      "key": "cb45_m3_name"
+    },
+    "pdw90m2": {
+      "name": "PDW90 Mk2",
+      "key": "pdw90_m2_name"
+    },
+    "pdw90m3": {
+      "name": "PDW90 Mk3",
+      "key": "pdw90_m3_name"
+    },
+    "harris500m2": {
+      "name": "Harris 500 Mk2",
+      "key": "harris500_m2_name"
+    },
+    "harris500m3": {
+      "name": "Harris 500 Mk3",
+      "key": "harris500_m3_name"
+    },
+    "ordr12m2": {
+      "name": "ORDR-12 Mk2",
+      "key": "ordr12_m2_name"
+    },
+    "ordr12m3": {
+      "name": "ORDR-12 Mk3",
+      "key": "ordr12_m3_name"
+    },
+    "rc556m3": {
+      "name": "RC 5.56 Mk3",
+      "key": "rc556_m3_name"
+    },
+    "srreaperm2": {
+      "name": "SR Reaper Mk2",
+      "key": "srreaper_m2_name"
+    },
+    "srreaperm3": {
+      "name": "SR Reaper Mk3",
+      "key": "srreaper_m3_name"
+    },
+    "starhm2": {
+      "name": "STAR-H Mk2",
+      "key": "starh_m2_name"
+    },
+    "starhm3": {
+      "name": "STAR-H Mk3",
+      "key": "starh_m3_name"
+    },
+    "apscalarm2": {
+      "name": "AP Scalar Mk2",
+      "key": "apscalar_m2_name"
+    },
+    "apscalarm3": {
+      "name": "AP Scalar Mk3",
+      "key": "apscalar_m3_name"
+    },
+    "vulture50": {
+      "name": "Vulture 50",
+      "key": "weapon_vulture50"
+    }
+  },
+  "variants": [
+    {
+      "id": "apscalar",
+      "family": "apscalar",
+      "tier": 0,
+      "name": "AP Scalar",
+      "base_name": "AP Scalar",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "apscalarm1",
+      "family": "apscalar",
+      "tier": 1,
+      "name": "AP Scalar Mk1",
+      "base_name": "AP Scalar",
+      "name_source": "apscalar_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/ApScalar/ApScalar_M1.prefab",
+      "bundle": "weapon-apscalar_assets_all.bundle"
+    },
+    {
+      "id": "apscalarm2",
+      "family": "apscalar",
+      "tier": 2,
+      "name": "AP Scalar Mk2",
+      "base_name": "AP Scalar",
+      "name_source": "apscalar_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/ApScalar/ApScalar_M2.prefab",
+      "bundle": "weapon-apscalar_assets_all.bundle"
+    },
+    {
+      "id": "apscalarm3",
+      "family": "apscalar",
+      "tier": 3,
+      "name": "AP Scalar Mk3",
+      "base_name": "AP Scalar",
+      "name_source": "apscalar_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/ApScalar/ApScalar_M3.prefab",
+      "bundle": "weapon-apscalar_assets_all.bundle"
+    },
+    {
+      "id": "cb45",
+      "family": "cb45",
+      "tier": 0,
+      "name": "CB45",
+      "base_name": "CB45",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "cb45m1",
+      "family": "cb45",
+      "tier": 1,
+      "name": "CB45 Mk1",
+      "base_name": "CB45",
+      "name_source": "cb45_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Cb45/Cb45_M1.prefab",
+      "bundle": "weapon-cb45_assets_all.bundle"
+    },
+    {
+      "id": "cb45m2",
+      "family": "cb45",
+      "tier": 2,
+      "name": "CB45 Mk2",
+      "base_name": "CB45",
+      "name_source": "cb45_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Cb45/Cb45_M2.prefab",
+      "bundle": "weapon-cb45_assets_all.bundle"
+    },
+    {
+      "id": "cb45m3",
+      "family": "cb45",
+      "tier": 3,
+      "name": "CB45 Mk3",
+      "base_name": "CB45",
+      "name_source": "cb45_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Cb45/Cb45_M3.prefab",
+      "bundle": "weapon-cb45_assets_all.bundle"
+    },
+    {
+      "id": "dp9",
+      "family": "dp9",
+      "tier": 0,
+      "name": "DP-9",
+      "base_name": "DP-9",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "dp9m1",
+      "family": "dp9",
+      "tier": 1,
+      "name": "DP-9 Mk1",
+      "base_name": "DP-9",
+      "name_source": "dp9_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Dp9/DP9_M1.prefab",
+      "bundle": "weapon-dp9_assets_all.bundle"
+    },
+    {
+      "id": "dp9m2",
+      "family": "dp9",
+      "tier": 2,
+      "name": "DP-9 Mk2",
+      "base_name": "DP-9",
+      "name_source": "weapon_dp9_mk2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Dp9/DP9_M2.prefab",
+      "bundle": "weapon-dp9_assets_all.bundle"
+    },
+    {
+      "id": "drm14",
+      "family": "drm14",
+      "tier": 0,
+      "name": "DRM-14",
+      "base_name": "DRM-14",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "drm14m1",
+      "family": "drm14",
+      "tier": 1,
+      "name": "DRM-14 Mk1",
+      "base_name": "DRM-14",
+      "name_source": "drm14_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Drm14/Drm14_M1.prefab",
+      "bundle": "weapon-drm14_assets_all.bundle"
+    },
+    {
+      "id": "drm14m2",
+      "family": "drm14",
+      "tier": 2,
+      "name": "DRM-14 Mk2",
+      "base_name": "DRM-14",
+      "name_source": "weapon_drm14_mk2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Drm14/Drm14_M2.prefab",
+      "bundle": "weapon-drm14_assets_all.bundle"
+    },
+    {
+      "id": "drm14m3",
+      "family": "drm14",
+      "tier": 3,
+      "name": "DRM-14 Mk3",
+      "base_name": "DRM-14",
+      "name_source": "weapon_drm14_mk3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Drm14/Drm14_M3.prefab",
+      "bundle": "weapon-drm14_assets_all.bundle"
+    },
+    {
+      "id": "harris500",
+      "family": "harris500",
+      "tier": 0,
+      "name": "Harris 500",
+      "base_name": "Harris 500",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "harris500m1",
+      "family": "harris500",
+      "tier": 1,
+      "name": "Harris 500 Mk1",
+      "base_name": "Harris 500",
+      "name_source": "harris500_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Harris500/Harris500_M1.prefab",
+      "bundle": "weapon-harris500_assets_all.bundle"
+    },
+    {
+      "id": "harris500m2",
+      "family": "harris500",
+      "tier": 2,
+      "name": "Harris 500 Mk2",
+      "base_name": "Harris 500",
+      "name_source": "harris500_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Harris500/Harris500_M2.prefab",
+      "bundle": "weapon-harris500_assets_all.bundle"
+    },
+    {
+      "id": "harris500m3",
+      "family": "harris500",
+      "tier": 3,
+      "name": "Harris 500 Mk3",
+      "base_name": "Harris 500",
+      "name_source": "harris500_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Harris500/Harris500_M3.prefab",
+      "bundle": "weapon-harris500_assets_all.bundle"
+    },
+    {
+      "id": "jp7",
+      "family": "jp7",
+      "tier": 0,
+      "name": "JP-7",
+      "base_name": "JP-7",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "jp7m1",
+      "family": "jp7",
+      "tier": 1,
+      "name": "JP-7 Mk1",
+      "base_name": "JP-7",
+      "name_source": "jp7_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Jp7/Jp7_M1.prefab",
+      "bundle": "weapon-jp7_assets_all.bundle"
+    },
+    {
+      "id": "jp7m2",
+      "family": "jp7",
+      "tier": 2,
+      "name": "JP-7 Mk2",
+      "base_name": "JP-7",
+      "name_source": "jp7_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Jp7/Jp7_M2.prefab",
+      "bundle": "weapon-jp7_assets_all.bundle"
+    },
+    {
+      "id": "jp7m3",
+      "family": "jp7",
+      "tier": 3,
+      "name": "JP-7 Mk3",
+      "base_name": "JP-7",
+      "name_source": "jp7_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Jp7/Jp7_M3.prefab",
+      "bundle": "weapon-jp7_assets_all.bundle"
+    },
+    {
+      "id": "kl545",
+      "family": "kl545",
+      "tier": 0,
+      "name": "KL-545",
+      "base_name": "KL-545",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "kl545m1",
+      "family": "kl545",
+      "tier": 1,
+      "name": "KL-545 Mk1",
+      "base_name": "KL-545",
+      "name_source": "kl545_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Kl545/Kl545_M1.prefab",
+      "bundle": "weapon-kl545_assets_all.bundle"
+    },
+    {
+      "id": "kl545m2",
+      "family": "kl545",
+      "tier": 2,
+      "name": "KL-545 Mk2",
+      "base_name": "KL-545",
+      "name_source": "kl545_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Kl545/Kl545_M2.prefab",
+      "bundle": "weapon-kl545_assets_all.bundle"
+    },
+    {
+      "id": "kl545m3",
+      "family": "kl545",
+      "tier": 3,
+      "name": "KL-545 Mk3",
+      "base_name": "KL-545",
+      "name_source": "kl545_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Kl545/Kl545_M3.prefab",
+      "bundle": "weapon-kl545_assets_all.bundle"
+    },
+    {
+      "id": "lbr44",
+      "family": "lbr44",
+      "tier": 0,
+      "name": "LBR44",
+      "base_name": "LBR44",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "lbr44m1",
+      "family": "lbr44",
+      "tier": 1,
+      "name": "LBR-44 Mk1",
+      "base_name": "LBR44",
+      "name_source": "lbr44_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Lbr44/Lbr44_M1.prefab",
+      "bundle": "weapon-lbr44_assets_all.bundle"
+    },
+    {
+      "id": "lbr44m2",
+      "family": "lbr44",
+      "tier": 2,
+      "name": "LBR-44 Mk2",
+      "base_name": "LBR44",
+      "name_source": "weapon_lbr44_mk2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Lbr44/Lbr44_M2.prefab",
+      "bundle": "weapon-lbr44_assets_all.bundle"
+    },
+    {
+      "id": "lmg",
+      "family": "lmg",
+      "tier": 0,
+      "name": "LMG",
+      "base_name": "LMG",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "lmgm2",
+      "family": "lmg",
+      "tier": 2,
+      "name": "LMG Mk2",
+      "base_name": "LMG",
+      "name_source": "family name + verified prefab Mk tier",
+      "prefab": "Assets/Content/Equipment/Weapons/Lmg/Lmg_M2.prefab",
+      "bundle": "weapon-lmg_assets_all.bundle"
+    },
+    {
+      "id": "mc10",
+      "family": "mc10",
+      "tier": 0,
+      "name": "MC-10",
+      "base_name": "MC-10",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "mc10m1",
+      "family": "mc10",
+      "tier": 1,
+      "name": "MC-10 Mk1",
+      "base_name": "MC-10",
+      "name_source": "mc10_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Mc10/Mc10_M1.prefab",
+      "bundle": "weapon-mc10_assets_all.bundle"
+    },
+    {
+      "id": "mc10m2",
+      "family": "mc10",
+      "tier": 2,
+      "name": "MC-10 Mk2",
+      "base_name": "MC-10",
+      "name_source": "mc10_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Mc10/Mc10_M2.prefab",
+      "bundle": "weapon-mc10_assets_all.bundle"
+    },
+    {
+      "id": "mc10m3",
+      "family": "mc10",
+      "tier": 3,
+      "name": "MC-10 Mk3",
+      "base_name": "MC-10",
+      "name_source": "mc10_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Mc10/Mc10_M3.prefab",
+      "bundle": "weapon-mc10_assets_all.bundle"
+    },
+    {
+      "id": "ordr12",
+      "family": "ordr12",
+      "tier": 0,
+      "name": "ORDR-12",
+      "base_name": "ORDR-12",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "ordr12m1",
+      "family": "ordr12",
+      "tier": 1,
+      "name": "ORDR-12 Mk1",
+      "base_name": "ORDR-12",
+      "name_source": "ordr12_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Ordr12/Ordr12_M1.prefab",
+      "bundle": "weapon-ordr12_assets_all.bundle"
+    },
+    {
+      "id": "ordr12m2",
+      "family": "ordr12",
+      "tier": 2,
+      "name": "ORDR-12 Mk2",
+      "base_name": "ORDR-12",
+      "name_source": "ordr12_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Ordr12/Ordr12_M2.prefab",
+      "bundle": "weapon-ordr12_assets_all.bundle"
+    },
+    {
+      "id": "ordr12m3",
+      "family": "ordr12",
+      "tier": 3,
+      "name": "ORDR-12 Mk3",
+      "base_name": "ORDR-12",
+      "name_source": "ordr12_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Ordr12/Ordr12_M3.prefab",
+      "bundle": "weapon-ordr12_assets_all.bundle"
+    },
+    {
+      "id": "pdw90",
+      "family": "pdw90",
+      "tier": 0,
+      "name": "PDW90",
+      "base_name": "PDW90",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "pdw90m1",
+      "family": "pdw90",
+      "tier": 1,
+      "name": "PDW90 Mk1",
+      "base_name": "PDW90",
+      "name_source": "pdw90_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Pdw90/Pdw90_M1.prefab",
+      "bundle": "weapon-pdw90_assets_all.bundle"
+    },
+    {
+      "id": "pdw90m2",
+      "family": "pdw90",
+      "tier": 2,
+      "name": "PDW90 Mk2",
+      "base_name": "PDW90",
+      "name_source": "pdw90_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Pdw90/Pdw90_M2.prefab",
+      "bundle": "weapon-pdw90_assets_all.bundle"
+    },
+    {
+      "id": "pdw90m3",
+      "family": "pdw90",
+      "tier": 3,
+      "name": "PDW90 Mk3",
+      "base_name": "PDW90",
+      "name_source": "pdw90_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Pdw90/Pdw90_M3.prefab",
+      "bundle": "weapon-pdw90_assets_all.bundle"
+    },
+    {
+      "id": "rc556",
+      "family": "rc556",
+      "tier": 0,
+      "name": "RC 5.56",
+      "base_name": "RC 5.56",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "rc556m1",
+      "family": "rc556",
+      "tier": 1,
+      "name": "RC 5.56 Mk1",
+      "base_name": "RC 5.56",
+      "name_source": "rc556_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Rc556/Rc556_M1.prefab",
+      "bundle": "weapon-rc556_assets_all.bundle"
+    },
+    {
+      "id": "rc556m2",
+      "family": "rc556",
+      "tier": 2,
+      "name": "RC 5.56 Mk2",
+      "base_name": "RC 5.56",
+      "name_source": "rc556_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Rc556/Rc556_M2.prefab",
+      "bundle": "weapon-rc556_assets_all.bundle"
+    },
+    {
+      "id": "rc556m3",
+      "family": "rc556",
+      "tier": 3,
+      "name": "RC 5.56 Mk3",
+      "base_name": "RC 5.56",
+      "name_source": "rc556_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Rc556/Rc556_M3.prefab",
+      "bundle": "weapon-rc556_assets_all.bundle"
+    },
+    {
+      "id": "srreaper",
+      "family": "srreaper",
+      "tier": 0,
+      "name": "SR Reaper",
+      "base_name": "SR Reaper",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "srreaperm1",
+      "family": "srreaper",
+      "tier": 1,
+      "name": "SR Reaper Mk1",
+      "base_name": "SR Reaper",
+      "name_source": "srreaper_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/SrReaper/SrReaper_M1.prefab",
+      "bundle": "weapon-srreaper_assets_all.bundle"
+    },
+    {
+      "id": "srreaperm2",
+      "family": "srreaper",
+      "tier": 2,
+      "name": "SR Reaper Mk2",
+      "base_name": "SR Reaper",
+      "name_source": "srreaper_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/SrReaper/SrReaper_M2.prefab",
+      "bundle": "weapon-srreaper_assets_all.bundle"
+    },
+    {
+      "id": "srreaperm3",
+      "family": "srreaper",
+      "tier": 3,
+      "name": "SR Reaper Mk3",
+      "base_name": "SR Reaper",
+      "name_source": "srreaper_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/SrReaper/SrReaper_M3.prefab",
+      "bundle": "weapon-srreaper_assets_all.bundle"
+    },
+    {
+      "id": "starh",
+      "family": "starh",
+      "tier": 0,
+      "name": "Star-H",
+      "base_name": "Star-H",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "starhm1",
+      "family": "starh",
+      "tier": 1,
+      "name": "STAR-H Mk1",
+      "base_name": "Star-H",
+      "name_source": "starh_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/StarH/StarH_M1.prefab",
+      "bundle": "weapon-starh_assets_all.bundle"
+    },
+    {
+      "id": "starhm2",
+      "family": "starh",
+      "tier": 2,
+      "name": "STAR-H Mk2",
+      "base_name": "Star-H",
+      "name_source": "starh_m2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/StarH/StarH_M2.prefab",
+      "bundle": "weapon-starh_assets_all.bundle"
+    },
+    {
+      "id": "starhm3",
+      "family": "starh",
+      "tier": 3,
+      "name": "STAR-H Mk3",
+      "base_name": "Star-H",
+      "name_source": "starh_m3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/StarH/StarH_M3.prefab",
+      "bundle": "weapon-starh_assets_all.bundle"
+    },
+    {
+      "id": "tag12k",
+      "family": "tag12k",
+      "tier": 0,
+      "name": "TAG-12k",
+      "base_name": "TAG-12k",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "tag12km1",
+      "family": "tag12k",
+      "tier": 1,
+      "name": "TAG-12K Mk1",
+      "base_name": "TAG-12k",
+      "name_source": "tag12_m1_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Tag12K/Tag12K_M1.prefab",
+      "bundle": "weapon-tag12k_assets_all.bundle"
+    },
+    {
+      "id": "tag12km2",
+      "family": "tag12k",
+      "tier": 2,
+      "name": "TAG-12K Mk2",
+      "base_name": "TAG-12k",
+      "name_source": "weapon_tag12_mk2_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Tag12K/Tag12K_M2.prefab",
+      "bundle": "weapon-tag12k_assets_all.bundle"
+    },
+    {
+      "id": "tag12km3",
+      "family": "tag12k",
+      "tier": 3,
+      "name": "TAG-12K Mk3",
+      "base_name": "TAG-12k",
+      "name_source": "weapon_tag12_mk3_name",
+      "prefab": "Assets/Content/Equipment/Weapons/Tag12K/Tag12K_M3.prefab",
+      "bundle": "weapon-tag12k_assets_all.bundle"
+    },
+    {
+      "id": "vulture50",
+      "family": "vulture50",
+      "tier": 0,
+      "name": "Vulture 50",
+      "base_name": "Vulture 50",
+      "name_source": "localized family or tier family",
+      "prefab": null
+    },
+    {
+      "id": "vulture50m1",
+      "family": "vulture50",
+      "tier": 1,
+      "name": "Vulture 50 Mk1",
+      "base_name": "Vulture 50",
+      "name_source": "family name + verified prefab Mk tier",
+      "prefab": "Assets/Content/Equipment/Weapons/Vulture50/Vulture50_M1.prefab",
+      "bundle": "weapon-vulture50_assets_all.bundle"
+    },
+    {
+      "id": "vulture50m2",
+      "family": "vulture50",
+      "tier": 2,
+      "name": "Vulture 50 Mk2",
+      "base_name": "Vulture 50",
+      "name_source": "family name + verified prefab Mk tier",
+      "prefab": "Assets/Content/Equipment/Weapons/Vulture50/Vulture50_M2.prefab",
+      "bundle": "weapon-vulture50_assets_all.bundle"
+    }
+  ],
+  "available_sprite_names": [
+    "ap_scalar_s_0",
+    "ap_scalar_s_1",
+    "ap_scalar_s_2",
+    "ap_scalar_s_3",
+    "cb_45_s_0",
+    "cb_45_s_1",
+    "cb_45_s_2",
+    "cb_45_s_3",
+    "cb_45_s_4",
+    "dp_9_s_0",
+    "dp_9_s_1",
+    "dp_9_s_10",
+    "dp_9_s_12",
+    "dp_9_s_2",
+    "dp_9_s_3",
+    "dp_9_s_4",
+    "dp_9_s_5",
+    "dp_9_s_6",
+    "dp_9_s_7",
+    "dp_9_s_8",
+    "dp_9_s_9",
+    "drm_14_s_0",
+    "drm_14_s_1",
+    "drm_14_s_2",
+    "drm_14_s_3",
+    "drm_14_s_4",
+    "drm_14_s_5",
+    "drm_14_s_6",
+    "harris_500_s_0",
+    "harris_500_s_1",
+    "harris_500_s_2",
+    "harris_500_s_3",
+    "harris_500_s_4",
+    "harris_500_s_5",
+    "harris_500_s_6",
+    "jp_7_s_0",
+    "jp_7_s_1",
+    "jp_7_s_2",
+    "jp_7_s_3",
+    "jp_7_s_4",
+    "jp_7_s_5",
+    "kl_545_s_0",
+    "kl_545_s_1",
+    "kl_545_s_10",
+    "kl_545_s_11",
+    "kl_545_s_12",
+    "kl_545_s_13",
+    "kl_545_s_14",
+    "kl_545_s_15",
+    "kl_545_s_2",
+    "kl_545_s_3",
+    "kl_545_s_4",
+    "kl_545_s_5",
+    "kl_545_s_6",
+    "kl_545_s_7",
+    "kl_545_s_8",
+    "kl_545_s_9",
+    "lbr_44_s_0",
+    "lbr_44_s_1",
+    "lbr_44_s_2",
+    "lbr_44_s_3",
+    "lmg_s_0",
+    "mc_10_s_0",
+    "mc_10_s_1",
+    "mc_10_s_2",
+    "mc_10_s_3",
+    "mc_10_s_4",
+    "mc_10_s_5",
+    "mc_10_s_6",
+    "mc_10_s_7",
+    "mc_10_s_8",
+    "mc_10_s_9",
+    "ordr_12_s_0",
+    "pdw_90_s_0",
+    "pdw_90_s_1",
+    "pdw_90_s_2",
+    "pdw_90_s_3",
+    "pdw_90_s_4",
+    "pdw_90_s_5",
+    "pdw_90_s_6",
+    "pdw_90_s_7",
+    "rc_556_s_0",
+    "rc_556_s_1",
+    "rc_556_s_2",
+    "rc_556_s_3",
+    "rc_556_s_4",
+    "rc_556_s_5",
+    "rc_556_s_6",
+    "rc_556_s_7",
+    "rc_556_s_8",
+    "sr_reaper_s_0",
+    "sr_reaper_s_1",
+    "sr_reaper_s_2",
+    "sr_reaper_s_3",
+    "sr_reaper_s_4",
+    "sr_reaper_s_5",
+    "sr_reaper_s_6",
+    "sr_reaper_s_7",
+    "star_h_s_0",
+    "tag_12k_s_0",
+    "tag_12k_s_1",
+    "tag_12k_s_2",
+    "tag_12k_s_3",
+    "tag_12k_s_4",
+    "tag_12k_s_5",
+    "tag_12k_s_6",
+    "tag_12k_s_7",
+    "tag_12k_s_8",
+    "vulture_50_s_0",
+    "vulture_50_s_3"
+  ],
+  "variant_evidence": "Exact family_M1/M2/M3.prefab container paths, excluding SkinCenter and _T skin prefabs.",
+  "note": "The atlas exposes family_s_N cosmetic sprites, not verified Mk-specific UI art. Proven Mk variants share the actual default family icon; separate tier metadata preserves their distinction."
+}

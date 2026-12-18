@@ -1,0 +1,16 @@
+﻿=== RVA 911AE0-911B1E (VA 180911AE0) ===
+180911AE0: 4053               push rbx                                  
+180911AE2: 4883ec30           sub rsp, 0x30                             
+180911AE6: 803def84d60700     cmp byte ptr [rip + 0x7d684ef], 0          ; [RVA 8679FDC]
+180911AED: 488bd9             mov rbx, rcx                              
+180911AF0: 7513               jne 0x180911b05                           
+180911AF2: 488d0d17c09007     lea rcx, [rip + 0x790c017]                 ; [RVA 821DB10]
+180911AF9: e892fbdcff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+180911AFE: c605d784d60701     mov byte ptr [rip + 0x7d684d7], 1          ; [RVA 8679FDC]
+180911B05: 48837b1000         cmp qword ptr [rbx + 0x10], 0             
+180911B0A: 750b               jne 0x180911b17                           
+180911B0C: b8f7010000         mov eax, 0x1f7                            
+180911B11: 4883c430           add rsp, 0x30                             
+180911B15: 5b                 pop rbx                                   
+180911B16: c3                 ret                                       
+180911B17: 488b0df2bf9007     mov rcx, qword ptr [rip + 0x790bff2]       ; [RVA 821DB10]

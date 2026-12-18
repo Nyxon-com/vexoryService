@@ -1,0 +1,132 @@
+﻿=== RVA 4E17A60-4E17C60 (VA 184E17A60) ===
+184E17A60: 48895c2408         mov qword ptr [rsp + 8], rbx              
+184E17A65: 57                 push rdi                                  
+184E17A66: 4881ec80000000     sub rsp, 0x80                             
+184E17A6D: 488bf9             mov rdi, rcx                              
+184E17A70: 803ded9d870300     cmp byte ptr [rip + 0x3879ded], 0          ; [RVA 8691864]
+184E17A77: 754f               jne 0x184e17ac8                           
+184E17A79: 488d0d40e53f03     lea rcx, [rip + 0x33fe540]                 ; [RVA 8215FC0]
+184E17A80: e80b9c8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17A85: 488d0dcce63f03     lea rcx, [rip + 0x33fe6cc]                 ; [RVA 8216158]
+184E17A8C: e8ff9b8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17A91: 488d0d60e83f03     lea rcx, [rip + 0x33fe860]                 ; [RVA 82162F8]
+184E17A98: e8f39b8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17A9D: 488d0dc4ce3703     lea rcx, [rip + 0x337cec4]                 ; [RVA 8194968]
+184E17AA4: e8e79b8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17AA9: 488d0d50d03703     lea rcx, [rip + 0x337d050]                 ; [RVA 8194B00]
+184E17AB0: e8db9b8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17AB5: 488d0d5c2d3a03     lea rcx, [rip + 0x33a2d5c]                 ; [RVA 81BA818]
+184E17ABC: e8cf9b8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17AC1: c6059c9d870301     mov byte ptr [rip + 0x3879d9c], 1          ; [RVA 8691864]
+184E17AC8: 0f57c0             xorps xmm0, xmm0                          
+184E17ACB: 0f11442458         movups xmmword ptr [rsp + 0x58], xmm0     
+184E17AD0: 0f11442468         movups xmmword ptr [rsp + 0x68], xmm0     
+184E17AD5: 488b4f18           mov rcx, qword ptr [rdi + 0x18]           
+184E17AD9: 4885c9             test rcx, rcx                             
+184E17ADC: 0f8478010000       je 0x184e17c5a                            
+184E17AE2: 488b4968           mov rcx, qword ptr [rcx + 0x68]           
+184E17AE6: 4885c9             test rcx, rcx                             
+184E17AE9: 0f846b010000       je 0x184e17c5a                            
+184E17AEF: ff411c             inc dword ptr [rcx + 0x1c]                
+184E17AF2: 448b4118           mov r8d, dword ptr [rcx + 0x18]           
+184E17AF6: 33db               xor ebx, ebx                              
+184E17AF8: 895918             mov dword ptr [rcx + 0x18], ebx           
+184E17AFB: 4585c0             test r8d, r8d                             
+184E17AFE: 7e0e               jle 0x184e17b0e                           
+184E17B00: 4533c9             xor r9d, r9d                              
+184E17B03: 33d2               xor edx, edx                              
+184E17B05: 488b4910           mov rcx, qword ptr [rcx + 0x10]           
+184E17B09: e872b5f6ff         call 0x184d83080                           ; System.Array :: public static void Clear(Array array, int index, int length) { }
+184E17B0E: 488b5730           mov rdx, qword ptr [rdi + 0x30]           
+184E17B12: 4885d2             test rdx, rdx                             
+184E17B15: 0f843f010000       je 0x184e17c5a                            
+184E17B1B: 4c8b05f62c3a03     mov r8, qword ptr [rip + 0x33a2cf6]        ; [RVA 81BA818]
+184E17B22: 488d4c2438         lea rcx, [rsp + 0x38]                     
+184E17B27: e8649596fd         call 0x182781090                           ; func 2781090
+184E17B2C: 0f10442438         movups xmm0, xmmword ptr [rsp + 0x38]     
+184E17B31: 0f11442458         movups xmmword ptr [rsp + 0x58], xmm0     
+184E17B36: 0f104c2448         movups xmm1, xmmword ptr [rsp + 0x48]     
+184E17B3B: 0f114c2468         movups xmmword ptr [rsp + 0x68], xmm1     
+184E17B40: 48895c2428         mov qword ptr [rsp + 0x28], rbx           
+184E17B45: 488d5c2458         lea rbx, [rsp + 0x58]                     
+184E17B4A: 48895c2430         mov qword ptr [rsp + 0x30], rbx           
+184E17B4F: 90                 nop                                       
+184E17B50: 488b1501e63f03     mov rdx, qword ptr [rip + 0x33fe601]       ; [RVA 8216158]
+184E17B57: 488d4c2458         lea rcx, [rsp + 0x58]                     
+184E17B5C: e8df8baefc         call 0x181900740                           ; func 1900740
+184E17B61: 84c0               test al, al                               
+184E17B63: 0f8498000000       je 0x184e17c01                            
+184E17B69: 4c8b0588e73f03     mov r8, qword ptr [rip + 0x33fe788]        ; [RVA 82162F8]
+184E17B70: 488d542458         lea rdx, [rsp + 0x58]                     
+184E17B75: 488d4c2438         lea rcx, [rsp + 0x38]                     
+184E17B7A: e8d167aefc         call 0x1818fe350                           ; func 18FE350
+184E17B7F: 488b4f18           mov rcx, qword ptr [rdi + 0x18]           
+184E17B83: 4885c9             test rcx, rcx                             
+184E17B86: 0f84c2000000       je 0x184e17c4e                            
+184E17B8C: 488b4968           mov rcx, qword ptr [rcx + 0x68]           
+184E17B90: 4885c9             test rcx, rcx                             
+184E17B93: 0f84b0000000       je 0x184e17c49                            
+184E17B99: 488b15c8cd3703     mov rdx, qword ptr [rip + 0x337cdc8]       ; [RVA 8194968]
+184E17BA0: ff411c             inc dword ptr [rcx + 0x1c]                
+184E17BA3: 4c8b4910           mov r9, qword ptr [rcx + 0x10]            
+184E17BA7: 4c634118           movsxd r8, dword ptr [rcx + 0x18]         
+184E17BAB: 4d85c9             test r9, r9                               
+184E17BAE: 0f8490000000       je 0x184e17c44                            
+184E17BB4: 453b4118           cmp r8d, dword ptr [r9 + 0x18]            
+184E17BB8: 721e               jb 0x184e17bd8                            
+184E17BBA: 488b4220           mov rax, qword ptr [rdx + 0x20]           
+184E17BBE: 4c8b80c0000000     mov r8, qword ptr [rax + 0xc0]            
+184E17BC5: 4d8b4070           mov r8, qword ptr [r8 + 0x70]             
+184E17BC9: 488b542438         mov rdx, qword ptr [rsp + 0x38]           
+184E17BCE: e81de154fd         call 0x182365cf0                           ; func 2365CF0
+184E17BD3: e978ffffff         jmp 0x184e17b50                            ; func 4E17B50
+184E17BD8: 418d4001           lea eax, [r8 + 1]                         
+184E17BDC: 894118             mov dword ptr [rcx + 0x18], eax           
+184E17BDF: 453b4118           cmp r8d, dword ptr [r9 + 0x18]            
+184E17BE3: 7359               jae 0x184e17c3e                           
+184E17BE5: 488b542438         mov rdx, qword ptr [rsp + 0x38]           
+184E17BEA: 4b8954c120         mov qword ptr [r9 + r8*8 + 0x20], rdx     
+184E17BEF: 4983c120           add r9, 0x20                              
+184E17BF3: 4b8d0cc1           lea rcx, [r9 + r8*8]                      
+184E17BF7: e8c48d8cfb         call 0x1806e09c0                           ; il2cpp_gc_wbarrier_set_field
+184E17BFC: e94fffffff         jmp 0x184e17b50                            ; func 4E17B50
+184E17C01: 488b15b8e33f03     mov rdx, qword ptr [rip + 0x33fe3b8]       ; [RVA 8215FC0]
+184E17C08: 488bcb             mov rcx, rbx                              
+184E17C0B: e86002aefc         call 0x1818f7e70                          
+184E17C10: eb1b               jmp 0x184e17c2d                            ; func 4E17C2D
+184E17C12: 488b15a7e33f03     mov rdx, qword ptr [rip + 0x33fe3a7]       ; [RVA 8215FC0]
+184E17C19: 488b4c2430         mov rcx, qword ptr [rsp + 0x30]           
+184E17C1E: e84d02aefc         call 0x1818f7e70                          
+184E17C23: 488b4c2428         mov rcx, qword ptr [rsp + 0x28]           
+184E17C28: 4885c9             test rcx, rcx                             
+184E17C2B: 7527               jne 0x184e17c54                           
+184E17C2D: 488b9c2490000000   mov rbx, qword ptr [rsp + 0x90]           
+184E17C35: 4881c480000000     add rsp, 0x80                             
+184E17C3C: 5f                 pop rdi                                   
+184E17C3D: c3                 ret                                       
+184E17C3E: e8ed9c8cfb         call 0x1806e1930                           ; func 6E1930
+184E17C43: 90                 nop                                       
+184E17C44: e8f79c8cfb         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+184E17C49: e8f29c8cfb         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+184E17C4E: e8ed9c8cfb         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+184E17C53: 90                 nop                                       
+184E17C54: e8c7598cfb         call 0x1806dd620                           ; il2cpp_codegen_raise_exception
+184E17C59: cc                 int3                                      
+184E17C5A: e8e19c8cfb         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+184E17C5F: cc                 int3                                      
+=== RVA 4E16B70-4E16BBB (VA 184E16B70) ===
+184E16B70: 4057               push rdi                                  
+184E16B72: 4883ec20           sub rsp, 0x20                             
+184E16B76: 803decac870300     cmp byte ptr [rip + 0x387acec], 0          ; [RVA 8691869]
+184E16B7D: 488bf9             mov rdi, rcx                              
+184E16B80: 752b               jne 0x184e16bad                           
+184E16B82: 488d0d377e3a03     lea rcx, [rip + 0x33a7e37]                 ; [RVA 81BE9C0]
+184E16B89: e802ab8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E16B8E: 488d0d33134403     lea rcx, [rip + 0x3441333]                 ; [RVA 8257EC8]
+184E16B95: e8f6aa8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E16B9A: 488d0d87d84003     lea rcx, [rip + 0x340d887]                 ; [RVA 8224428]
+184E16BA1: e8eaaa8cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E16BA6: c605bcac870301     mov byte ptr [rip + 0x387acbc], 1          ; [RVA 8691869]
+184E16BAD: 48837f3800         cmp qword ptr [rdi + 0x38], 0             
+184E16BB2: 7552               jne 0x184e16c06                           
+184E16BB4: 488b0d0d134403     mov rcx, qword ptr [rip + 0x344130d]       ; [RVA 8257EC8]

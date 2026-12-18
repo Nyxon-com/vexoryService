@@ -1,0 +1,186 @@
+﻿=== RVA 10B2D50-10B30A9 (VA 1810B2D50) ===
+1810B2D50: 48895c2408         mov qword ptr [rsp + 8], rbx              
+1810B2D55: 57                 push rdi                                  
+1810B2D56: 4883ec20           sub rsp, 0x20                             
+1810B2D5A: 803d24e55c0700     cmp byte ptr [rip + 0x75ce524], 0          ; [RVA 8681285]
+1810B2D61: 488bda             mov rbx, rdx                              
+1810B2D64: 488bf9             mov rdi, rcx                              
+1810B2D67: 0f85a3000000       jne 0x1810b2e10                           
+1810B2D6D: 488d0dc4101007     lea rcx, [rip + 0x71010c4]                 ; [RVA 81B3E38]
+1810B2D74: e817e962ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2D79: 488d0d481a1007     lea rcx, [rip + 0x7101a48]                 ; [RVA 81B47C8]
+1810B2D80: e80be962ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2D85: 488d0dd41b1007     lea rcx, [rip + 0x7101bd4]                 ; [RVA 81B4960]
+1810B2D8C: e8ffe862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2D91: 488d0df81e1007     lea rcx, [rip + 0x7101ef8]                 ; [RVA 81B4C90]
+1810B2D98: e8f3e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2D9D: 488d0d447c1207     lea rcx, [rip + 0x7127c44]                 ; [RVA 81DA9E8]
+1810B2DA4: e8e7e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DA9: 488d0d888f1207     lea rcx, [rip + 0x7128f88]                 ; [RVA 81DBD38]
+1810B2DB0: e8dbe862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DB5: 488d0d54ad1607     lea rcx, [rip + 0x716ad54]                 ; [RVA 821DB10]
+1810B2DBC: e8cfe862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DC1: 488d0d18351007     lea rcx, [rip + 0x7103518]                 ; [RVA 81B62E0]
+1810B2DC8: e8c3e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DCD: 488d0d94130c07     lea rcx, [rip + 0x70c1394]                 ; [RVA 8174168]
+1810B2DD4: e8b7e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DD9: 488d0d78f00b07     lea rcx, [rip + 0x70bf078]                 ; [RVA 8171E58]
+1810B2DE0: e8abe862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DE5: 488d0d04f20b07     lea rcx, [rip + 0x70bf204]                 ; [RVA 8171FF0]
+1810B2DEC: e89fe862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DF1: 488d0d08150c07     lea rcx, [rip + 0x70c1508]                 ; [RVA 8174300]
+1810B2DF8: e893e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2DFD: 488d0d04401007     lea rcx, [rip + 0x7104004]                 ; [RVA 81B6E08]
+1810B2E04: e887e862ff         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+1810B2E09: c60575e45c0701     mov byte ptr [rip + 0x75ce475], 1          ; [RVA 8681285]
+1810B2E10: 33d2               xor edx, edx                              
+1810B2E12: 4889542438         mov qword ptr [rsp + 0x38], rdx           
+1810B2E17: 4889542448         mov qword ptr [rsp + 0x48], rdx           
+1810B2E1C: 4885db             test rbx, rbx                             
+1810B2E1F: 7477               je 0x1810b2e98                            
+1810B2E21: 4c8b0510101007     mov r8, qword ptr [rip + 0x7101010]        ; [RVA 81B3E38]
+1810B2E28: 4c8b0b             mov r9, qword ptr [rbx]                   
+1810B2E2B: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2E33: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2E3A: 7211               jb 0x1810b2e4d                            
+1810B2E3C: 0fb6c8             movzx ecx, al                             
+1810B2E3F: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B2E46: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B2E4B: 7429               je 0x1810b2e76                            
+1810B2E4D: 4c8b05b43f1007     mov r8, qword ptr [rip + 0x7103fb4]        ; [RVA 81B6E08]
+1810B2E54: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2E5C: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2E63: 7241               jb 0x1810b2ea6                            
+1810B2E65: 0fb6c8             movzx ecx, al                             
+1810B2E68: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B2E6F: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B2E74: 7530               jne 0x1810b2ea6                           
+1810B2E76: 488b4728           mov rax, qword ptr [rdi + 0x28]           
+1810B2E7A: 4885c0             test rax, rax                             
+1810B2E7D: 0f8420020000       je 0x1810b30a3                            
+1810B2E83: 488b4820           mov rcx, qword ptr [rax + 0x20]           
+1810B2E87: 4885c9             test rcx, rcx                             
+1810B2E8A: 0f8413020000       je 0x1810b30a3                            
+1810B2E90: e81b03bf04         call 0x185ca31b0                           ; UnityEngine.Localization.LocalizedString :: public string GetLocalizedString() { }
+1810B2E95: 488bd0             mov rdx, rax                              
+1810B2E98: 488bc2             mov rax, rdx                              
+1810B2E9B: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+1810B2EA0: 4883c420           add rsp, 0x20                             
+1810B2EA4: 5f                 pop rdi                                   
+1810B2EA5: c3                 ret                                       
+1810B2EA6: 4c8b05e31d1007     mov r8, qword ptr [rip + 0x7101de3]        ; [RVA 81B4C90]
+1810B2EAD: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2EB5: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2EBC: 7248               jb 0x1810b2f06                            
+1810B2EBE: 0fb6c8             movzx ecx, al                             
+1810B2EC1: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B2EC8: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B2ECD: 7537               jne 0x1810b2f06                           
+1810B2ECF: 488b4728           mov rax, qword ptr [rdi + 0x28]           
+1810B2ED3: 4885c0             test rax, rax                             
+1810B2ED6: 0f84c7010000       je 0x1810b30a3                            
+1810B2EDC: 488b4858           mov rcx, qword ptr [rax + 0x58]           
+1810B2EE0: 4885c9             test rcx, rcx                             
+1810B2EE3: 0f84ba010000       je 0x1810b30a3                            
+1810B2EE9: 488b4910           mov rcx, qword ptr [rcx + 0x10]           
+1810B2EED: 4885c9             test rcx, rcx                             
+1810B2EF0: 0f84ad010000       je 0x1810b30a3                            
+1810B2EF6: e8d53d9e04         call 0x185a96cd0                           ; UI.LocalizedAbbreviations :: public string GetDays() { }
+1810B2EFB: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+1810B2F00: 4883c420           add rsp, 0x20                             
+1810B2F04: 5f                 pop rdi                                   
+1810B2F05: c3                 ret                                       
+1810B2F06: 4c8b05bb181007     mov r8, qword ptr [rip + 0x71018bb]        ; [RVA 81B47C8]
+1810B2F0D: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2F15: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2F1C: 7224               jb 0x1810b2f42                            
+1810B2F1E: 0fb6c8             movzx ecx, al                             
+1810B2F21: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B2F28: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B2F2D: 7513               jne 0x1810b2f42                           
+1810B2F2F: 488b4728           mov rax, qword ptr [rdi + 0x28]           
+1810B2F33: 4885c0             test rax, rax                             
+1810B2F36: 0f8467010000       je 0x1810b30a3                            
+1810B2F3C: 488b4860           mov rcx, qword ptr [rax + 0x60]           
+1810B2F40: eb9e               jmp 0x1810b2ee0                            ; func 10B2EE0
+1810B2F42: 4c8b05171a1007     mov r8, qword ptr [rip + 0x7101a17]        ; [RVA 81B4960]
+1810B2F49: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2F51: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2F58: 0f8283000000       jb 0x1810b2fe1                            
+1810B2F5E: 0fb6c8             movzx ecx, al                             
+1810B2F61: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B2F68: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B2F6D: 7572               jne 0x1810b2fe1                           
+1810B2F6F: 488b4728           mov rax, qword ptr [rdi + 0x28]           
+1810B2F73: 4885c0             test rax, rax                             
+1810B2F76: 0f8427010000       je 0x1810b30a3                            
+1810B2F7C: 488b4060           mov rax, qword ptr [rax + 0x60]           
+1810B2F80: 4885c0             test rax, rax                             
+1810B2F83: 0f841a010000       je 0x1810b30a3                            
+1810B2F89: 488b4018           mov rax, qword ptr [rax + 0x18]           
+1810B2F8D: 488d4c2438         lea rcx, [rsp + 0x38]                     
+1810B2F92: 488b154f7a1207     mov rdx, qword ptr [rip + 0x7127a4f]       ; [RVA 81DA9E8]
+1810B2F99: 4889442438         mov qword ptr [rsp + 0x38], rax           
+1810B2F9E: e88d376f01         call 0x1827a6730                           ; func 27A6730
+1810B2FA3: 4885c0             test rax, rax                             
+1810B2FA6: 0f84f7000000       je 0x1810b30a3                            
+1810B2FAC: 4c8b053df00b07     mov r8, qword ptr [rip + 0x70bf03d]        ; [RVA 8171FF0]
+1810B2FB3: 488bc8             mov rcx, rax                              
+1810B2FB6: 8b5310             mov edx, dword ptr [rbx + 0x10]           
+1810B2FB9: e86248a601         call 0x182b17820                           ; func 2B17820
+1810B2FBE: 4885c0             test rax, rax                             
+1810B2FC1: 0f84dc000000       je 0x1810b30a3                            
+1810B2FC7: 488b158aee0b07     mov rdx, qword ptr [rip + 0x70bee8a]       ; [RVA 8171E58]
+1810B2FCE: 488bc8             mov rcx, rax                              
+1810B2FD1: e82a48a601         call 0x182b17800                           ; UI.LocalizedAbbreviations :: public string GetMinutes() { }
+1810B2FD6: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+1810B2FDB: 4883c420           add rsp, 0x20                             
+1810B2FDF: 5f                 pop rdi                                   
+1810B2FE0: c3                 ret                                       
+1810B2FE1: 4c8b05f8321007     mov r8, qword ptr [rip + 0x71032f8]        ; [RVA 81B62E0]
+1810B2FE8: 410fb68030010000   movzx eax, byte ptr [r8 + 0x130]          
+1810B2FF0: 41388130010000     cmp byte ptr [r9 + 0x130], al             
+1810B2FF7: 0f829bfeffff       jb 0x1810b2e98                            
+1810B2FFD: 0fb6c8             movzx ecx, al                             
+1810B3000: 498b81c8000000     mov rax, qword ptr [r9 + 0xc8]            
+1810B3007: 4c3944c8f8         cmp qword ptr [rax + rcx*8 - 8], r8       
+1810B300C: 0f8586feffff       jne 0x1810b2e98                           
+1810B3012: 488b5b10           mov rbx, qword ptr [rbx + 0x10]           
+1810B3016: 4885db             test rbx, rbx                             
+1810B3019: 0f8479feffff       je 0x1810b2e98                            
+1810B301F: 488b4728           mov rax, qword ptr [rdi + 0x28]           
+1810B3023: 4885c0             test rax, rax                             
+1810B3026: 747b               je 0x1810b30a3                            
+1810B3028: 488b4060           mov rax, qword ptr [rax + 0x60]           
+1810B302C: 4885c0             test rax, rax                             
+1810B302F: 7472               je 0x1810b30a3                            
+1810B3031: 488b4020           mov rax, qword ptr [rax + 0x20]           
+1810B3035: 488d4c2448         lea rcx, [rsp + 0x48]                     
+1810B303A: 488b15f78c1207     mov rdx, qword ptr [rip + 0x7128cf7]       ; [RVA 81DBD38]
+1810B3041: 4889442448         mov qword ptr [rsp + 0x48], rax           
+1810B3046: e8c5796f01         call 0x1827aaa10                           ; func 27AAA10
+1810B304B: 488b0dbeaa1607     mov rcx, qword ptr [rip + 0x716aabe]       ; [RVA 821DB10]
+1810B3052: 488bf8             mov rdi, rax                              
+1810B3055: 83b9e400000000     cmp dword ptr [rcx + 0xe4], 0             
+1810B305C: 7505               jne 0x1810b3063                           
+1810B305E: e86de962ff         call 0x1806e19d0                           ; ??runtime
+1810B3063: 33d2               xor edx, edx                              
+1810B3065: 488bcb             mov rcx, rbx                              
+1810B3068: e8c3df85ff         call 0x180911030                           ; Game.Start.SecurityViolationDetailsRules :: public static string GetHeader(string details) { }
+1810B306D: 4885ff             test rdi, rdi                             
+1810B3070: 7431               je 0x1810b30a3                            
+1810B3072: 4c8b0587120c07     mov r8, qword ptr [rip + 0x70c1287]        ; [RVA 8174300]
+1810B3079: 488bd0             mov rdx, rax                              
+1810B307C: 488bcf             mov rcx, rdi                              
+1810B307F: e80c49a601         call 0x182b17990                           ; func 2B17990
+1810B3084: 4885c0             test rax, rax                             
+1810B3087: 741a               je 0x1810b30a3                            
+1810B3089: 488b15d8100c07     mov rdx, qword ptr [rip + 0x70c10d8]       ; [RVA 8174168]
+1810B3090: 488bc8             mov rcx, rax                              
+1810B3093: e86847a601         call 0x182b17800                           ; UI.LocalizedAbbreviations :: public string GetMinutes() { }
+1810B3098: 488b5c2430         mov rbx, qword ptr [rsp + 0x30]           
+1810B309D: 4883c420           add rsp, 0x20                             
+1810B30A1: 5f                 pop rdi                                   
+1810B30A2: c3                 ret                                       
+1810B30A3: e898e862ff         call 0x1806e1940                           ; il2cpp_codegen_raise_null_reference_exception
+1810B30A8: cc                 int3                                      

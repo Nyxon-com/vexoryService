@@ -1,0 +1,49 @@
+﻿=== RVA 4E17200-4E17308 (VA 184E17200) ===
+184E17200: 4055               push rbp                                  
+184E17202: 53                 push rbx                                  
+184E17203: 56                 push rsi                                  
+184E17204: 4154               push r12                                  
+184E17206: 488d6c24c1         lea rbp, [rsp - 0x3f]                     
+184E1720B: 4881ecd8000000     sub rsp, 0xd8                             
+184E17212: 803d4aa6870300     cmp byte ptr [rip + 0x387a64a], 0          ; [RVA 8691863]
+184E17219: 488bf1             mov rsi, rcx                              
+184E1721C: 0f85df000000       jne 0x184e17301                           
+184E17222: 488d0d27793a03     lea rcx, [rip + 0x33a7927]                 ; [RVA 81BEB50]
+184E17229: e862a48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1722E: 488d0d43a84103     lea rcx, [rip + 0x341a843]                 ; [RVA 8231A78]
+184E17235: e856a48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1723A: 488d0db7bf4303     lea rcx, [rip + 0x343bfb7]                 ; [RVA 82531F8]
+184E17241: e84aa48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17246: 488d0d532e3f03     lea rcx, [rip + 0x33f2e53]                 ; [RVA 820A0A0]
+184E1724D: e83ea48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17252: 488d0d277e4003     lea rcx, [rip + 0x3407e27]                 ; [RVA 821F080]
+184E17259: e832a48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1725E: 488d0d7ba53903     lea rcx, [rip + 0x339a57b]                 ; [RVA 81B17E0]
+184E17265: e826a48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1726A: 488d0db7d14003     lea rcx, [rip + 0x340d1b7]                 ; [RVA 8224428]
+184E17271: e81aa48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17276: 488d0d0b943803     lea rcx, [rip + 0x338940b]                 ; [RVA 81A0688]
+184E1727D: e80ea48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E17282: 488d0dcf303a03     lea rcx, [rip + 0x33a30cf]                 ; [RVA 81BA358]
+184E17289: e802a48cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1728E: 488d0deb333a03     lea rcx, [rip + 0x33a33eb]                 ; [RVA 81BA680]
+184E17295: e8f6a38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E1729A: 488d0df7c04303     lea rcx, [rip + 0x343c0f7]                 ; [RVA 8253398]
+184E172A1: e8eaa38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172A6: 488d0d8bc24303     lea rcx, [rip + 0x343c28b]                 ; [RVA 8253538]
+184E172AD: e8dea38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172B2: 488d0d7f443803     lea rcx, [rip + 0x338447f]                 ; [RVA 819B738]
+184E172B9: e8d2a38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172BE: 488d0d43033b03     lea rcx, [rip + 0x33b0343]                 ; [RVA 81C7608]
+184E172C5: e8c6a38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172CA: 488d0d07203c03     lea rcx, [rip + 0x33c2007]                 ; [RVA 81D92D8]
+184E172D1: e8baa38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172D6: 488d0d6b944503     lea rcx, [rip + 0x345946b]                 ; [RVA 8270748]
+184E172DD: e8aea38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172E2: 488d0d4fe33d03     lea rcx, [rip + 0x33de34f]                 ; [RVA 81F5638]
+184E172E9: e8a2a38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172EE: 488d0deb084303     lea rcx, [rip + 0x34308eb]                 ; [RVA 8247BE0]
+184E172F5: e896a38cfb         call 0x1806e1690                           ; il2cpp_codegen_initialize_runtime_metadata
+184E172FA: c60562a5870301     mov byte ptr [rip + 0x387a562], 1          ; [RVA 8691863]
+184E17301: 488b5e10           mov rbx, qword ptr [rsi + 0x10]           
+184E17305: 4533e4             xor r12d, r12d                            
