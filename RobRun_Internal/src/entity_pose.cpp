@@ -1,6 +1,7 @@
 #include "entity_pose.h"
 #include "il2cpp.h"
 #include "diagnostics.h"
+#include "obf_str.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,13 +35,16 @@ enum class Field : uint8_t {
     ContentValue, Content, ContentBacking, ValueBacking, CharacterView,
     Customization, Lods, Body, Total
 };
-constexpr std::array<const char*, static_cast<size_t>(Field::Total)> kFieldNames{
-    "_updater", "_currentUpdater", "_battleUpdaters", "_battleEntitiesUpdater", "_updaters", "_disposeModels", "_characterEntityViews", "_characterViews",
-    "_items", "_size", "_entries", "_count", "hashCode", "next", "key", "value", "Item1", "Item2",
-    "<MovementView>k__BackingField", "<AnimationView>k__BackingField", "_transform", "_animator",
-    "<HeadPosition>k__BackingField", "_value", "_content", "<Content>k__BackingField",
-    "<Value>k__BackingField", "<CharacterView>k__BackingField",
-    "<CustomizationView>k__BackingField", "_lods", "<Body>k__BackingField"
+constexpr std::array<obf::FixedBlob<char, 64>, static_cast<size_t>(Field::Total)> kFieldNames{
+    RR_TBL("_updater"), RR_TBL("_currentUpdater"), RR_TBL("_battleUpdaters"), RR_TBL("_battleEntitiesUpdater"),
+    RR_TBL("_updaters"), RR_TBL("_disposeModels"), RR_TBL("_characterEntityViews"), RR_TBL("_characterViews"),
+    RR_TBL("_items"), RR_TBL("_size"), RR_TBL("_entries"), RR_TBL("_count"), RR_TBL("hashCode"), RR_TBL("next"),
+    RR_TBL("key"), RR_TBL("value"), RR_TBL("Item1"), RR_TBL("Item2"),
+    RR_TBL("<MovementView>k__BackingField"), RR_TBL("<AnimationView>k__BackingField"),
+    RR_TBL("_transform"), RR_TBL("_animator"),
+    RR_TBL("<HeadPosition>k__BackingField"), RR_TBL("_value"), RR_TBL("_content"), RR_TBL("<Content>k__BackingField"),
+    RR_TBL("<Value>k__BackingField"), RR_TBL("<CharacterView>k__BackingField"),
+    RR_TBL("<CustomizationView>k__BackingField"), RR_TBL("_lods"), RR_TBL("<Body>k__BackingField")
 };
 static_assert(static_cast<size_t>(Field::Total) <= std::numeric_limits<uint32_t>::digits,
     "Field lookup flags must hold every cached field");
@@ -48,10 +52,10 @@ enum class Method : uint8_t {
     Position, Transform, Bone, IsHuman, ContentValue, Content, CharacterView,
     Bones, Name, SharedMesh, InstanceId, Total
 };
-constexpr std::array<const char*, static_cast<size_t>(Method::Total)> kMethodNames{
-    "get_position", "get_transform", "GetBoneTransform", "get_isHuman",
-    "get_Value", "get_Content", "get_CharacterView", nullptr, "get_name",
-    "get_sharedMesh", "GetInstanceID"
+constexpr std::array<obf::FixedBlob<char, 64>, static_cast<size_t>(Method::Total)> kMethodNames{
+    RR_TBL("get_position"), RR_TBL("get_transform"), RR_TBL("GetBoneTransform"), RR_TBL("get_isHuman"),
+    RR_TBL("get_Value"), RR_TBL("get_Content"), RR_TBL("get_CharacterView"), RR_TBL(""), RR_TBL("get_name"),
+    RR_TBL("get_sharedMesh"), RR_TBL("GetInstanceID")
 };
 
 struct TypeAccess {
@@ -174,13 +178,13 @@ void ResetMetadataIfNeeded() {
     g_nextEntryLayout = 0;
     HMODULE runtime = il2cpp::g_api.base
         ? reinterpret_cast<HMODULE>(il2cpp::g_api.base)
-        : GetModuleHandleW(L"GameAssembly.dll");
+        : GetModuleHandleW(RR_WS(L"GameAssembly.dll"));
     if (!runtime) return;
-    g_reflection.element = reinterpret_cast<Reflection::Element>(GetProcAddress(runtime, "il2cpp_class_get_element_class"));
-    g_reflection.valueSize = reinterpret_cast<Reflection::ValueSize>(GetProcAddress(runtime, "il2cpp_class_value_size"));
-    g_reflection.fieldType = reinterpret_cast<Reflection::FieldType>(GetProcAddress(runtime, "il2cpp_field_get_type"));
-    g_reflection.fromType = reinterpret_cast<Reflection::FromType>(GetProcAddress(runtime, "il2cpp_class_from_type"));
-    g_reflection.isValue = reinterpret_cast<Reflection::IsValue>(GetProcAddress(runtime, "il2cpp_class_is_valuetype"));
+    g_reflection.element = reinterpret_cast<Reflection::Element>(GetProcAddress(runtime, RR_S("il2cpp_class_get_element_class")));
+    g_reflection.valueSize = reinterpret_cast<Reflection::ValueSize>(GetProcAddress(runtime, RR_S("il2cpp_class_value_size")));
+    g_reflection.fieldType = reinterpret_cast<Reflection::FieldType>(GetProcAddress(runtime, RR_S("il2cpp_field_get_type")));
+    g_reflection.fromType = reinterpret_cast<Reflection::FromType>(GetProcAddress(runtime, RR_S("il2cpp_class_from_type")));
+    g_reflection.isValue = reinterpret_cast<Reflection::IsValue>(GetProcAddress(runtime, RR_S("il2cpp_class_is_valuetype")));
 }
 
 Il2CppClass* ClassOf(void* object) {
@@ -211,31 +215,31 @@ uint32_t KnownField(Il2CppClass* klass, Field field) {
     const char* name = TypeName(klass);
     if (!name) return kMissing;
     if (field == Field::Updaters) {
-        if (std::strcmp(name, "Game") == 0) return 0x20;
-        if (std::strcmp(name, "CompositeUpdater") == 0) return 0x10;
-        if (std::strcmp(name, "BattleScreensUpdater") == 0) return 0x28;
+        if (std::strcmp(name, RR_S("Game")) == 0) return 0x20;
+        if (std::strcmp(name, RR_S("CompositeUpdater")) == 0) return 0x10;
+        if (std::strcmp(name, RR_S("BattleScreensUpdater")) == 0) return 0x28;
     }
-    if (field == Field::Updater && std::strcmp(name, "BattleScreenUpdater") == 0) return 0x18;
-    if (field == Field::CurrentUpdater && std::strcmp(name, "ScreenManager") == 0) return 0x50;
-    if (field == Field::BattleUpdaters && std::strcmp(name, "StartGameScreenUpdater") == 0) return 0xB8;
-    if (field == Field::BattleEntitiesUpdater && std::strcmp(name, "BattleUpdater") == 0) return 0x90;
-    if (field == Field::DisposeModels && std::strcmp(name, "ScreensUpdater") == 0) return 0x20;
+    if (field == Field::Updater && std::strcmp(name, RR_S("BattleScreenUpdater")) == 0) return 0x18;
+    if (field == Field::CurrentUpdater && std::strcmp(name, RR_S("ScreenManager")) == 0) return 0x50;
+    if (field == Field::BattleUpdaters && std::strcmp(name, RR_S("StartGameScreenUpdater")) == 0) return 0xB8;
+    if (field == Field::BattleEntitiesUpdater && std::strcmp(name, RR_S("BattleUpdater")) == 0) return 0x90;
+    if (field == Field::DisposeModels && std::strcmp(name, RR_S("ScreensUpdater")) == 0) return 0x20;
     if (field == Field::CharacterViews) {
-        if (std::strcmp(name, "BattleEntitiesUpdater") == 0) return 0x110;
-        if (std::strcmp(name, "PlayerSexEntityViewUpdater") == 0) return 0xB0;
+        if (std::strcmp(name, RR_S("BattleEntitiesUpdater")) == 0) return 0x110;
+        if (std::strcmp(name, RR_S("PlayerSexEntityViewUpdater")) == 0) return 0xB0;
     }
-    if (field == Field::CharacterViewsShort && std::strcmp(name, "BattleCharacterSexEntityViewUpdater") == 0) return 0x60;
-    if (std::strcmp(name, "BattleCharacterEntityView") == 0) {
+    if (field == Field::CharacterViewsShort && std::strcmp(name, RR_S("BattleCharacterSexEntityViewUpdater")) == 0) return 0x60;
+    if (std::strcmp(name, RR_S("BattleCharacterEntityView")) == 0) {
         if (field == Field::MovementView) return 0x20;
         if (field == Field::AnimationView) return 0x28;
         if (field == Field::HeadPosition) return 0xE8;
         if (field == Field::Customization) return 0xB8;
     }
-    if (field == Field::MovementTransform && std::strcmp(name, "CharacterMovementView") == 0) return 0x20;
-    if (field == Field::Animator && std::strcmp(name, "CharacterAnimationView") == 0) return 0x20;
-    if (field == Field::CharacterView && std::strcmp(name, "BattleCharacterViewsBlock") == 0) return 0x10;
-    if (field == Field::Lods && std::strcmp(name, "CharacterCustomizationView") == 0) return 0x20;
-    if (field == Field::Body && std::strcmp(name, "LodCharacterView") == 0) return 0x38;
+    if (field == Field::MovementTransform && std::strcmp(name, RR_S("CharacterMovementView")) == 0) return 0x20;
+    if (field == Field::Animator && std::strcmp(name, RR_S("CharacterAnimationView")) == 0) return 0x20;
+    if (field == Field::CharacterView && std::strcmp(name, RR_S("BattleCharacterViewsBlock")) == 0) return 0x10;
+    if (field == Field::Lods && std::strcmp(name, RR_S("CharacterCustomizationView")) == 0) return 0x20;
+    if (field == Field::Body && std::strcmp(name, RR_S("LodCharacterView")) == 0) return 0x38;
     return kMissing;
 }
 
@@ -261,7 +265,8 @@ uint32_t FieldOffset(Il2CppClass* klass, Field field) {
     const uint32_t mask = uint32_t{1} << index;
     if (!(type.triedFields & mask)) {
         type.triedFields |= mask;
-        type.fieldInfos[index] = FindField(klass, kFieldNames[index]);
+        const auto fname = kFieldNames[index].Dec();
+        type.fieldInfos[index] = FindField(klass, fname.c_str());
         type.fields[index] = OffsetOf(type.fieldInfos[index]);
         if (type.fields[index] == kMissing) type.fields[index] = KnownField(klass, field);
     }
@@ -280,7 +285,8 @@ const MethodInfo* FindMethod(Il2CppClass* klass, Method method) {
     const uint32_t mask = uint32_t{1} << index;
     if (!(type.triedMethods & mask)) {
         type.triedMethods |= mask;
-        const char* methodName = kMethodNames[index];
+        const auto decName = kMethodNames[index].Dec();
+        const char* methodName = decName.c_str();
         char decodedName[12]{};
         if (method == Method::Bones) {
             // Keep this reflection name off the mapped .rdata string table.
@@ -482,7 +488,7 @@ void GenericBones(void* view, Pose& out, FrameDiagnostics& stats) {
 
 void* UnwrapView(void* value) {
     for (unsigned depth = 0; value && depth < 4; ++depth) {
-        if (Named(ClassOf(value), "BattleCharacterEntityView")) return value;
+        if (Named(ClassOf(value), RR_S("BattleCharacterEntityView"))) return value;
         void* next = PointerField(value, Field::CharacterView);
         if (!next) next = CallPointer(value, Method::CharacterView);
         if (!next) next = CallPointer(value, Method::ContentValue);
@@ -875,11 +881,11 @@ bool BeginFrame(Frame& frame) {
         if (!klass) continue;
         const char* name = TypeName(klass);
         if (!name) continue;
-        if (std::strcmp(name, "ScreenManager") == 0) ++frame.diagnostics.screenManagers;
-        else if (std::strcmp(name, "StartGameScreenUpdater") == 0) ++frame.diagnostics.startGameUpdaters;
-        else if (std::strcmp(name, "BattleScreenUpdater") == 0) ++frame.diagnostics.battleScreenUpdaters;
-        else if (std::strcmp(name, "BattleUpdater") == 0) ++frame.diagnostics.battleUpdaters;
-        else if (std::strcmp(name, "BattleEntitiesUpdater") == 0) ++frame.diagnostics.battleEntityUpdaters;
+        if (std::strcmp(name, RR_S("ScreenManager")) == 0) ++frame.diagnostics.screenManagers;
+        else if (std::strcmp(name, RR_S("StartGameScreenUpdater")) == 0) ++frame.diagnostics.startGameUpdaters;
+        else if (std::strcmp(name, RR_S("BattleScreenUpdater")) == 0) ++frame.diagnostics.battleScreenUpdaters;
+        else if (std::strcmp(name, RR_S("BattleUpdater")) == 0) ++frame.diagnostics.battleUpdaters;
+        else if (std::strcmp(name, RR_S("BattleEntitiesUpdater")) == 0) ++frame.diagnostics.battleEntityUpdaters;
         for (Field field : {Field::CharacterViews, Field::CharacterViewsShort}) {
             if (void* dictionary = PointerField(node.object, field)) {
                 Dictionary(dictionary, true, frame, graph, static_cast<uint8_t>(node.depth + 1),

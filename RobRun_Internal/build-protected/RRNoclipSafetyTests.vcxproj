@@ -374,6 +374,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
   <ItemGroup>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\tests\noclip_safety_tests.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\noclip.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\input.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

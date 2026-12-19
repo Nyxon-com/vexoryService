@@ -5,6 +5,8 @@
 #include "eac_guard.h"
 #include "aimbot.h"
 #include "diagnostics.h"
+#include "input.h"
+#include "obf_str.h"
 #include <windows.h>
 #include <atomic>
 #include <cmath>
@@ -101,7 +103,7 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
 }
 
 bool WasKeyJustPressed(int vk, bool& prevState) {
-    bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+    bool down = rr::input::IsKeyDown(vk, g_cfg.protectedLaunch);
     bool pressed = down && !prevState;
     prevState = down;
     return pressed;
@@ -164,10 +166,17 @@ bool PreparePhysicsMovement(PhysicsMovement& movement, const char*& reason) {
     const char* validationFailure = nullptr;
     const bool validationCompleted = il2cpp::RunGuarded([&]() {
         void* vehicle = vehicleGetter(character,vehicleMethod);
-        const auto* insideMethod = FindObjectMethod(vehicle,"get_IsInsideVehicle",0);
+        const auto* insideMethod = FindObjectMethod(vehicle, RR_S("get_IsInsideVehicle"), 0);
         auto inside = reinterpret_cast<GetBool>(il2cpp::GetMethodPointer(insideMethod));
         if (!vehicle || !inside) { validationFailure = "vehicle state is unavailable"; return; }
-        if (inside(vehicle,insideMethod)) { validationFailure = "exit the vehicle before using noclip"; return; }
+        static constexpr auto kExitVeh = RR_TBL("exit the vehicle before using noclip");
+        static char exitVehBuf[64]{};
+        if (inside(vehicle,insideMethod)) {
+            const auto dec = kExitVeh.Dec();
+            std::snprintf(exitVehBuf, sizeof(exitVehBuf), "%s", dec.c_str());
+            validationFailure = exitVehBuf;
+            return;
+        }
         // ContainsBody bounds-checks the current scene before IsEnabled/Warp can index a body.
         if (!contains(scene,body,containsMethod)) { validationFailure = "local physics body no longer exists"; return; }
         if (!enabled(scene,body,enabledMethod)) { validationFailure = "local physics body is disabled"; return; }
@@ -180,9 +189,9 @@ bool PreparePhysicsMovement(PhysicsMovement& movement, const char*& reason) {
     }
     movement.scene = scene;
     movement.body = body;
-    movement.warpMethod = FindObjectMethod(scene,"Warp",3);
-    movement.velocityMethod = FindObjectMethod(scene,"SetLinearVelocity",2);
-    movement.awakeMethod = FindObjectMethod(scene,"Awake",1);
+    movement.warpMethod = FindObjectMethod(scene, RR_S("Warp"), 3);
+    movement.velocityMethod = FindObjectMethod(scene, RR_S("SetLinearVelocity"), 2);
+    movement.awakeMethod = FindObjectMethod(scene, RR_S("Awake"), 1);
     movement.warp = reinterpret_cast<PhysicsMovement::Warp>(il2cpp::GetMethodPointer(movement.warpMethod));
     movement.setVelocity = reinterpret_cast<PhysicsMovement::SetVelocity>(il2cpp::GetMethodPointer(movement.velocityMethod));
     movement.awake = reinterpret_cast<PhysicsMovement::Awake>(il2cpp::GetMethodPointer(movement.awakeMethod));
@@ -210,8 +219,8 @@ void* GetGroundedStateDescription() {
     const ULONGLONG now = GetTickCount64();
     if (lastAttemptMs != 0 && now - lastAttemptMs < 500) return nullptr;
     lastAttemptMs = now;
-    auto* cls = il2cpp::FindClass("Models.dll", "Models.References.Character", "CharacterControllerStateDescription");
-    const auto* method = cls ? il2cpp::FindMethod(cls, "get_Grounded", 0) : nullptr;
+    auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Character"), RR_S("CharacterControllerStateDescription"));
+    const auto* method = cls ? il2cpp::FindMethod(cls, RR_S("get_Grounded"), 0) : nullptr;
     void* fn = il2cpp::GetMethodPointer(method);
     if (!fn) return nullptr;
     using GetDescFn = void* (*)(const void*);
@@ -223,7 +232,7 @@ void* GetGroundedStateDescription() {
 
 void SetPrimitiveObjectValue(void* model, void* value) {
     if (!model) return;
-    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, "set_Value", 1);
+    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
         il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
@@ -235,7 +244,7 @@ void SetPrimitiveObjectValue(void* model, void* value) {
 
 void SetPrimitiveFloatValue(void* model, float value) {
     if (!model) return;
-    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, "set_Value", 1);
+    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
         il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
@@ -247,7 +256,7 @@ void SetPrimitiveFloatValue(void* model, float value) {
 
 void SetPrimitiveBoolValue(void* model, bool value) {
     if (!model) return;
-    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, "set_Value", 1);
+    const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
         il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
@@ -878,18 +887,18 @@ void ApplyNoclipMovement(float dt) {
             right = Vec3{ 1.0f, 0.0f, 0.0f };
         }
 
-        if (GetAsyncKeyState('W') & 0x8000) { move.x += fwd.x; move.y += fwd.y; move.z += fwd.z; }
-        if (GetAsyncKeyState('S') & 0x8000) { move.x -= fwd.x; move.y -= fwd.y; move.z -= fwd.z; }
-        if (GetAsyncKeyState('D') & 0x8000) { move.x += right.x; move.y += right.y; move.z += right.z; }
-        if (GetAsyncKeyState('A') & 0x8000) { move.x -= right.x; move.y -= right.y; move.z -= right.z; }
-        if (GetAsyncKeyState(VK_SPACE) & 0x8000) { move.y += 1.0f; }
-        if ((GetAsyncKeyState(VK_LCONTROL) & 0x8000) || (GetAsyncKeyState('C') & 0x8000)) { move.y -= 1.0f; }
+        if (rr::input::IsKeyDown('W', g_cfg.protectedLaunch)) { move.x += fwd.x; move.y += fwd.y; move.z += fwd.z; }
+        if (rr::input::IsKeyDown('S', g_cfg.protectedLaunch)) { move.x -= fwd.x; move.y -= fwd.y; move.z -= fwd.z; }
+        if (rr::input::IsKeyDown('D', g_cfg.protectedLaunch)) { move.x += right.x; move.y += right.y; move.z += right.z; }
+        if (rr::input::IsKeyDown('A', g_cfg.protectedLaunch)) { move.x -= right.x; move.y -= right.y; move.z -= right.z; }
+        if (rr::input::IsKeyDown(VK_SPACE, g_cfg.protectedLaunch)) { move.y += 1.0f; }
+        if (rr::input::IsKeyDown(VK_LCONTROL, g_cfg.protectedLaunch) || rr::input::IsKeyDown('C', g_cfg.protectedLaunch)) { move.y -= 1.0f; }
 
         float lenSq = move.x * move.x + move.y * move.y + move.z * move.z;
         g_noclipMoving = lenSq > 0.0001f;
         if (g_noclipMoving) {
             float invLen = 1.0f / std::sqrt(lenSq);
-            float spd = g_cfg.flySpeed * ((GetAsyncKeyState(VK_LSHIFT) & 0x8000) ? g_cfg.fastMultiplier : 1.0f);
+            float spd = g_cfg.flySpeed * (rr::input::IsKeyDown(VK_LSHIFT, g_cfg.protectedLaunch) ? g_cfg.fastMultiplier : 1.0f);
             move.x = move.x * invLen * spd * dt;
             move.y = move.y * invLen * spd * dt;
             move.z = move.z * invLen * spd * dt;
@@ -918,12 +927,14 @@ void Hook_UpdateCursorLockMode(void* thisPtr, const void* method) {
 
 void Hook_UnityEntryUpdate(void* thisPtr, const void* method) {
     if (oUnityEntryUpdate) oUnityEntryUpdate(thisPtr, method);
+    rr::input::PollWindowThread(nullptr);
     g_lastUnityEntryTickMs.store(GetTickCount64(), std::memory_order_relaxed);
     OnMainThreadTick(thisPtr);
 }
 
 void Hook_BuiltInUpdaterUpdate(void* thisPtr, const void* method) {
     if (oBuiltInUpdaterUpdate) oBuiltInUpdaterUpdate(thisPtr, method);
+    rr::input::PollWindowThread(nullptr);
     if (g_unloadRequested.load(std::memory_order_acquire)) {
         OnMainThreadTick(nullptr);
         return;
@@ -959,109 +970,94 @@ void PatchClassSlotMinimal(
 void InstallNoclipFeatureHooks() {
     uintptr_t gaBase = il2cpp::g_api.base;
     if (!gaBase) return;
-    auto* iUpdater = il2cpp::FindClassAnyImage("Core.Updater", "IUpdater");
+    auto* iUpdater = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"));
 
-    auto* iBroadPhase = il2cpp::FindClass("Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "IBroadPhaseCallback");
-    struct ImplTarget {
-        const char* img;
-        const char* ns;
-        const char* name;
-        void* hookFn;
-        size_t slotIdx;
-    } impls[6] = {
-        { "Client.dll", "ClientCore.Physics.BroadPhase.BroadPhaseCallbacks", "ClientShooterBroadPhaseCallback", reinterpret_cast<void*>(&Hook_HandleContact<0>), 0 },
-        { "Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "ShooterBroadPhaseCallback",       reinterpret_cast<void*>(&Hook_HandleContact<1>), 1 },
-        { "Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "HubBroadPhaseCallback",           reinterpret_cast<void*>(&Hook_HandleContact<2>), 2 },
-        { "Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "PrisonBroadPhaseCallback",        reinterpret_cast<void*>(&Hook_HandleContact<3>), 3 },
-        { "Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "DefaultBroadPhaseCallback",       reinterpret_cast<void*>(&Hook_HandleContact<4>), 4 },
-        { "Models.dll", "Models.Physics.BroadPhase.BroadPhaseCallbacks", "DefaultPCMBroadPhaseCallback",    reinterpret_cast<void*>(&Hook_HandleContact<5>), 5 },
-    };
-
+    auto* iBroadPhase = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"), RR_S("IBroadPhaseCallback"));
     bool bpOk = g_status.broadPhaseHooksActive;
-    for (const auto& t : impls) {
-        auto* cls = il2cpp::FindClass(t.img, t.ns, t.name);
-        if (!cls) continue;
-        const auto* m = il2cpp::FindMethod(cls, "HandleContact", 5);
-        if (!m) continue;
-        bool patched = il2cpp::PatchClassVirtualSlot(cls, m, t.hookFn, reinterpret_cast<void**>(&oBroadPhase[t.slotIdx]));
-        if (iBroadPhase && il2cpp::PatchClassInterfaceSlot(cls, iBroadPhase, 0, t.hookFn, reinterpret_cast<void**>(&oBroadPhase[t.slotIdx]), m)) {
+    auto patchBroadPhase = [&](const char* img, const char* ns, const char* name, void* hookFn, size_t slotIdx) {
+        auto* cls = il2cpp::FindClass(img, ns, name);
+        if (!cls) return;
+        const auto* m = il2cpp::FindMethod(cls, RR_S("HandleContact"), 5);
+        if (!m) return;
+        bool patched = il2cpp::PatchClassVirtualSlot(cls, m, hookFn, reinterpret_cast<void**>(&oBroadPhase[slotIdx]));
+        if (iBroadPhase && il2cpp::PatchClassInterfaceSlot(cls, iBroadPhase, 0, hookFn, reinterpret_cast<void**>(&oBroadPhase[slotIdx]), m)) {
             patched = true;
         }
         if (!g_cfg.protectedLaunch &&
-            il2cpp::SetMethodPointer(m, t.hookFn, reinterpret_cast<void**>(&oBroadPhase[t.slotIdx]))) patched = true;
+            il2cpp::SetMethodPointer(m, hookFn, reinterpret_cast<void**>(&oBroadPhase[slotIdx]))) patched = true;
         if (patched) bpOk = true;
-    }
+    };
+    patchBroadPhase(RR_S("Client.dll"), RR_S("ClientCore.Physics.BroadPhase.BroadPhaseCallbacks"), RR_S("ClientShooterBroadPhaseCallback"), reinterpret_cast<void*>(&Hook_HandleContact<0>), 0);
+    patchBroadPhase(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"),     RR_S("ShooterBroadPhaseCallback"),       reinterpret_cast<void*>(&Hook_HandleContact<1>), 1);
+    patchBroadPhase(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"),     RR_S("HubBroadPhaseCallback"),           reinterpret_cast<void*>(&Hook_HandleContact<2>), 2);
+    patchBroadPhase(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"),     RR_S("PrisonBroadPhaseCallback"),        reinterpret_cast<void*>(&Hook_HandleContact<3>), 3);
+    patchBroadPhase(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"),     RR_S("DefaultBroadPhaseCallback"),       reinterpret_cast<void*>(&Hook_HandleContact<4>), 4);
+    patchBroadPhase(RR_S("Models.dll"), RR_S("Models.Physics.BroadPhase.BroadPhaseCallbacks"),     RR_S("DefaultPCMBroadPhaseCallback"),    reinterpret_cast<void*>(&Hook_HandleContact<5>), 5);
     g_status.broadPhaseHooksActive = bpOk;
 
-    auto* iSimPrev = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.SimulatePreviousTicksUpdater", "ISimulatePreviousTicksUpdater");
-    if (auto* simPrevCls = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.SimulatePreviousTicksUpdater", "SimulatePreviousTicksUpdater")) {
-        PatchClassSlotMinimal(simPrevCls, iUpdater, iSimPrev, il2cpp::FindMethod(simPrevCls, "Update", 0),
+    auto* iSimPrev = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Prediction.SimulatePreviousTicksUpdater"), RR_S("ISimulatePreviousTicksUpdater"));
+    if (auto* simPrevCls = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Prediction.SimulatePreviousTicksUpdater"), RR_S("SimulatePreviousTicksUpdater"))) {
+        PatchClassSlotMinimal(simPrevCls, iUpdater, iSimPrev, il2cpp::FindMethod(simPrevCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_SimPrevTicksUpdate), reinterpret_cast<void**>(&oSimPrevTicksUpdate));
     }
 
-    auto* iSimNew = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.SimulateNewTickUpdater", "ISimulateNewTickUpdater");
-    if (auto* simNewCls = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.SimulateNewTickUpdater", "SimulateNewTickUpdater")) {
-        PatchClassSlotMinimal(simNewCls, iUpdater, iSimNew, il2cpp::FindMethod(simNewCls, "Update", 0),
+    auto* iSimNew = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Prediction.SimulateNewTickUpdater"), RR_S("ISimulateNewTickUpdater"));
+    if (auto* simNewCls = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Prediction.SimulateNewTickUpdater"), RR_S("SimulateNewTickUpdater"))) {
+        PatchClassSlotMinimal(simNewCls, iUpdater, iSimNew, il2cpp::FindMethod(simNewCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_SimNewTickUpdate), reinterpret_cast<void**>(&oSimNewTickUpdate));
     }
 
-    if (auto* movInterpCls = il2cpp::FindClass("Battle.dll", "Game.Battle.EntityModel.BattleCharacter.Movement", "MovementInterpolationUpdater")) {
-        PatchClassSlotMinimal(movInterpCls, nullptr, nullptr, il2cpp::FindMethod(movInterpCls, "OnUpdate", 0),
+    if (auto* movInterpCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.BattleCharacter.Movement"), RR_S("MovementInterpolationUpdater"))) {
+        PatchClassSlotMinimal(movInterpCls, nullptr, nullptr, il2cpp::FindMethod(movInterpCls, RR_S("OnUpdate"), 0),
             reinterpret_cast<void*>(&Hook_MovementInterpUpdate), reinterpret_cast<void**>(&oMovementInterpUpdate));
     }
 
-    if (auto* playerMovInterpCls = il2cpp::FindClass("Battle.dll", "Game.Battle.EntityModel.Player.Movement", "PlayerMovementInterpolationUpdater")) {
-        PatchClassSlotMinimal(playerMovInterpCls, iUpdater, nullptr, il2cpp::FindMethod(playerMovInterpCls, "Update", 0),
+    if (auto* playerMovInterpCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.Player.Movement"), RR_S("PlayerMovementInterpolationUpdater"))) {
+        PatchClassSlotMinimal(playerMovInterpCls, iUpdater, nullptr, il2cpp::FindMethod(playerMovInterpCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_PlayerMovementInterpUpdate), reinterpret_cast<void**>(&oPlayerMovementInterpUpdate));
     }
 
-    if (auto* moveShooterCls = il2cpp::FindClass("Battle.dll", "Game.Battle.Inputs.Keyboard", "MoveShooterKeyboardInputUpdater")) {
-        PatchClassSlotMinimal(moveShooterCls, iUpdater, nullptr, il2cpp::FindMethod(moveShooterCls, "Update", 0),
+    if (auto* moveShooterCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.Inputs.Keyboard"), RR_S("MoveShooterKeyboardInputUpdater"))) {
+        PatchClassSlotMinimal(moveShooterCls, iUpdater, nullptr, il2cpp::FindMethod(moveShooterCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_MoveShooterInputUpdate), reinterpret_cast<void**>(&oMoveShooterInputUpdate));
     }
 
-    if (auto* jumpInputCls = il2cpp::FindClass("Battle.dll", "Game.Battle.Inputs", "JumpInputUpdater")) {
-        PatchClassSlotMinimal(jumpInputCls, iUpdater, nullptr, il2cpp::FindMethod(jumpInputCls, "Update", 0),
+    if (auto* jumpInputCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.Inputs"), RR_S("JumpInputUpdater"))) {
+        PatchClassSlotMinimal(jumpInputCls, iUpdater, nullptr, il2cpp::FindMethod(jumpInputCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_JumpInputUpdate), reinterpret_cast<void**>(&oJumpInputUpdate));
     }
 
-    if (auto* crouchInputCls = il2cpp::FindClass("Battle.dll", "Game.Battle.Inputs", "CrouchInputUpdater")) {
-        PatchClassSlotMinimal(crouchInputCls, iUpdater, nullptr, il2cpp::FindMethod(crouchInputCls, "Update", 0),
+    if (auto* crouchInputCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.Inputs"), RR_S("CrouchInputUpdater"))) {
+        PatchClassSlotMinimal(crouchInputCls, iUpdater, nullptr, il2cpp::FindMethod(crouchInputCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_CrouchInputUpdate), reinterpret_cast<void**>(&oCrouchInputUpdate));
     }
 
-    struct EcsTickTarget {
-        const char* name;
-        void* hookFn;
-        fnSystemTick* origOut;
-    } ecsTargets[] = {
-        { "CharacterControllerGroundAndWaterCheckBySphereCastSystem", reinterpret_cast<void*>(&Hook_GroundSphereCastTick), &oGroundSphereCastTick },
-        { "CharacterControllerStateByGroundAndWaterSystem",           reinterpret_cast<void*>(&Hook_StateByGroundTick),    &oStateByGroundTick },
-        { "CharacterControllerStateInAirSystem",                      reinterpret_cast<void*>(&Hook_StateInAirTick),       &oStateInAirTick },
-        { "CharacterControllerStuckInFallingSystem",                  reinterpret_cast<void*>(&Hook_StuckInFallingTick),   &oStuckInFallingTick },
-        { "BattleCharacterInterruptionsByCharacterControllerSystem",  reinterpret_cast<void*>(&Hook_InterruptByControllerTick), &oInterruptByControllerTick },
-        { "StopActionsOnMoveSystem",                                  reinterpret_cast<void*>(&Hook_StopActionsOnMoveTick), &oStopActionsOnMoveTick },
+    auto patchEcsSystem = [](const char* sysName, void* hookFn, fnSystemTick* origOut) {
+        auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Systems"), sysName);
+        if (!cls) return;
+        PatchClassSlotMinimal(cls, nullptr, nullptr, il2cpp::FindMethod(cls, RR_S("Tick"), 1),
+            hookFn, reinterpret_cast<void**>(origOut));
     };
-    for (const auto& t : ecsTargets) {
-        auto* cls = il2cpp::FindClass("Models.dll", "Models.Systems", t.name);
-        if (!cls) continue;
-        PatchClassSlotMinimal(cls, nullptr, nullptr, il2cpp::FindMethod(cls, "Tick", 1),
-            t.hookFn, reinterpret_cast<void**>(t.origOut));
-    }
+    patchEcsSystem(RR_S("CharacterControllerGroundAndWaterCheckBySphereCastSystem"), reinterpret_cast<void*>(&Hook_GroundSphereCastTick), &oGroundSphereCastTick);
+    patchEcsSystem(RR_S("CharacterControllerStateByGroundAndWaterSystem"),           reinterpret_cast<void*>(&Hook_StateByGroundTick),    &oStateByGroundTick);
+    patchEcsSystem(RR_S("CharacterControllerStateInAirSystem"),                      reinterpret_cast<void*>(&Hook_StateInAirTick),       &oStateInAirTick);
+    patchEcsSystem(RR_S("CharacterControllerStuckInFallingSystem"),                  reinterpret_cast<void*>(&Hook_StuckInFallingTick),   &oStuckInFallingTick);
+    patchEcsSystem(RR_S("BattleCharacterInterruptionsByCharacterControllerSystem"),  reinterpret_cast<void*>(&Hook_InterruptByControllerTick), &oInterruptByControllerTick);
+    patchEcsSystem(RR_S("StopActionsOnMoveSystem"),                                  reinterpret_cast<void*>(&Hook_StopActionsOnMoveTick), &oStopActionsOnMoveTick);
 
-    if (auto* predPosCls = il2cpp::FindClass("Battle.dll", "Game.Battle.EntityModel.BattleCharacter.Movement", "BattleCharacterPhysicsPredictionPositionUpdater")) {
-        PatchClassSlotMinimal(predPosCls, iUpdater, nullptr, il2cpp::FindMethod(predPosCls, "Update", 0),
+    if (auto* predPosCls = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.BattleCharacter.Movement"), RR_S("BattleCharacterPhysicsPredictionPositionUpdater"))) {
+        PatchClassSlotMinimal(predPosCls, iUpdater, nullptr, il2cpp::FindMethod(predPosCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_PredPosUpdaterUpdate), reinterpret_cast<void**>(&oPredPosUpdaterUpdate));
     }
 
-    auto* updCharsCls = il2cpp::FindClass("Client.dll", "ClientCore.Updaters", "UpdateCharactersRuntimeModelsUpdater");
+    auto* updCharsCls = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Updaters"), RR_S("UpdateCharactersRuntimeModelsUpdater"));
     if (updCharsCls) {
-        PatchClassSlotMinimal(updCharsCls, iUpdater, nullptr, il2cpp::FindMethod(updCharsCls, "Update", 0),
+        PatchClassSlotMinimal(updCharsCls, iUpdater, nullptr, il2cpp::FindMethod(updCharsCls, RR_S("Update"), 0),
             reinterpret_cast<void*>(&Hook_UpdateCharsUpdaterUpdate), reinterpret_cast<void**>(&oUpdateCharsUpdaterUpdate));
     }
 
     if (g_cfg.allowInlineFallbacks && !g_cfg.preferDataHooksOnly && !g_cfg.protectedLaunch) {
-        const auto* mNeedUpd = updCharsCls ? il2cpp::FindMethod(updCharsCls, "NeedUpdateCharacter", 3) : nullptr;
+        const auto* mNeedUpd = updCharsCls ? il2cpp::FindMethod(updCharsCls, RR_S("NeedUpdateCharacter"), 3) : nullptr;
         uintptr_t needUpdTarget = mNeedUpd && il2cpp::GetMethodPointer(mNeedUpd)
             ? reinterpret_cast<uintptr_t>(il2cpp::GetMethodPointer(mNeedUpd))
             : (gaBase + offsets::rva::UpdateCharsRuntimeModelsUpdater_NeedUpdate);
@@ -1271,6 +1267,8 @@ void SetLocalSafeDoorUnlocked(bool unlocked) {
 }
 
 void OnMainThreadTick(void* unityEntry) {
+    rr::il2cpp::detail::BeginMemoryAccessEpoch();
+    rr::input::PollWindowThread(nullptr);
     g_status.mainThreadId.store(GetCurrentThreadId(), std::memory_order_release);
     g_status.lastMainThreadTickMs.store(GetTickCount64(), std::memory_order_release);
     g_activeNoclipBody.store(kInvalidBody,std::memory_order_release);
@@ -1417,9 +1415,9 @@ bool Initialize() {
     if (!gaBase) return false;
 
     if (!g_cfg.protectedLaunch) {
-        auto* entryCls = il2cpp::FindClass("Game.dll", "Start", "UnityEntry");
+        auto* entryCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Start"), RR_S("UnityEntry"));
         if (entryCls && !g_status.unityUpdateHookActive) {
-            const auto* mUpdate = il2cpp::FindMethod(entryCls, "Update", 0);
+            const auto* mUpdate = il2cpp::FindMethod(entryCls, RR_S("Update"), 0);
             if (mUpdate) {
                 if (!g_unityUpdateTarget)
                     g_unityUpdateTarget = reinterpret_cast<uintptr_t>(il2cpp::GetMethodPointer(mUpdate));
@@ -1432,10 +1430,10 @@ bool Initialize() {
         }
     }
 
-    auto* iUpdater = il2cpp::FindClassAnyImage("Core.Updater", "IUpdater");
-    auto* builtInUpdaterCls = il2cpp::FindClass("Game.dll", "Game", "BuiltInUpdater");
+    auto* iUpdater = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"));
+    auto* builtInUpdaterCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game"), RR_S("BuiltInUpdater"));
     if (builtInUpdaterCls && !g_builtInUpdaterHooked.load(std::memory_order_acquire)) {
-        const auto* mBuiltInUpd = il2cpp::FindMethod(builtInUpdaterCls, "Update", 0);
+        const auto* mBuiltInUpd = il2cpp::FindMethod(builtInUpdaterCls, RR_S("Update"), 0);
         if (mBuiltInUpd) {
             bool hooked = il2cpp::PatchClassVirtualSlot(builtInUpdaterCls, mBuiltInUpd,
                 reinterpret_cast<void*>(&Hook_BuiltInUpdaterUpdate), reinterpret_cast<void**>(&oBuiltInUpdaterUpdate));

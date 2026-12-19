@@ -14,6 +14,8 @@
 #include "tools.h"
 #include "character_models.h"
 #include "target_visibility.h"
+#include "input.h"
+#include "obf_str.h"
 #include <windowsx.h>
 #include <algorithm>
 #include <array>
@@ -340,7 +342,9 @@ void Bind(float x, float y, float w, const char* label, int& value) {
 
 void Button(float x, float y, float w, const char* label, Kind kind, bool primary = false, int argument = 0, float height = 35.0f) {
     const Bounds area{x, y, w, height};
-    const float hover = Animate(label, Hover(area)).hover;
+    const float hover = Animate(reinterpret_cast<const void*>(
+        (static_cast<uintptr_t>(kind) << 16) ^ static_cast<uintptr_t>(argument) ^ 0xBEEF0001ULL),
+        Hover(area)).hover;
     const auto fill = primary ? Accent(static_cast<int>(232 + 23 * hover)) :
         appearance::BlendOver(Accent(static_cast<int>(27 * hover)), Field());
     Rect(x, y, w, height, fill, kFieldRadius);
@@ -365,7 +369,7 @@ void Tabs(const char* const* labels, int count) {
     for (int i = 0; i < count; ++i) {
         const float width = renderer::MeasureTextWidth(labels[i], 0.9f);
         const Bounds area{x - 6, 112, width + 12, 37};
-        const auto motion = Animate(labels[i], Hover(area));
+        const auto motion = Animate(reinterpret_cast<const void*>(static_cast<uintptr_t>(0xB000u + i)), Hover(area));
         const auto ink = appearance::BlendOver(appearance::WithAlpha(TextColor(),
             static_cast<int>(motion.hover * 255)), Muted());
         StrongText(x, 118, labels[i], i == g_subpage ? Accent() : ink, 0.9f);
@@ -401,7 +405,7 @@ aim_control::State AimState() {
     if (!g_status.battleEntities) return S::EntitiesUnavailable;
     if (!g_status.mainCamera) return S::WaitingCamera;
     if (g_cfg.menuOpen) return S::MenuOpen;
-    if (g_cfg.aimRequireKey && !(GetAsyncKeyState(g_cfg.aimKey) & 0x8000)) return S::KeyUp;
+    if (g_cfg.aimRequireKey && !rr::input::IsKeyDown(g_cfg.aimKey, g_cfg.protectedLaunch)) return S::KeyUp;
     return aim_control::GetDiagnostics().state;
 }
 
@@ -410,68 +414,74 @@ aim_control::State AimState() {
 // ---------------------------------------------------------------------------
 
 void AimPage() {
-    const char* tabs[] = {"Aimbot", "Silent aim", "Weapon controls"};
+    auto tab0 = RR_S("Aimbot");
+    auto tab1 = RR_S("Silent aim");
+    auto tab2 = RR_S("Weapon controls");
+    const char* tabs[] = {tab0.c_str(), tab1.c_str(), tab2.c_str()};
     Tabs(tabs, 3);
-    const char* bones[] = {"Head", "Chest", "Pelvis"};
+    auto b0 = RR_S("Head");
+    auto b1 = RR_S("Chest");
+    auto b2 = RR_S("Pelvis");
+    const char* bones[] = {b0.c_str(), b1.c_str(), b2.c_str()};
     constexpr float cw = kCardWidth - 20.0f;
     if (g_subpage == 0) {
-        Card(kLeft, 164.0f, kCardWidth, 396.0f, "Aimbot");
-        Card(kRight, 164.0f, kCardWidth, 396.0f, "Acquisition");
-        Toggle(kLeft + 10.0f, 208.0f, cw, "Enable aimbot", g_cfg.aimbotEnabled);
-        Toggle(kLeft + 10.0f, 245.0f, cw, "Require activation key", g_cfg.aimRequireKey);
-        Toggle(kLeft + 10.0f, 282.0f, cw, "Skip party and clan allies", g_cfg.aimTeamCheck);
-        Toggle(kLeft + 10.0f, 319.0f, cw, "Ignore civilians", g_cfg.aimIgnoreCivilians);
-        Toggle(kLeft + 10.0f, 356.0f, cw, "Ignore knocked / dead", g_cfg.aimIgnoreDead);
-        Choice(kLeft + 10.0f, 398.0f, cw, "Target joint", g_cfg.aimBone, bones, 3);
-        Bind(kLeft + 10.0f, 444.0f, cw, "Activation key", g_cfg.aimKey);
-        Wrapped(kLeft + 20.0f, 502.0f, cw - 20.0f, "Close the menu to engage the activation key in-game.", Muted(), 0.72f);
+        Card(kLeft, 164.0f, kCardWidth, 396.0f, RR_S("Aimbot"));
+        Card(kRight, 164.0f, kCardWidth, 396.0f, RR_S("Acquisition"));
+        Toggle(kLeft + 10.0f, 208.0f, cw, RR_S("Enable aimbot"), g_cfg.aimbotEnabled);
+        Toggle(kLeft + 10.0f, 245.0f, cw, RR_S("Require activation key"), g_cfg.aimRequireKey);
+        Toggle(kLeft + 10.0f, 282.0f, cw, RR_S("Skip party and clan allies"), g_cfg.aimTeamCheck);
+        Toggle(kLeft + 10.0f, 319.0f, cw, RR_S("Ignore civilians"), g_cfg.aimIgnoreCivilians);
+        Toggle(kLeft + 10.0f, 356.0f, cw, RR_S("Ignore knocked / dead"), g_cfg.aimIgnoreDead);
+        Choice(kLeft + 10.0f, 398.0f, cw, RR_S("Target joint"), g_cfg.aimBone, bones, 3);
+        Bind(kLeft + 10.0f, 444.0f, cw, RR_S("Activation key"), g_cfg.aimKey);
+        Wrapped(kLeft + 20.0f, 502.0f, cw - 20.0f, RR_S("Close the menu to engage the activation key in-game."), Muted(), 0.72f);
 
-        Slider(kRight + 10.0f, 214.0f, cw, "Acquisition radius", g_cfg.aimFovPx, 30.0f, 1200.0f, " px", 0);
-        Slider(kRight + 10.0f, 276.0f, cw, "Smoothing  /  1 = instant", g_cfg.aimSmooth, 1.0f, 20.0f, "", 1);
-        Slider(kRight + 10.0f, 338.0f, cw, "Maximum range", g_cfg.aimMaxDistance, 10.0f, 500.0f, " m", 0);
-        Toggle(kRight + 10.0f, 402.0f, cw, "Ignore targets behind walls", g_cfg.aimIgnoreBehindWalls);
-        Toggle(kRight + 10.0f, 440.0f, cw, "Show acquisition circle", g_cfg.aimShowFov);
-        Wrapped(kRight + 20.0f, 492.0f, cw - 20.0f, "Solid walls and intact glass block acquisition; broken glass and foliage pass.", Muted(), 0.71f);
+        Slider(kRight + 10.0f, 214.0f, cw, RR_S("Acquisition radius"), g_cfg.aimFovPx, 30.0f, 1200.0f, RR_S(" px"), 0);
+        Slider(kRight + 10.0f, 276.0f, cw, RR_S("Smoothing  /  1 = instant"), g_cfg.aimSmooth, 1.0f, 20.0f, "", 1);
+        Slider(kRight + 10.0f, 338.0f, cw, RR_S("Maximum range"), g_cfg.aimMaxDistance, 10.0f, 500.0f, RR_S(" m"), 0);
+        Toggle(kRight + 10.0f, 402.0f, cw, RR_S("Ignore targets behind walls"), g_cfg.aimIgnoreBehindWalls);
+        Toggle(kRight + 10.0f, 440.0f, cw, RR_S("Show acquisition circle"), g_cfg.aimShowFov);
+        Wrapped(kRight + 20.0f, 492.0f, cw - 20.0f, RR_S("Solid walls and intact glass block acquisition; broken glass and foliage pass."), Muted(), 0.71f);
 
         const auto scan = aimbot::GetAcquisitionDiagnostics();
         char detail[160]{};
-        std::snprintf(detail, sizeof(detail), "Scan %u  |  range %u  |  ally %u  |  civ %u  |  dead %u  |  fov %u  |  no point %u",
+        std::snprintf(detail, sizeof(detail), RR_S("Scan %u  |  range %u  |  ally %u  |  civ %u  |  dead %u  |  fov %u  |  no point %u"),
             scan.candidates, scan.outsideRange, scan.teammate, scan.civilian, scan.dead, scan.outsideFov, scan.noAimPoint);
         Banner(aim_control::StateName(AimState()), !g_status.hasLocalPlayer
             ? g_status.playerBindingStatus.load(std::memory_order_acquire) : detail);
     } else if (g_subpage == 1) {
-        Card(kLeft, 164.0f, kCardWidth, 396.0f, "Shot targeting");
-        Card(kRight, 164.0f, kCardWidth, 396.0f, "Acquisition");
-        Toggle(kLeft + 10.0f, 208.0f, cw, "Enable silent aim", g_cfg.silentAimEnabled);
-        Toggle(kLeft + 10.0f, 245.0f, cw, "Skip party and clan allies", g_cfg.silentAimTeamCheck);
-        Toggle(kLeft + 10.0f, 282.0f, cw, "Ignore civilians", g_cfg.silentAimIgnoreCivilians);
-        Toggle(kLeft + 10.0f, 319.0f, cw, "Ignore knocked / dead", g_cfg.silentAimIgnoreDead);
-        Toggle(kLeft + 10.0f, 356.0f, cw, "Ignore targets behind walls", g_cfg.silentAimIgnoreBehindWalls);
-        Choice(kLeft + 10.0f, 404.0f, cw, "Shot target joint", g_cfg.silentAimBone, bones, 3);
-        Wrapped(kLeft + 20.0f, 464.0f, cw - 20.0f, "Redirects outgoing shot vectors without snapping your view model.", Muted(), 0.72f);
+        Card(kLeft, 164.0f, kCardWidth, 396.0f, RR_S("Shot targeting"));
+        Card(kRight, 164.0f, kCardWidth, 396.0f, RR_S("Acquisition"));
+        Toggle(kLeft + 10.0f, 208.0f, cw, RR_S("Enable silent aim"), g_cfg.silentAimEnabled);
+        Toggle(kLeft + 10.0f, 245.0f, cw, RR_S("Skip party and clan allies"), g_cfg.silentAimTeamCheck);
+        Toggle(kLeft + 10.0f, 282.0f, cw, RR_S("Ignore civilians"), g_cfg.silentAimIgnoreCivilians);
+        Toggle(kLeft + 10.0f, 319.0f, cw, RR_S("Ignore knocked / dead"), g_cfg.silentAimIgnoreDead);
+        Toggle(kLeft + 10.0f, 356.0f, cw, RR_S("Ignore targets behind walls"), g_cfg.silentAimIgnoreBehindWalls);
+        Choice(kLeft + 10.0f, 404.0f, cw, RR_S("Shot target joint"), g_cfg.silentAimBone, bones, 3);
+        Wrapped(kLeft + 20.0f, 464.0f, cw - 20.0f, RR_S("Redirects outgoing shot vectors without snapping your view model."), Muted(), 0.72f);
 
-        Toggle(kRight + 10.0f, 208.0f, cw, "Restrict to screen radius", g_cfg.silentAimUseFov);
-        Slider(kRight + 10.0f, 266.0f, cw, "Screen radius", g_cfg.silentAimFovPx, 30.0f, 800.0f, " px", 0);
-        Slider(kRight + 10.0f, 336.0f, cw, "Maximum range", g_cfg.silentAimMaxDistance, 30.0f, 500.0f, " m", 0);
-        Toggle(kRight + 10.0f, 404.0f, cw, "Show selection circle", g_cfg.silentAimShowFov);
-        Wrapped(kRight + 20.0f, 464.0f, cw - 20.0f, "Solid walls and intact glass block acquisition when obstacle filtering is enabled.", Muted(), 0.72f);
+        Toggle(kRight + 10.0f, 208.0f, cw, RR_S("Restrict to screen radius"), g_cfg.silentAimUseFov);
+        Slider(kRight + 10.0f, 266.0f, cw, RR_S("Screen radius"), g_cfg.silentAimFovPx, 30.0f, 800.0f, RR_S(" px"), 0);
+        Slider(kRight + 10.0f, 336.0f, cw, RR_S("Maximum range"), g_cfg.silentAimMaxDistance, 30.0f, 500.0f, RR_S(" m"), 0);
+        Toggle(kRight + 10.0f, 404.0f, cw, RR_S("Show selection circle"), g_cfg.silentAimShowFov);
+        Wrapped(kRight + 20.0f, 464.0f, cw - 20.0f, RR_S("Solid walls and intact glass block acquisition when obstacle filtering is enabled."), Muted(), 0.72f);
 
         const auto diagnostic = silent_aim::GetDiagnostics();
         Banner(silent_aim::StateName(diagnostic.state), g_cfg.silentAimIgnoreBehindWalls
             ? target_visibility::StateName(target_visibility::GetDiagnostics().result)
-            : "Obstacle filter disabled; server shot validation still applies.",
+            : RR_S("Obstacle filter disabled; server shot validation still applies.").c_str(),
             diagnostic.hooked ? Accent() : Color(246, 181, 90));
     } else {
-        Card(kLeft, 164.0f, kCardWidth, 396.0f, "Weapon handling");
-        Card(kRight, 164.0f, kCardWidth, 396.0f, "View optics");
-        Toggle(kLeft + 10.0f, 210.0f, cw, "Suppress kick", g_cfg.noRecoil);
-        Toggle(kLeft + 10.0f, 250.0f, cw, "Suppress weapon spread", g_cfg.noSpread);
-        Wrapped(kLeft + 20.0f, 308.0f, cw - 20.0f, "Kick and spread controls operate independently of your active targeting mode and save with your profile.", Muted(), 0.78f);
+        Card(kLeft, 164.0f, kCardWidth, 396.0f, RR_S("Weapon handling"));
+        Card(kRight, 164.0f, kCardWidth, 396.0f, RR_S("View optics"));
+        Toggle(kLeft + 10.0f, 210.0f, cw, RR_S("Suppress kick"), g_cfg.noRecoil);
+        Toggle(kLeft + 10.0f, 250.0f, cw, RR_S("Suppress weapon spread"), g_cfg.noSpread);
+        Wrapped(kLeft + 20.0f, 308.0f, cw - 20.0f, RR_S("Kick and spread controls operate independently of your active targeting mode and save with your profile."), Muted(), 0.78f);
 
-        Toggle(kRight + 10.0f, 210.0f, cw, "Override field of view", g_cfg.customFovEnabled);
-        Slider(kRight + 10.0f, 272.0f, cw, "View field of view", g_cfg.customFov, 60.0f, 120.0f, " deg", 0);
-        Wrapped(kRight + 20.0f, 354.0f, cw - 20.0f, "Disabling the override restores the active viewpoint's live native field of view automatically.", Muted(), 0.78f);
-        Banner("Weapon controls", "Kick, spread, and FOV overrides apply immediately.");
+        Toggle(kRight + 10.0f, 210.0f, cw, RR_S("Override field of view"), g_cfg.customFovEnabled);
+        Slider(kRight + 10.0f, 272.0f, cw, RR_S("View field of view"), g_cfg.customFov, 60.0f, 120.0f, RR_S(" deg"), 0);
+        Wrapped(kRight + 20.0f, 354.0f, cw - 20.0f, RR_S("Disabling the override restores the active viewpoint's live native field of view automatically."), Muted(), 0.78f);
+        Banner(RR_S("Weapon controls"), RR_S("Kick, spread, and FOV overrides apply immediately."));
     }
 }
 
@@ -523,12 +533,12 @@ void WalkPreview(float x, float width) {
     float legendX = x + 17;
     if (g_cfg.espHealthBar) {
         Dot(legendX + 3, row + 48, 3, appearance::Hsv(115, 0.64f, IsLightTheme() ? 0.48f : 0.91f));
-        Text(legendX + 12, row + 40, "Health", Muted(), 0.75f);
+        Text(legendX + 12, row + 40, RR_S("Health"), Muted(), 0.75f);
         legendX += 64;
     }
     if (g_cfg.espArmorBar) {
         Dot(legendX + 3, row + 48, 3, IsLightTheme() ? Color(43, 122, 171) : Color(106, 192, 246));
-        Text(legendX + 12, row + 40, "Armor", Muted(), 0.75f);
+        Text(legendX + 12, row + 40, RR_S("Armor"), Muted(), 0.75f);
     }
     char time[32]{};
     std::snprintf(time, sizeof(time), "%.2f / 1.60 s", g_walkCycle * kWalkPeriodMs / 1000.0f);
@@ -632,87 +642,87 @@ void EspPage() {
     }
     constexpr float panel = 422.0f, col = 195.0f;
     constexpr float left = kLeft + 10, right = kLeft + 218;
-    Card(kLeft, 124, panel, 436, "Display options");
-    Toggle(kLeft + panel - 129, 128, 119, "Enabled", g_cfg.espEnabled);
-    StrongText(left + 10, 182, "Character", Muted(), 0.83f);
-    StrongText(right + 10, 182, "Details", Muted(), 0.83f);
-    Toggle(left, 205, col, "Skeleton", g_cfg.espSkeleton, true);
-    Toggle(left, 241, col, "Bounding frame", g_cfg.espBoxes, true);
-    Toggle(left, 277, col, "Corner frame", g_cfg.espCornerBox, true);
-    Toggle(left, 313, col, "Health bar", g_cfg.espHealthBar, true);
-    Toggle(left, 349, col, "Armor bar", g_cfg.espArmorBar, true);
-    Toggle(left, 385, col, "Head dot", g_cfg.espHeadDot, true);
-    Toggle(left, 421, col, "Motion prediction", g_cfg.espSmooth, true);
-    Toggle(right, 205, col, "Role badge", g_cfg.espRoleTag, true);
-    Toggle(right, 241, col, "Distance", g_cfg.espDistance, true);
-    Toggle(right, 277, col, "Weapon icon", g_cfg.espWeaponIcon, true);
-    Toggle(right, 313, col, "Weapon name", g_cfg.espWeaponName, true);
-    Toggle(right, 349, col, "Snaplines", g_cfg.espSnaplines, true);
-    Toggle(right, 385, col, "Center reticle", g_cfg.drawCrosshair, true);
-    Toggle(right, 421, col, "Hide allies", g_cfg.espHideTeammates, true);
+    Card(kLeft, 124, panel, 436, RR_S("Display options"));
+    Toggle(kLeft + panel - 129, 128, 119, RR_S("Enabled"), g_cfg.espEnabled);
+    StrongText(left + 10, 182, RR_S("Character"), Muted(), 0.83f);
+    StrongText(right + 10, 182, RR_S("Details"), Muted(), 0.83f);
+    Toggle(left, 205, col, RR_S("Skeleton"), g_cfg.espSkeleton, true);
+    Toggle(left, 241, col, RR_S("Bounding frame"), g_cfg.espBoxes, true);
+    Toggle(left, 277, col, RR_S("Corner frame"), g_cfg.espCornerBox, true);
+    Toggle(left, 313, col, RR_S("Health bar"), g_cfg.espHealthBar, true);
+    Toggle(left, 349, col, RR_S("Armor bar"), g_cfg.espArmorBar, true);
+    Toggle(left, 385, col, RR_S("Head dot"), g_cfg.espHeadDot, true);
+    Toggle(left, 421, col, RR_S("Motion prediction"), g_cfg.espSmooth, true);
+    Toggle(right, 205, col, RR_S("Role badge"), g_cfg.espRoleTag, true);
+    Toggle(right, 241, col, RR_S("Distance"), g_cfg.espDistance, true);
+    Toggle(right, 277, col, RR_S("Weapon icon"), g_cfg.espWeaponIcon, true);
+    Toggle(right, 313, col, RR_S("Weapon name"), g_cfg.espWeaponName, true);
+    Toggle(right, 349, col, RR_S("Snaplines"), g_cfg.espSnaplines, true);
+    Toggle(right, 385, col, RR_S("Center reticle"), g_cfg.drawCrosshair, true);
+    Toggle(right, 421, col, RR_S("Hide allies"), g_cfg.espHideTeammates, true);
     Line(kLeft + 20, 463, kLeft + panel - 20, 463, Border(110));
-    Slider(left, 480, col, "Line weight", g_cfg.espLineThickness, 0.5f, 5.0f, " px", 2);
-    Slider(right, 480, col, "Sight range", g_cfg.espMaxDistance, 30.0f, kEspDistanceLimitM, " m", 0);
-    Button(kLeft + 20, 522, panel - 40, "Edit overlay style", Kind::EspStyle, false, 0, 28);
+    Slider(left, 480, col, RR_S("Line weight"), g_cfg.espLineThickness, 0.5f, 5.0f, RR_S(" px"), 2);
+    Slider(right, 480, col, RR_S("Sight range"), g_cfg.espMaxDistance, 30.0f, kEspDistanceLimitM, RR_S(" m"), 0);
+    Button(kLeft + 20, 522, panel - 40, RR_S("Edit overlay style"), Kind::EspStyle, false, 0, 28);
     constexpr float previewX = kLeft + panel + 14.0f;
     WalkPreview(previewX, kContentRight - previewX);
 
     char title[96]{};
-    std::snprintf(title, sizeof(title), "%d tracked  /  %u rendered  /  %u skeletons",
+    std::snprintf(title, sizeof(title), RR_S("%d tracked  /  %u rendered  /  %u skeletons"),
         g_status.espEntityCount, g_status.espRenderedCount.load(), g_status.espSkeletonCount.load());
-    Banner(g_status.hasLocalPlayer ? title : "Previewing sample character",
+    Banner(g_status.hasLocalPlayer ? title : RR_S("Previewing sample character").c_str(),
         !g_status.hasLocalPlayer ? g_status.playerBindingStatus.load(std::memory_order_acquire)
         : g_status.espCameraSynchronized.load()
-            ? "Pose and projection synchronized at active viewpoint render."
-            : "Local actor resolved; waiting for active view capture.");
+            ? RR_S("Pose and projection synchronized at active viewpoint render.").c_str()
+            : RR_S("Local actor resolved; waiting for active view capture.").c_str());
 }
 
 void MovementPage() {
     constexpr float cw = kCardWidth - 20.0f;
-    Card(kLeft, 124.0f, kCardWidth, 436.0f, "Noclip & traversal");
-    Card(kRight, 124.0f, kCardWidth, 436.0f, "Speed & anchors");
-    Toggle(kLeft + 10.0f, 168.0f, cw, "Enable noclip", g_cfg.noclipEnabled);
-    Toggle(kLeft + 10.0f, 204.0f, cw, "Fly mode", g_cfg.noclipFlyMode);
-    Toggle(kLeft + 10.0f, 240.0f, cw, "Server sync steering", g_cfg.noclipServerSync);
-    Toggle(kLeft + 10.0f, 276.0f, cw, "Sync to server on disable", g_cfg.noclipSyncOnDisable);
-    Toggle(kLeft + 10.0f, 312.0f, cw, "Pass through walls", g_cfg.noclipThroughWalls);
-    Toggle(kLeft + 10.0f, 348.0f, cw, "Pass through doors", g_cfg.noclipThroughDoors);
-    Toggle(kLeft + 10.0f, 384.0f, cw, "Disable trigger contacts", g_cfg.disableTriggerContacts);
-    Toggle(kLeft + 10.0f, 420.0f, cw, "Zero gravity in noclip", g_cfg.zeroGravityInNoclip);
-    Toggle(kLeft + 10.0f, 456.0f, cw, "Suppress reconciliation", g_cfg.suppressReconciliation);
-    Toggle(kLeft + 10.0f, 492.0f, cw, "Suppress interpolation", g_cfg.suppressPositionOffsetLerp);
+    Card(kLeft, 124.0f, kCardWidth, 436.0f, RR_S("Noclip & traversal"));
+    Card(kRight, 124.0f, kCardWidth, 436.0f, RR_S("Speed & anchors"));
+    Toggle(kLeft + 10.0f, 168.0f, cw, RR_S("Enable noclip"), g_cfg.noclipEnabled);
+    Toggle(kLeft + 10.0f, 204.0f, cw, RR_S("Fly mode"), g_cfg.noclipFlyMode);
+    Toggle(kLeft + 10.0f, 240.0f, cw, RR_S("Server sync steering"), g_cfg.noclipServerSync);
+    Toggle(kLeft + 10.0f, 276.0f, cw, RR_S("Sync to server on disable"), g_cfg.noclipSyncOnDisable);
+    Toggle(kLeft + 10.0f, 312.0f, cw, RR_S("Pass through walls"), g_cfg.noclipThroughWalls);
+    Toggle(kLeft + 10.0f, 348.0f, cw, RR_S("Pass through doors"), g_cfg.noclipThroughDoors);
+    Toggle(kLeft + 10.0f, 384.0f, cw, RR_S("Disable trigger contacts"), g_cfg.disableTriggerContacts);
+    Toggle(kLeft + 10.0f, 420.0f, cw, RR_S("Zero gravity in noclip"), g_cfg.zeroGravityInNoclip);
+    Toggle(kLeft + 10.0f, 456.0f, cw, RR_S("Suppress reconciliation"), g_cfg.suppressReconciliation);
+    Toggle(kLeft + 10.0f, 492.0f, cw, RR_S("Suppress interpolation"), g_cfg.suppressPositionOffsetLerp);
 
-    Slider(kRight + 10.0f, 172.0f, cw, "Travel speed", g_cfg.flySpeed, 2.0f, 60.0f, " m/s", 1);
-    Slider(kRight + 10.0f, 238.0f, cw, "Sprint multiplier", g_cfg.fastMultiplier, 1.0f, 5.0f, "x", 1);
-    Button(kRight + 20.0f, 310.0f, cw - 20.0f, "Sync to server position", Kind::SyncServer, true, 0, 34.0f);
-    Button(kRight + 20.0f, 352.0f, cw - 20.0f, "Save current anchor", Kind::SaveAnchor, false, 0, 34.0f);
-    Button(kRight + 20.0f, 394.0f, cw - 20.0f, "Return to saved anchor", Kind::ReturnAnchor, false, 0, 34.0f);
-    Button(kRight + 20.0f, 436.0f, cw - 20.0f, "Toggle local safe-door preview", Kind::SafeDoor, false, 0, 34.0f);
+    Slider(kRight + 10.0f, 172.0f, cw, RR_S("Travel speed"), g_cfg.flySpeed, 2.0f, 60.0f, RR_S(" m/s"), 1);
+    Slider(kRight + 10.0f, 238.0f, cw, RR_S("Sprint multiplier"), g_cfg.fastMultiplier, 1.0f, 5.0f, "x", 1);
+    Button(kRight + 20.0f, 310.0f, cw - 20.0f, RR_S("Sync to server position"), Kind::SyncServer, true, 0, 34.0f);
+    Button(kRight + 20.0f, 352.0f, cw - 20.0f, RR_S("Save current anchor"), Kind::SaveAnchor, false, 0, 34.0f);
+    Button(kRight + 20.0f, 394.0f, cw - 20.0f, RR_S("Return to saved anchor"), Kind::ReturnAnchor, false, 0, 34.0f);
+    Button(kRight + 20.0f, 436.0f, cw - 20.0f, RR_S("Toggle local safe-door preview"), Kind::SafeDoor, false, 0, 34.0f);
 
     char syncLabel[48]{};
     uint32_t syncColor = Muted();
     if (!g_status.hasServerPos) {
-        std::snprintf(syncLabel, sizeof(syncLabel), "WAITING");
+        std::snprintf(syncLabel, sizeof(syncLabel), RR_S("WAITING"));
     } else if (g_status.serverBlocked) {
-        std::snprintf(syncLabel, sizeof(syncLabel), "BLOCKED (%.1fm)", g_status.serverDesyncDist);
+        std::snprintf(syncLabel, sizeof(syncLabel), RR_S("BLOCKED (%.1fm)"), g_status.serverDesyncDist);
         syncColor = Color(248, 113, 113);
     } else if (g_status.serverDesyncDist > 1.25f) {
-        std::snprintf(syncLabel, sizeof(syncLabel), "CATCHING UP (%.1fm)", g_status.serverDesyncDist);
+        std::snprintf(syncLabel, sizeof(syncLabel), RR_S("CATCHING UP (%.1fm)"), g_status.serverDesyncDist);
         syncColor = Color(250, 194, 84);
     } else {
-        std::snprintf(syncLabel, sizeof(syncLabel), "IN SYNC");
+        std::snprintf(syncLabel, sizeof(syncLabel), RR_S("IN SYNC"));
         syncColor = Accent();
     }
-    Row(kRight + 10.0f, 488.0f, cw, "Server sync", syncLabel, syncColor);
-    Row(kRight + 10.0f, 520.0f, cw, "Saved anchor", g_status.hasSavedAnchor ? "SET" : "NONE",
+    Row(kRight + 10.0f, 488.0f, cw, RR_S("Server sync"), syncLabel, syncColor);
+    Row(kRight + 10.0f, 520.0f, cw, RR_S("Saved anchor"), g_status.hasSavedAnchor ? RR_S("SET").c_str() : RR_S("NONE").c_str(),
         g_status.hasSavedAnchor ? Accent() : Muted());
 
     char moveDetail[160]{};
-    std::snprintf(moveDetail, sizeof(moveDetail), "Main loop %s  |  Collision %s  |  Prediction %s",
-        g_status.unityUpdateHookActive ? "CONNECTED" : "WAITING",
-        g_status.broadPhaseHooksActive ? "CONNECTED" : (g_cfg.protectedLaunch && g_cfg.lazyNoclipHooks ? "STANDBY" : "WAITING"),
-        g_status.reconcilHooksActive ? "CONNECTED" : (g_cfg.protectedLaunch && g_cfg.lazyNoclipHooks ? "STANDBY" : "WAITING"));
-    Banner(g_cfg.noclipEnabled ? "Noclip active" : "Movement ready",
+    std::snprintf(moveDetail, sizeof(moveDetail), RR_S("Main loop %s  |  Collision %s  |  Prediction %s"),
+        g_status.unityUpdateHookActive ? RR_S("CONNECTED").c_str() : RR_S("WAITING").c_str(),
+        g_status.broadPhaseHooksActive ? RR_S("CONNECTED").c_str() : (g_cfg.protectedLaunch && g_cfg.lazyNoclipHooks ? RR_S("STANDBY").c_str() : RR_S("WAITING").c_str()),
+        g_status.reconcilHooksActive ? RR_S("CONNECTED").c_str() : (g_cfg.protectedLaunch && g_cfg.lazyNoclipHooks ? RR_S("STANDBY").c_str() : RR_S("WAITING").c_str()));
+    Banner(g_cfg.noclipEnabled ? RR_S("Noclip active").c_str() : RR_S("Movement ready").c_str(),
         !g_status.hasLocalPlayer ? g_status.playerBindingStatus.load(std::memory_order_acquire) : moveDetail,
         (g_status.unityUpdateHookActive && (g_status.broadPhaseHooksActive || (g_cfg.protectedLaunch && g_cfg.lazyNoclipHooks)))
             ? Accent() : Color(250, 194, 84));
@@ -755,23 +765,23 @@ void AppearancePage() {
         Slider(kLeft + 10.0f, 400.0f, cw, "Police hue", g_cfg.espPoliceHue, 0.0f, 360.0f, " deg", 0);
         Slider(kLeft + 10.0f, 466.0f, cw, "Criminal hue", g_cfg.espCriminalHue, 0.0f, 360.0f, " deg", 0);
 
-        Slider(kRight + 10.0f, 214.0f, cw, "Skeleton line weight", g_cfg.espLineThickness, 0.5f, 5.0f, " px", 2);
+        Slider(kRight + 10.0f, 214.0f, cw, RR_S("Skeleton line weight"), g_cfg.espLineThickness, 0.5f, 5.0f, RR_S(" px"), 2);
         Slider(kRight + 10.0f, 280.0f, cw, "Label scale", g_cfg.espTextScale, 0.5f, 1.5f, "x", 2);
         Preview();
     } else {
-        Toggle(kLeft + 10.0f, 210.0f, cw, "Outline geometry", g_cfg.espOutline);
-        Toggle(kLeft + 10.0f, 248.0f, cw, "Avoid overlapping labels", g_cfg.espDeclutter);
-        Toggle(kLeft + 10.0f, 286.0f, cw, "Hide dead characters", g_cfg.espHideDead);
-        Toggle(kLeft + 10.0f, 324.0f, cw, "Show health numbers", g_cfg.espHealthNumbers);
-        Slider(kLeft + 10.0f, 384.0f, cw, "Frame line weight", g_cfg.espBoxThickness, 0.5f, 3.0f, " px", 2);
-        Slider(kLeft + 10.0f, 462.0f, cw, "Skeleton opacity", g_cfg.espSkeletonOpacity, 0.1f, 1.0f, "", 2);
+        Toggle(kLeft + 10.0f, 210.0f, cw, RR_S("Outline geometry"), g_cfg.espOutline);
+        Toggle(kLeft + 10.0f, 248.0f, cw, RR_S("Avoid overlapping labels"), g_cfg.espDeclutter);
+        Toggle(kLeft + 10.0f, 286.0f, cw, RR_S("Hide dead characters"), g_cfg.espHideDead);
+        Toggle(kLeft + 10.0f, 324.0f, cw, RR_S("Show health numbers"), g_cfg.espHealthNumbers);
+        Slider(kLeft + 10.0f, 384.0f, cw, RR_S("Frame line weight"), g_cfg.espBoxThickness, 0.5f, 3.0f, RR_S(" px"), 2);
+        Slider(kLeft + 10.0f, 462.0f, cw, RR_S("Skeleton opacity"), g_cfg.espSkeletonOpacity, 0.1f, 1.0f, "", 2);
 
-        Toggle(kRight + 10.0f, 210.0f, cw, "Show weapon variant", g_cfg.espWeaponTier);
-        Slider(kRight + 10.0f, 276.0f, cw, "Weapon icon scale", g_cfg.espWeaponScale, 0.5f, 1.5f, "x", 2);
-        Slider(kRight + 10.0f, 354.0f, cw, "Label background opacity", g_cfg.espLabelOpacity, 0.0f, 1.0f, "", 2);
-        Wrapped(kRight + 20.0f, 444.0f, cw - 20.0f, "Preview renders through the exact live overlay pipeline and installed weapon atlas.", Muted(), 0.76f);
+        Toggle(kRight + 10.0f, 210.0f, cw, RR_S("Show weapon variant"), g_cfg.espWeaponTier);
+        Slider(kRight + 10.0f, 276.0f, cw, RR_S("Weapon icon scale"), g_cfg.espWeaponScale, 0.5f, 1.5f, "x", 2);
+        Slider(kRight + 10.0f, 354.0f, cw, RR_S("Label background opacity"), g_cfg.espLabelOpacity, 0.0f, 1.0f, "", 2);
+        Wrapped(kRight + 20.0f, 444.0f, cw - 20.0f, RR_S("Preview renders through the exact live overlay pipeline and installed weapon atlas."), Muted(), 0.76f);
     }
-    Banner("Appearance", "Changes apply live. Save a profile to persist between sessions.");
+    Banner(RR_S("Appearance"), RR_S("Changes apply live. Save a profile to persist between sessions."));
 }
 
 void ProfilesPage() {
@@ -886,27 +896,27 @@ void SystemPage() {
     Card(kRight, 164.0f, kCardWidth, 396.0f,
          g_subpage == 0 ? "Recovery & unload" : g_subpage == 1 ? "Render pipeline" : "Session status");
     if (g_subpage == 0) {
-        Bind(kLeft + 10.0f, 214.0f, cw, "Open / close menu", g_cfg.toggleMenuKey);
-        Bind(kLeft + 10.0f, 276.0f, cw, "Toggle noclip", g_cfg.toggleNoclipKey);
-        Bind(kLeft + 10.0f, 338.0f, cw, "Save anchor", g_cfg.saveAnchorKey);
-        Bind(kLeft + 10.0f, 400.0f, cw, "Return to anchor", g_cfg.returnAnchorKey);
+        Bind(kLeft + 10.0f, 214.0f, cw, RR_S("Open / close menu"), g_cfg.toggleMenuKey);
+        Bind(kLeft + 10.0f, 276.0f, cw, RR_S("Toggle noclip"), g_cfg.toggleNoclipKey);
+        Bind(kLeft + 10.0f, 338.0f, cw, RR_S("Save anchor"), g_cfg.saveAnchorKey);
+        Bind(kLeft + 10.0f, 400.0f, cw, RR_S("Return to anchor"), g_cfg.returnAnchorKey);
 
-        Bind(kRight + 10.0f, 214.0f, cw, "Unload features", g_cfg.unloadKey);
-        Wrapped(kRight + 20.0f, 286.0f, cw - 20.0f, "Menu and unload shortcuts accept keyboard keys only. Escape cancels capture. F4 always toggles the panel.", Muted(), 0.78f);
-        Button(kRight + 20.0f, 470.0f, cw - 20.0f, "Unload features", Kind::Unload, false, 0, 38.0f);
+        Bind(kRight + 10.0f, 214.0f, cw, RR_S("Unload features"), g_cfg.unloadKey);
+        Wrapped(kRight + 20.0f, 286.0f, cw - 20.0f, RR_S("Menu and unload shortcuts accept keyboard keys only. Escape cancels capture. F4 always toggles the panel."), Muted(), 0.78f);
+        Button(kRight + 20.0f, 470.0f, cw - 20.0f, RR_S("Unload features"), Kind::Unload, false, 0, 38.0f);
     } else if (g_subpage == 1) {
         char count[48]{};
-        Row(kLeft + 10.0f, 216.0f, cw, "Game state", g_status.hasLocalPlayer ? "IN MATCH" : "WAITING",
+        Row(kLeft + 10.0f, 216.0f, cw, RR_S("Game state"), g_status.hasLocalPlayer ? RR_S("IN MATCH").c_str() : RR_S("WAITING").c_str(),
             g_status.hasLocalPlayer ? Accent() : Color(250, 194, 84));
-        Row(kLeft + 10.0f, 254.0f, cw, "Main-thread loop", g_status.unityUpdateHookActive ? "CONNECTED" : "WAITING",
+        Row(kLeft + 10.0f, 254.0f, cw, RR_S("Main-thread loop"), g_status.unityUpdateHookActive ? RR_S("CONNECTED").c_str() : RR_S("WAITING").c_str(),
             g_status.unityUpdateHookActive ? Accent() : Muted());
-        Row(kLeft + 10.0f, 292.0f, cw, "View capture", g_status.espCameraSynchronized.load() ? "SYNCED" : "FALLBACK");
+        Row(kLeft + 10.0f, 292.0f, cw, RR_S("View capture"), g_status.espCameraSynchronized.load() ? RR_S("SYNCED").c_str() : RR_S("FALLBACK").c_str());
         std::snprintf(count, sizeof(count), "%d", g_status.espEntityCount);
-        Row(kLeft + 10.0f, 330.0f, cw, "Tracked actors", count);
+        Row(kLeft + 10.0f, 330.0f, cw, RR_S("Tracked actors"), count);
         std::snprintf(count, sizeof(count), "%u", g_status.espSkeletonCount.load());
-        Row(kLeft + 10.0f, 368.0f, cw, "Skeletons", count);
+        Row(kLeft + 10.0f, 368.0f, cw, RR_S("Skeletons"), count);
         const auto visibility = target_visibility::GetDiagnostics();
-        Row(kLeft + 10.0f, 406.0f, cw, "Obstacle trace", visibility.ready ? "READY" : "WAITING",
+        Row(kLeft + 10.0f, 406.0f, cw, RR_S("Obstacle trace"), visibility.ready ? RR_S("READY").c_str() : RR_S("WAITING").c_str(),
             visibility.ready ? Accent() : Muted());
         char visibilityDetail[240]{};
         std::snprintf(visibilityDetail, sizeof(visibilityDetail), "%s: %s",
@@ -915,31 +925,31 @@ void SystemPage() {
 
         const auto aim = aim_control::GetDiagnostics();
         const auto silent = silent_aim::GetDiagnostics();
-        Row(kRight + 10.0f, 216.0f, cw, "Renderer", g_status.dxgiHookActive ? "CONNECTED" : "WAITING",
+        Row(kRight + 10.0f, 216.0f, cw, RR_S("Renderer"), g_status.dxgiHookActive ? RR_S("CONNECTED").c_str() : RR_S("WAITING").c_str(),
             g_status.dxgiHookActive ? Accent() : Muted());
-        Row(kRight + 10.0f, 254.0f, cw, "Aim hook", aim.hooked ? "CONNECTED" : "WAITING",
+        Row(kRight + 10.0f, 254.0f, cw, RR_S("Aim hook"), aim.hooked ? RR_S("CONNECTED").c_str() : RR_S("WAITING").c_str(),
             aim.hooked ? Accent() : Muted());
-        Row(kRight + 10.0f, 292.0f, cw, "Shot hook", silent.hooked ? "CONNECTED" : "WAITING",
+        Row(kRight + 10.0f, 292.0f, cw, RR_S("Shot hook"), silent.hooked ? RR_S("CONNECTED").c_str() : RR_S("WAITING").c_str(),
             silent.hooked ? Accent() : Muted());
         std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(g_status.presentCount.load()));
-        Row(kRight + 10.0f, 330.0f, cw, "Presented frames", count);
+        Row(kRight + 10.0f, 330.0f, cw, RR_S("Presented frames"), count);
         std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(silent.redirected));
-        Row(kRight + 10.0f, 368.0f, cw, "Redirected shots", count);
+        Row(kRight + 10.0f, 368.0f, cw, RR_S("Redirected shots"), count);
         std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(visibility.queries));
-        Row(kRight + 10.0f, 406.0f, cw, "Obstacle queries", count);
-        Row(kRight + 10.0f, 444.0f, cw, "Fault guard", il2cpp::g_guardInvokeFn.load() ? "STACK-LIVE VEH" : "SEH", Accent());
+        Row(kRight + 10.0f, 406.0f, cw, RR_S("Obstacle queries"), count);
+        Row(kRight + 10.0f, 444.0f, cw, RR_S("Fault guard"), il2cpp::g_guardInvokeFn.load() ? RR_S("STACK-LIVE VEH").c_str() : RR_S("PAGED SAFE").c_str(), Accent());
     } else {
-        Toggle(kLeft + 10.0f, 214.0f, cw, "Prefer data hooks", g_cfg.preferDataHooksOnly);
-        Toggle(kLeft + 10.0f, 254.0f, cw, "Allow inline fallbacks", g_cfg.allowInlineFallbacks);
-        Wrapped(kLeft + 20.0f, 314.0f, cw - 20.0f, "Runtime hook strategy switches are session-only and excluded from saved profiles.", Muted(), 0.78f);
+        Toggle(kLeft + 10.0f, 214.0f, cw, RR_S("Prefer data hooks"), g_cfg.preferDataHooksOnly);
+        Toggle(kLeft + 10.0f, 254.0f, cw, RR_S("Allow inline fallbacks"), g_cfg.allowInlineFallbacks);
+        Wrapped(kLeft + 20.0f, 314.0f, cw - 20.0f, RR_S("Runtime hook strategy switches are session-only and excluded from saved profiles."), Muted(), 0.78f);
 
-        Row(kRight + 10.0f, 216.0f, cw, "Launch mode", g_cfg.protectedLaunch ? "PROTECTED (EAC)" : "DIRECT",
+        Row(kRight + 10.0f, 216.0f, cw, RR_S("Launch mode"), g_cfg.protectedLaunch ? RR_S("PROTECTED (EAC)").c_str() : RR_S("DIRECT").c_str(),
             g_cfg.protectedLaunch ? Accent() : Muted());
-        Row(kRight + 10.0f, 256.0f, cw, "EOS startup guard",
-            g_status.eosStartupPatched ? "APPLIED" : (g_cfg.guardEosAntiCheatStartup && g_status.eacGuardHooksActive ? "ARMED" : "INACTIVE"));
-        Row(kRight + 10.0f, 296.0f, cw, "Integrity callbacks", g_cfg.guardIntegrityCallbacks ? "GUARDED" : "UNCHANGED");
-        Row(kRight + 10.0f, 336.0f, cw, "Security callbacks", g_cfg.guardSecurityViolation ? "GUARDED" : "UNCHANGED");
-        Row(kRight + 10.0f, 376.0f, cw, "Actor reports", g_cfg.sanitizePlayerReport ? "FILTERED" : "UNCHANGED");
+        Row(kRight + 10.0f, 256.0f, cw, RR_S("EOS startup guard"),
+            g_status.eosStartupPatched ? RR_S("APPLIED").c_str() : (g_cfg.guardEosAntiCheatStartup && g_status.eacGuardHooksActive ? RR_S("ARMED").c_str() : RR_S("INACTIVE").c_str()));
+        Row(kRight + 10.0f, 296.0f, cw, RR_S("Integrity callbacks"), g_cfg.guardIntegrityCallbacks ? RR_S("GUARDED").c_str() : RR_S("UNCHANGED").c_str());
+        Row(kRight + 10.0f, 336.0f, cw, RR_S("Security callbacks"), g_cfg.guardSecurityViolation ? RR_S("GUARDED").c_str() : RR_S("UNCHANGED").c_str());
+        Row(kRight + 10.0f, 376.0f, cw, RR_S("Actor reports"), g_cfg.sanitizePlayerReport ? RR_S("FILTERED").c_str() : RR_S("UNCHANGED").c_str());
     }
     Banner("Keyboard navigation", "Tab moves focus. Enter or Space activates. Left and Right adjust sliders and choices.");
 }
@@ -1184,7 +1194,10 @@ bool PageHasActiveFeature(int page) {
     }
 }
 
-constexpr const char* kNavigation[] = {"Aimbot", "Visuals", "Movement", "Appearance", "Profiles", "System", "Tools", "Models"};
+constexpr std::array<obf::FixedBlob<char, 64>, 8> kNavigation{
+    RR_TBL("Aimbot"), RR_TBL("Visuals"), RR_TBL("Movement"), RR_TBL("Appearance"),
+    RR_TBL("Profiles"), RR_TBL("System"), RR_TBL("Tools"), RR_TBL("Models")
+};
 
 void Sidebar() {
     Rect(0, 0, kSidebar, kHeight, Side(), kPanelRadius);
@@ -1196,7 +1209,7 @@ void Sidebar() {
     Tri(29, 51, 37, 37, 45, 51, Side());
     Tri(44, 43, 51, 31, 62, 51, Accent(165));
     Tri(44, 43, 62, 51, 49, 51, Accent(165));
-    StrongText(71, 23, "Rob Run", TextColor(), 1.26f);
+    StrongText(71, 23, "Overlay", TextColor(), 1.26f);
 
     constexpr int order[] = {0, 1, 2, 6, 7, 3, 4, 5};
     constexpr float positions[] = {86, 126, 166, 316, 356, 396, 206, 246};
@@ -1207,7 +1220,7 @@ void Sidebar() {
     Rect(12, selection, kSidebar - 24, 39, Accent(27), 8);
     for (const int page : order) {
         const Bounds area{12, positions[page], kSidebar - 24, 39};
-        const auto motion = Animate(kNavigation[page], Hover(area));
+        const auto motion = Animate(&kNavigation[page], Hover(area));
         const bool active = page == g_page;
         if (!active && motion.hover > 0.01f)
             Rect(area.x, area.y, area.w, area.h, Accent(static_cast<int>(17 * motion.hover)), 8);
@@ -1216,8 +1229,9 @@ void Sidebar() {
         constexpr MenuIcons::Icon icons[] = {MenuIcons::Target, MenuIcons::Eye, MenuIcons::Move,
             MenuIcons::Palette, MenuIcons::Layers, MenuIcons::Sliders, MenuIcons::Case, MenuIcons::Figure};
         Icon(icons[page], 35, area.y + 19.5f, 20, ink);
-        if (active) StrongText(56, area.y + 9.5f, kNavigation[page], ink, 0.94f);
-        else Text(56, area.y + 9.5f, kNavigation[page], ink, 0.94f);
+        const auto label = kNavigation[page].Dec();
+        if (active) StrongText(56, area.y + 9.5f, label.c_str(), ink, 0.94f);
+        else Text(56, area.y + 9.5f, label.c_str(), ink, 0.94f);
         if (PageHasActiveFeature(page)) Dot(area.x + area.w - 14, area.y + 19.5f, 2.5f, Accent());
         Add(area, Kind::Navigation, nullptr, page);
     }
@@ -1247,7 +1261,8 @@ void Sidebar() {
 
 void Header() {
     const float travel = 1 - SmoothStep(g_pageProgress);
-    StrongText(kLeft, 23 + 4 * travel, kNavigation[g_page], TextColor(), 1.63f);
+    const auto headerTitle = kNavigation[g_page].Dec();
+    StrongText(kLeft, 23 + 4 * travel, headerTitle.c_str(), TextColor(), 1.63f);
     if (g_page == 1) {
         constexpr const char* tabs[] = {"Characters", "Bullet traces"};
         constexpr float x = kContentRight - 386, width = 103;
@@ -1285,7 +1300,7 @@ void Footer() {
         Text(kLeft, 592, "Press a key. Esc cancels.", Accent(), 0.79f);
     } else {
         char build[48]{};
-        std::snprintf(build, sizeof(build), "%sv%s", g_cfg.protectedLaunch ? "EAC  /  " : "", kRuntimeVersion);
+        std::snprintf(build, sizeof(build), "%sv%s", g_cfg.protectedLaunch ? RR_S("PROT / ") : "", kRuntimeVersion);
         Text(kLeft, 592, build, Muted(), 0.76f);
     }
     float right = kContentRight;
@@ -1330,12 +1345,11 @@ void PollInput(HWND window) {
     InputSnapshot snapshot;
     snapshot.timeMs = GetTickCount64();
     snapshot.focused = HasInputFocus(window);
-    // Whitelist in normal operation (~15 keys actually consumed); the full
-    // 254-key scan runs only while a key capture is armed, where any key
-    // must be observable. Edge detection stays correct for polled keys.
-    if (g_cfg.menuOpen && g_keyCapture) {
-        for (int key = 1; key < 255; ++key)
-            snapshot.down[static_cast<size_t>(key)] = (GetAsyncKeyState(key) & 0x8000) != 0;
+    std::array<bool, 256> keysDown{};
+    const bool capturing = g_cfg.menuOpen && g_keyCapture;
+    rr::input::SnapshotKeys(window, capturing, keysDown, g_cfg.protectedLaunch);
+    if (capturing) {
+        snapshot.down = keysDown;
     } else {
         const int keys[] = {g_cfg.toggleMenuKey, g_cfg.unloadKey, VK_F4,
             VK_TAB, VK_LEFT, VK_RIGHT, VK_RETURN, VK_SPACE, VK_ESCAPE,
@@ -1343,7 +1357,7 @@ void PollInput(HWND window) {
             VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2};
         for (const int key : keys) {
             if (key > 0 && key < 255)
-                snapshot.down[static_cast<size_t>(key)] = (GetAsyncKeyState(key) & 0x8000) != 0;
+                snapshot.down[static_cast<size_t>(key)] = keysDown[static_cast<size_t>(key)];
         }
     }
     snapshot.pointerValid = window && GetCursorPos(&snapshot.cursor) && ScreenToClient(window, &snapshot.cursor);
@@ -1392,7 +1406,7 @@ bool HandleWindowMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         if (wParam == VK_TAB) {
             g_keyboardFocus = true;
             const int count = static_cast<int>(g_zoneCount);
-            const bool backwards = g_dispatchingPoll ? g_polledShift : (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+            const bool backwards = g_dispatchingPoll ? g_polledShift : rr::input::IsThreadShiftDown();
             g_focus = g_focus < 0 ? (backwards ? count - 1 : 0) : (g_focus + (backwards ? -1 : 1) + count) % count;
             return true;
         }

@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "config.h"
+#include "obf_str.h"
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -20,8 +21,8 @@ constexpr size_t kMaxProfileBytes = 64 * 1024;
 constexpr size_t kMaxLineBytes = 1024;
 constexpr size_t kMaxLines = 512;
 constexpr const char* kSlotNames[kSlotCount] = {"Default", "Profile1", "Profile2", "Profile3"};
-constexpr const wchar_t* kSlotFiles[kSlotCount] = {
-    L"settings.ini", L"settings2.ini", L"settings3.ini", L"settings4.ini"
+constexpr std::array<obf::FixedBlob<wchar_t, 64>, kSlotCount> kSlotFilesEnc{
+    RR_WTBL(L"settings.ini"), RR_WTBL(L"settings2.ini"), RR_WTBL(L"settings3.ini"), RR_WTBL(L"settings4.ini")
 };
 std::mutex g_mutex;
 std::wstring g_directory;
@@ -233,9 +234,9 @@ std::vector<Field> BuildFields() {
     addFloat(&Config::silentAimMaxDistance, 30, 500);
 
     addBool(&Config::instantLootReveal);
-    fields.push_back(Field{"tools", "characterModelSpin", Kind::Boolean, &Config::characterModelSpin});
-    fields.push_back({"tools", "characterModelSpinSpeed", Kind::Number, nullptr, nullptr, &Config::characterModelSpinSpeed, 0.1, 5.0});
-    fields.push_back({"appearance", "characterModel", Kind::Integer, nullptr, &Config::characterModel, nullptr, 0, 2});
+    fields.push_back(Field{RR_S("tools").c_str(), RR_S("characterModelSpin").c_str(), Kind::Boolean, &Config::characterModelSpin});
+    fields.push_back({RR_S("tools").c_str(), RR_S("characterModelSpinSpeed").c_str(), Kind::Number, nullptr, nullptr, &Config::characterModelSpinSpeed, 0.1, 5.0});
+    fields.push_back({RR_S("appearance").c_str(), RR_S("characterModel").c_str(), Kind::Integer, nullptr, &Config::characterModel, nullptr, 0, 2});
 
     addBool(&Config::espEnabled); addBool(&Config::espSkeleton);
     addBool(&Config::espSmooth); addBool(&Config::espBoxes);
@@ -282,19 +283,19 @@ std::vector<Field> BuildFields() {
     addFloat(&Config::uiAccentHue, 0, 360); addFloat(&Config::uiAccentSaturation, 0, 1);
     addFloat(&Config::uiAccentValue, 0, 1); addFloat(&Config::uiOpacity, 0.4, 1);
     addFloat(&Config::uiScale, 0.7, 1.6); addFloat(&Config::uiCornerRadius, 0, 20);
-    fields.push_back({"tracers", "enabled", Kind::Boolean, &Config::tracerEnabled});
-    fields.push_back({"tracers", "repeat", Kind::Boolean, &Config::tracerRepeat});
-    fields.push_back({"tracers", "colorMode", Kind::Integer, nullptr, &Config::tracerColorMode, nullptr, 0, 2});
-    fields.push_back({"tracers", "origin", Kind::Integer, nullptr, &Config::tracerOrigin, nullptr, 0, 2});
+    fields.push_back({RR_S("tracers").c_str(), RR_S("enabled").c_str(), Kind::Boolean, &Config::tracerEnabled});
+    fields.push_back({RR_S("tracers").c_str(), RR_S("repeat").c_str(), Kind::Boolean, &Config::tracerRepeat});
+    fields.push_back({RR_S("tracers").c_str(), RR_S("colorMode").c_str(), Kind::Integer, nullptr, &Config::tracerColorMode, nullptr, 0, 2});
+    fields.push_back({RR_S("tracers").c_str(), RR_S("origin").c_str(), Kind::Integer, nullptr, &Config::tracerOrigin, nullptr, 0, 2});
     const auto tracerNumber = [&](const char* key, float Config::* member, double low, double high) {
-        fields.push_back({"tracers", key, Kind::Number, nullptr, nullptr, member, low, high});
+        fields.push_back({RR_S("tracers").c_str(), key, Kind::Number, nullptr, nullptr, member, low, high});
     };
-    tracerNumber("hue", &Config::tracerHue, 0, 360);
-    tracerNumber("colorSpeed", &Config::tracerColorSpeed, 0, 3);
-    tracerNumber("width", &Config::tracerWidth, 1, 8);
-    tracerNumber("lifetimeMs", &Config::tracerLifetimeMs, 150, 2000);
-    tracerNumber("glow", &Config::tracerGlow, 0, 100);
-    tracerNumber("intervalMs", &Config::tracerIntervalMs, 60, 600);
+    tracerNumber(RR_S("hue"), &Config::tracerHue, 0, 360);
+    tracerNumber(RR_S("colorSpeed"), &Config::tracerColorSpeed, 0, 3);
+    tracerNumber(RR_S("width"), &Config::tracerWidth, 1, 8);
+    tracerNumber(RR_S("lifetimeMs"), &Config::tracerLifetimeMs, 150, 2000);
+    tracerNumber(RR_S("glow"), &Config::tracerGlow, 0, 100);
+    tracerNumber(RR_S("intervalMs"), &Config::tracerIntervalMs, 60, 600);
     return fields;
 }
 
@@ -336,8 +337,9 @@ bool ResolveDirectory() {
 }
 
 std::wstring ProfilePath(int slot) {
-    return ValidSlot(slot) && ResolveDirectory()
-        ? (std::filesystem::path(g_directory) / kSlotFiles[slot]).wstring() : std::wstring{};
+    if (!ValidSlot(slot) || !ResolveDirectory()) return std::wstring{};
+    const auto fileName = kSlotFilesEnc[slot].Dec();
+    return (std::filesystem::path(g_directory) / fileName.c_str()).wstring();
 }
 
 std::string_view Trim(std::string_view value) {

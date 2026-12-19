@@ -1,7 +1,9 @@
 #include "entity_identity.h"
 #include "il2cpp.h"
 #include "config.h"
+#include "obf_str.h"
 #include <array>
+#include <cstdio>
 #include <cstring>
 
 namespace rr::identity {
@@ -17,7 +19,7 @@ constexpr size_t kMethodCacheCapacity = 64;
 
 struct CachedMethod {
     il2cpp::Il2CppClass* klass = nullptr;
-    const char* name = nullptr;
+    char name[48]{};
     int args = 0;
     const il2cpp::MethodInfo* method = nullptr;
 };
@@ -46,7 +48,13 @@ const il2cpp::MethodInfo* Method(void* object, const char* name, int args) {
     }
     const auto* method = SafeFindMethod(klass, name, args);
     // Missing metadata is retried after assemblies finish loading.
-    if (method && methodCount < methodCache.size()) methodCache[methodCount++] = {klass, name, args, method};
+    if (method && methodCount < methodCache.size()) {
+        auto& entry = methodCache[methodCount++];
+        entry.klass = klass;
+        entry.args = args;
+        entry.method = method;
+        std::snprintf(entry.name, sizeof(entry.name), "%s", name ? name : "");
+    }
     return method;
 }
 
@@ -110,14 +118,14 @@ bool PublicId(void* entity, int64_t& result) {
     il2cpp::Il2CppClass* klass = nullptr;
     const char* name = il2cpp::SafeReadPtr(entity, reinterpret_cast<void**>(&klass))
         ? ClassName(klass) : nullptr;
-    if (name && std::strcmp(name, "PlayerEntityModel") == 0) {
+    if (name && std::strcmp(name, RR_S("PlayerEntityModel")) == 0) {
         // PublicId is a field on PlayerEntityModel; avoid managed dispatch.
         if (il2cpp::SafeRead<int64_t>(entity, offsets::field::PlayerEntity_PublicId, &result) && result > 0)
             return true;
         result = 0;
         return false;
     }
-    if (name && std::strcmp(name, "BattleCharacterEntityModel") == 0) {
+    if (name && std::strcmp(name, RR_S("BattleCharacterEntityModel")) == 0) {
         // Never call BattleCharacterEntityModel.get_PublicId(): it indexes the
         // character-slot dictionary with the entity id and throws
         // KeyNotFoundException for actors without a slot. That managed exception
@@ -131,7 +139,7 @@ bool PublicId(void* entity, int64_t& result) {
             result = 0;
             return false;
         }
-        const auto* method = Method(slots, "TryGetPublicIdByEntityId", 2);
+        const auto* method = Method(slots, RR_S("TryGetPublicIdByEntityId"), 2);
         using TryFn = bool (*)(void*, int32_t, int64_t*, const void*);
         auto function = reinterpret_cast<TryFn>(il2cpp::GetMethodPointer(method));
         if (!function) { result = 0; return false; }
@@ -145,7 +153,7 @@ bool PublicId(void* entity, int64_t& result) {
         result = value;
         return true;
     }
-    if (Getter(entity, "get_PublicId", result) && result > 0) return true;
+    if (Getter(entity, RR_S("get_PublicId"), result) && result > 0) return true;
     if (il2cpp::SafeRead<int64_t>(entity, offsets::field::PlayerEntity_PublicId, &result) && result > 0) return true;
     result = 0;
     return false;
@@ -157,32 +165,32 @@ Context BuildContext() {
     Context context;
     if (!il2cpp::g_api.initialized) return context;
     void* global = nullptr;
-    if (!Getter(g_status.gameModel, "get_GlobalModel", global) || !global) return context;
+    if (!Getter(g_status.gameModel, RR_S("get_GlobalModel"), global) || !global) return context;
     if (!PublicId(g_status.playerEntity, context.local.publicId)) {
         void* publicIdModel = nullptr;
-        if (!Getter(global, "get_PublicIdModel", publicIdModel) ||
-            !Getter(publicIdModel, "get_Value", context.local.publicId) || context.local.publicId <= 0) {
+        if (!Getter(global, RR_S("get_PublicIdModel"), publicIdModel) ||
+            !Getter(publicIdModel, RR_S("get_Value"), context.local.publicId) || context.local.publicId <= 0) {
             context.local.publicId = 0;
             return context;
         }
     }
 
     bool hasClan = false;
-    if (Getter(global, "get_ClanModel", context.clanModel) &&
-        Getter(context.clanModel, "get_HasClan", hasClan) && hasClan) {
+    if (Getter(global, RR_S("get_ClanModel"), context.clanModel) &&
+        Getter(context.clanModel, RR_S("get_HasClan"), hasClan) && hasClan) {
         void* id = nullptr;
-        if (Getter(context.clanModel, "get_ClanId", id)) String(id, context.local.clanId);
+        if (Getter(context.clanModel, RR_S("get_ClanId"), id)) String(id, context.local.clanId);
     }
     if (context.local.clanId.empty()) context.clanModel = nullptr;
 
     bool hasParty = false;
-    if (Getter(global, "get_PartyModel", context.partyModel) &&
-        Getter(context.partyModel, "get_HasParty", hasParty) && hasParty) {
+    if (Getter(global, RR_S("get_PartyModel"), context.partyModel) &&
+        Getter(context.partyModel, RR_S("get_HasParty"), hasParty) && hasParty) {
         void* regionData = nullptr;
         void* idData = nullptr;
         void* id = nullptr;
         if (il2cpp::SafeReadPtr(static_cast<const uint8_t*>(context.partyModel) + kPartyRegionUserData, &regionData) &&
-            Getter(regionData, "get_PartyId", idData) && Getter(idData, "get_Value", id))
+            Getter(regionData, RR_S("get_PartyId"), idData) && Getter(idData, RR_S("get_Value"), id))
             String(id, context.local.partyId);
     }
     if (context.local.partyId.empty()) context.partyModel = nullptr;
@@ -198,9 +206,9 @@ bool Read(const Context& context, void* entity, void* /*battleCharacter*/, Ident
     }
     // These queries consult actual rosters. Roles, clan tags, outfits, and
     // matching names carry no membership evidence.
-    if (!context.local.clanId.empty() && Member(context.clanModel, "HasMember", result.publicId))
+    if (!context.local.clanId.empty() && Member(context.clanModel, RR_S("HasMember"), result.publicId))
         result.clanId = context.local.clanId;
-    if (!context.local.partyId.empty() && Member(context.partyModel, "IsPartyMember", result.publicId))
+    if (!context.local.partyId.empty() && Member(context.partyModel, RR_S("IsPartyMember"), result.publicId))
         result.partyId = context.local.partyId;
     return true;
 }
@@ -214,16 +222,16 @@ bool AreAllies(const Identity& first, const Identity& second) {
 int ReadRole(void* battleCharacter) {
     if (!battleCharacter) return -1;
     void* roleModel = nullptr;
-    if (!Getter(battleCharacter, "get_Role", roleModel) || !roleModel) {
-        if (!il2cpp::ReadInstancePointer(battleCharacter, "<Role>k__BackingField", &roleModel) || !roleModel)
+    if (!Getter(battleCharacter, RR_S("get_Role"), roleModel) || !roleModel) {
+        if (!il2cpp::ReadInstancePointer(battleCharacter, RR_S("<Role>k__BackingField"), &roleModel) || !roleModel)
             il2cpp::SafeReadPtr(static_cast<const uint8_t*>(battleCharacter) + offsets::field::BattleChar_Role, &roleModel);
     }
     if (!roleModel) return -1;
     void* description = nullptr;
-    if (!Getter(roleModel, "get_Value", description) || !description) {
+    if (!Getter(roleModel, RR_S("get_Value"), description) || !description) {
         void* fn = nullptr;
         const il2cpp::MethodInfo* method = nullptr;
-        if (il2cpp::GetInterfaceMethodSlot(roleModel, "IPrimitiveModel", 0, &fn, &method) && fn) {
+        if (il2cpp::GetInterfaceMethodSlot(roleModel, RR_S("IPrimitiveModel"), 0, &fn, &method) && fn) {
             using GetValueFn = void* (*)(void*, const void*);
             if (!il2cpp::RunGuarded([&]() {
                 description = reinterpret_cast<GetValueFn>(fn)(roleModel, method);
@@ -233,13 +241,14 @@ int ReadRole(void* battleCharacter) {
         }
     }
     if (!description) return -1;
-    static constexpr const char* properties[] = {
-        "get_IsSettler", "get_IsCitizen", "get_IsRobber", "get_IsCop",
-        "get_IsClanBattleMember", "get_IsPrisoner", "get_IsHubber"
+    static constexpr std::array<obf::FixedBlob<char, 64>, 7> properties{
+        RR_TBL("get_IsSettler"), RR_TBL("get_IsCitizen"), RR_TBL("get_IsRobber"), RR_TBL("get_IsCop"),
+        RR_TBL("get_IsClanBattleMember"), RR_TBL("get_IsPrisoner"), RR_TBL("get_IsHubber")
     };
     for (size_t i = 0; i < std::size(properties); ++i) {
         bool enabled = false;
-        if (Getter(description, properties[i], enabled) && enabled) return static_cast<int>(i);
+        const auto prop = properties[i].Dec();
+        if (Getter(description, prop.c_str(), enabled) && enabled) return static_cast<int>(i);
     }
     return -1;
 }

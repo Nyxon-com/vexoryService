@@ -8,6 +8,7 @@
 #include "ui_font_atlas.h"
 #include "diagnostics.h"
 #include "shader_blobs.h"
+#include "obf_str.h"
 #include <vector>
 #include <cstring>
 #include <cmath>
@@ -795,7 +796,7 @@ HRESULT STDMETHODCALLTYPE Hook_Present(IDXGISwapChain* pSwapChain, UINT syncInte
                     !g_cfg.protectedLaunch &&
 #endif
                     g_initializedResources && g_hwnd.load() && !oWndProc &&
-                    GetEnvironmentVariableW(L"RR_WNDPROC", enableWndProc, 8) &&
+                    GetEnvironmentVariableW(RR_WS(L"RR_WNDPROC"), enableWndProc, 8) &&
                     enableWndProc[0] == L'1') {
                     const HWND window = g_hwnd.load();
                     std::lock_guard<std::mutex> windowLock(g_windowMutex);
@@ -1369,12 +1370,12 @@ bool DrawImageRgba(const uint32_t* pixels, uint32_t textureWidth, uint32_t textu
 bool Initialize() {
     std::lock_guard<std::recursive_mutex> lock(g_renderMutex);
     if (g_status.dxgiHookActive) return true;
-    HMODULE d3d11 = GetModuleHandleW(L"d3d11.dll");
-    if (!d3d11) d3d11 = LoadLibraryW(L"d3d11.dll");
+    HMODULE d3d11 = GetModuleHandleW(RR_WS(L"d3d11.dll"));
+    if (!d3d11) d3d11 = LoadLibraryW(RR_WS(L"d3d11.dll"));
     if (!d3d11) return false;
 
     auto pCreate = reinterpret_cast<fnD3D11CreateDeviceAndSwapChain>(
-        GetProcAddress(d3d11, "D3D11CreateDeviceAndSwapChain"));
+        GetProcAddress(d3d11, RR_S("D3D11CreateDeviceAndSwapChain")));
     if (!pCreate) return false;
 
     WNDCLASSEXW wc{};
@@ -1385,7 +1386,8 @@ bool Initialize() {
     // dummy-device class registered in the host process. Registration fails
     // harmlessly when the class already exists (the normal case here); only
     // unregister when this call actually created it.
-    wc.lpszClassName = L"UnityWndClass";
+    const auto className = RR_WS(L"UnityWndClass");
+    wc.lpszClassName = className.c_str();
     const bool registeredClass = RegisterClassExW(&wc) != 0;
 
     HWND tmpWnd = CreateWindowExW(

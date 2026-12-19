@@ -178,6 +178,39 @@ static unsigned long rr_export_rva(unsigned char* image, IMAGE_NT_HEADERS64* nt,
     return 0;
 }
 
+static unsigned long rr_ordinal_rva(unsigned char* image, IMAGE_NT_HEADERS64* nt,
+                                    unsigned long ordinal) {
+    IMAGE_DATA_DIRECTORY* exports =
+        &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    if (!exports->Size || !exports->VirtualAddress) return 0;
+    IMAGE_EXPORT_DIRECTORY* table = (IMAGE_EXPORT_DIRECTORY*)(image + exports->VirtualAddress);
+    unsigned long* functions = (unsigned long*)(image + table->AddressOfFunctions);
+    if (ordinal < table->Base) return 0;
+    const unsigned long index = ordinal - table->Base;
+    return index < table->NumberOfFunctions ? functions[index] : 0;
+}
+
+static unsigned long rr_export_hash_rva(unsigned char* image, IMAGE_NT_HEADERS64* nt,
+                                        unsigned long wantHash) {
+    IMAGE_DATA_DIRECTORY* exports =
+        &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    if (!exports->Size || !exports->VirtualAddress) return 0;
+    IMAGE_EXPORT_DIRECTORY* table = (IMAGE_EXPORT_DIRECTORY*)(image + exports->VirtualAddress);
+    unsigned long* names = (unsigned long*)(image + table->AddressOfNames);
+    unsigned short* ordinals = (unsigned short*)(image + table->AddressOfNameOrdinals);
+    unsigned long* functions = (unsigned long*)(image + table->AddressOfFunctions);
+    for (unsigned long i = 0; i < table->NumberOfNames; ++i) {
+        const char* s = (const char*)(image + names[i]);
+        unsigned long h = 0x811C9DC5u;
+        for (; *s; ++s) {
+            h ^= (unsigned char)(*s);
+            h *= 0x01000193u;
+        }
+        if (h == wantHash) return functions[ordinals[i]];
+    }
+    return 0;
+}
+
 // Apply the protections the image asks for. A private allocation left RWX is
 // the single most obvious thing a scanner can flag, so the mapped image ends
 // up looking like a normal module: RX code, RW data, R read-only.
@@ -378,12 +411,15 @@ void RR_MAPPER_API MapAndInit(PRR_HANDOFF h) {
     }
     RR_SET_RESULT(6);
 
-    const unsigned long initRva = rr_export_rva(image, mappedNt, "RobRunInternalInit");
+    unsigned long initRva = rr_ordinal_rva(image, mappedNt, 2);
+    if (!initRva) initRva = rr_export_hash_rva(image, mappedNt, 0x3D1E87A3u);
+    if (!initRva) initRva = rr_export_rva(image, mappedNt, "");
     if (!initRva) { RR_SET_RESULT(0x106); RR_SET_STATE(RR_STATE_FAILED); return; }
 
     // Publish the handoff before the image entry point runs. DllMain reads it
     // to know it was mapped, not loaded, and must not create a thread.
-    const unsigned long handoffSlot = rr_export_rva(image, mappedNt, "g_rrHandoff");
+    unsigned long handoffSlot = rr_ordinal_rva(image, mappedNt, 1);
+    if (!handoffSlot) handoffSlot = rr_export_hash_rva(image, mappedNt, 0xE6747D45u);
     if (handoffSlot) *(void**)(image + handoffSlot) = h;
     RR_SET_RESULT(7);
 

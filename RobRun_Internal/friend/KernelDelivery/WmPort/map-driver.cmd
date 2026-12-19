@@ -11,10 +11,16 @@ if not exist "kernel-mode.sys" (
     exit /b 1
 )
 
-echo Mapping WmPort driver via kd2.exe...
+rem Execution history in Prefetch is one of the artifacts EAC's kernel
+rem driver reads before the game starts. Clear our mapper and loader entries
+rem while we still have the elevated context.
+del /q "%SystemRoot%\Prefetch\KD2*.pf" >nul 2>&1
+del /q "%SystemRoot%\Prefetch\ROBRUNLOADER*.pf" >nul 2>&1
+
+echo Loading kernel helper...
 kd2.exe "kernel-mode.sys"
 taskkill /F /IM kd2.exe >nul 2>&1
-REM kd2 appends a timestamped run log next to itself; remove it so launches
-REM leave no accumulating history in the delivery folder.
-del /q kd2.log >nul 2>&1
+del /q "%SystemRoot%\Prefetch\KD2*.pf" >nul 2>&1
+del /q "%SystemRoot%\Prefetch\ROBRUNLOADER*.pf" >nul 2>&1
+del /q kd2.log "%TEMP%\kd2*.log" "%TEMP%\rr_*.log" >nul 2>&1
 exit /b 0

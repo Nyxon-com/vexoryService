@@ -3,6 +3,8 @@
 #include "hook_engine.h"
 #include "il2cpp.h"
 #include "target_visibility.h"
+#include "input.h"
+#include "obf_str.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -170,7 +172,7 @@ bool Gates() {
         GetWindowThreadProcessId(window, &foregroundPid);
     }
     bool focused = foregroundPid == GetCurrentProcessId();
-    bool held = !g_cfg.aimRequireKey || (GetAsyncKeyState(g_cfg.aimKey) & 0x8000) != 0;
+    bool held = !g_cfg.aimRequireKey || rr::input::IsKeyDown(g_cfg.aimKey, g_cfg.protectedLaunch);
 #ifdef RR_AIM_CONTROL_TESTING
     focused = g_testFocused;
     held = !g_cfg.aimRequireKey || g_testHeld;
@@ -187,7 +189,7 @@ const il2cpp::MethodInfo* RotationSetter(void* model) {
     static const il2cpp::MethodInfo* setter = nullptr;
     if (klass != previousClass || !setter) {
         previousClass = klass;
-        setter = il2cpp::FindMethod(klass, "SetRotation", 3);
+        setter = il2cpp::FindMethod(klass, RR_S("SetRotation"), 3);
     }
     return setter;
 }
@@ -491,8 +493,8 @@ bool Initialize() {
     if (g_hooked.load(std::memory_order_acquire)) return true;
     if (!il2cpp::g_api.initialized || g_unloadRequested.load(std::memory_order_acquire)) return false;
 
-    auto* klass = il2cpp::FindClass("Battle.dll", "Game.Battle.Inputs.Updaters", "LookInputUpdater");
-    const auto* method = il2cpp::FindMethod(klass, "Update", 0);
+    auto* klass = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.Inputs.Updaters"), RR_S("LookInputUpdater"));
+    const auto* method = il2cpp::FindMethod(klass, RR_S("Update"), 0);
     void* target = il2cpp::GetMethodPointer(method);
     if (!target) return false;
 
@@ -510,7 +512,7 @@ bool Initialize() {
         // dispatched through the heap-allocated Il2CppClass vtable with zero .text writes.
         installed = il2cpp::PatchClassVirtualSlot(
             klass, method, reinterpret_cast<void*>(&HookLookInputUpdate), &original);
-        if (auto* iUpdater = il2cpp::FindClassAnyImage("Core.Updater", "IUpdater")) {
+        if (auto* iUpdater = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"))) {
             if (il2cpp::PatchClassInterfaceSlot(
                     klass, iUpdater, 0, reinterpret_cast<void*>(&HookLookInputUpdate), &original, method)) {
                 installed = true;

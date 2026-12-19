@@ -23,6 +23,7 @@
 #define WM_IO_PROTECT    WM_CTL(0x909) /* change non-RWX target protection */
 #define WM_IO_FREE       WM_CTL(0x90A) /* release one target allocation    */
 #define WM_IO_UNLOAD     WM_CTL(0x90B) /* drop device and driver objects   */
+#define WM_IO_VQUERY     WM_CTL(0x90C) /* query virtual memory region      */
 
 #define WM_BATCH_MAX      64
 #define WM_MAX_TRANSFER   0x10000
@@ -93,6 +94,22 @@ typedef struct _WM_FREE_REQ {
     ULONG     pad2;
     ULONGLONG address;
 } WM_FREE_REQ, *PWM_FREE_REQ;
+
+/* VQUERY request and reply for VirtualQuery across EAC-stripped handles. */
+typedef struct _WM_VQUERY_REQ {
+    ULONG     key;
+    ULONG     pid;
+    ULONGLONG address;
+} WM_VQUERY_REQ, *PWM_VQUERY_REQ;
+
+typedef struct _WM_VQUERY_RESP {
+    ULONGLONG base;
+    ULONGLONG regionSize;
+    ULONG     state;
+    ULONG     protect;
+    ULONG     type;
+    ULONG     pad;
+} WM_VQUERY_RESP, *PWM_VQUERY_RESP;
 
 #pragma pack(pop)
 

@@ -1,2 +1,4 @@
 EXPORTS
-    RobRunBootstrap
+    g_rrHandoff @1 NONAME DATA
+    RobRunInternalInit @2 NONAME
+    RobRunBootstrap @3 NONAME

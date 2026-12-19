@@ -21,5 +21,6 @@ echo Loading kernel helper...
 kd2.exe "kernel-mode.sys"
 taskkill /F /IM kd2.exe >nul 2>&1
 del /q "%SystemRoot%\Prefetch\KD2*.pf" >nul 2>&1
-del /q kd2.log "%TEMP%\kd2*.log" >nul 2>&1
+del /q "%SystemRoot%\Prefetch\ROBRUNLOADER*.pf" >nul 2>&1
+del /q kd2.log "%TEMP%\kd2*.log" "%TEMP%\rr_*.log" >nul 2>&1
 exit /b 0

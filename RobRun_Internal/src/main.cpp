@@ -16,6 +16,7 @@
 #include "settings.h"
 #include "tools.h"
 #include "character_models.h"
+#include "obf_str.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -23,7 +24,7 @@
 // Set by the manual mapper before the image entry point runs. It lives in
 // .data so it is zero before any CRT initialisation; a plain load tells
 // DllMain it was mapped, not loaded, and must not create a thread.
-extern "C" __declspec(dllexport) void* g_rrHandoff = nullptr;
+extern "C" void* g_rrHandoff = nullptr;
 
 namespace {
 
@@ -84,6 +85,7 @@ inline void PublishStatus(HandoffView* view, unsigned long result) {
 // Unity main-thread work chained behind the BuiltInUpdater.Update hook. Both
 // features run on the game's own thread, in order with its updaters.
 void MainThreadFeatureTick() {
+    rr::il2cpp::detail::BeginMemoryAccessEpoch();
     rr::tools::OnMainThreadTick();
     rr::models::OnMainThreadTick();
 }
@@ -101,6 +103,7 @@ int TryLoadProfile() {
 // and from Present on a protected launch; both paths share it so they cannot
 // drift apart.
 void TickWork(bool allowRendererInit) {
+    rr::il2cpp::detail::BeginMemoryAccessEpoch();
     if (g_tickWorkActive.test_and_set(std::memory_order_acquire)) return;
     struct TickWorkRelease {
         ~TickWorkRelease() { g_tickWorkActive.clear(std::memory_order_release); }
@@ -345,7 +348,7 @@ void Tick() {
 
 } // namespace rr::runtime
 
-extern "C" __declspec(dllexport) DWORD WINAPI RobRunBootstrap(LPVOID param) {
+extern "C" DWORD WINAPI RobRunBootstrap(LPVOID param) {
     return InitThread(param);
 }
 
@@ -443,7 +446,7 @@ void Adopt() {
 // Entry used by the manual mapper. DllMain has already run with the CRT, so
 // statics are live. Keep this trivial: it is called from inside Present on the
 // render thread, and the stager is polling for the hooks it publishes here.
-extern "C" __declspec(dllexport) int WINAPI RobRunInternalInit(LPVOID handoff) {
+extern "C" int WINAPI RobRunInternalInit(LPVOID handoff) {
     auto* view = static_cast<HandoffView*>(handoff);
     if (!view || view->magic != kHandoffMagic) return 0;
 
@@ -502,12 +505,12 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
         bool appInitActive = false;
         HKEY windowsKey = nullptr;
         if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
-                          L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+                          RR_WS(L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows"),
                           0, KEY_READ, &windowsKey) == ERROR_SUCCESS) {
             DWORD enabled = 0;
             DWORD size = sizeof(enabled);
             DWORD type = 0;
-            if (RegQueryValueExW(windowsKey, L"LoadAppInit_DLLs", nullptr, &type,
+            if (RegQueryValueExW(windowsKey, RR_WS(L"LoadAppInit_DLLs"), nullptr, &type,
                                  reinterpret_cast<LPBYTE>(&enabled), &size) == ERROR_SUCCESS &&
                 type == REG_DWORD && enabled != 0) {
                 appInitActive = true;
@@ -515,13 +518,13 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
             RegCloseKey(windowsKey);
         }
         wchar_t mode[8]{};
-        if (appInitActive || GetEnvironmentVariableW(L"SC_APPINIT", mode, 8) > 0) {
+        if (appInitActive || GetEnvironmentVariableW(RR_WS(L"SC_APPINIT"), mode, 8) > 0) {
             wchar_t host[MAX_PATH]{};
             const DWORD hostLength = GetModuleFileNameW(nullptr, host, MAX_PATH);
             if (hostLength == 0 || hostLength >= MAX_PATH) return TRUE;
             const wchar_t* hostName = wcsrchr(host, L'\\');
             hostName = hostName ? hostName + 1 : host;
-            if (_wcsicmp(hostName, L"ROB RUN.exe") != 0) return TRUE;
+            if (_wcsicmp(hostName, RR_WS(L"ROB RUN.exe")) != 0) return TRUE;
         }
 
         rr::crash::Install();
@@ -540,7 +543,12 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
         }
         rr::crash::BeginSession(rr::g_cfg.protectedLaunch ? "protected(loaded)" : "direct");
 
-        HANDLE hThread = CreateThread(nullptr, 0, InitThread, nullptr, 0, nullptr);
+        using FnCreateThread = HANDLE(WINAPI*)(LPSECURITY_ATTRIBUTES, SIZE_T, LPTHREAD_START_ROUTINE, LPVOID, DWORD, LPDWORD);
+        HMODULE k32 = GetModuleHandleW(RR_WS(L"kernel32.dll"));
+        const auto createThread = k32
+            ? reinterpret_cast<FnCreateThread>(GetProcAddress(k32, RR_S("CreateThread")))
+            : nullptr;
+        HANDLE hThread = createThread ? createThread(nullptr, 0, InitThread, nullptr, 0, nullptr) : nullptr;
         if (hThread) {
             CloseHandle(hThread);
         }

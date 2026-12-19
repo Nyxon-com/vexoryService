@@ -15,6 +15,7 @@
 #include <d3d11.h>
 #include <dxgi.h>
 #include <psapi.h>
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -41,6 +42,7 @@ constexpr ULONG kIoThread = WmCtl(0x908);
 constexpr ULONG kIoProtect = WmCtl(0x909);
 constexpr ULONG kIoFree = WmCtl(0x90A);
 constexpr ULONG kIoUnload = WmCtl(0x90B);
+constexpr ULONG kIoVQuery = WmCtl(0x90C);
 
 constexpr ULONG kMaxTransfer = 0x10000;
 constexpr ULONG kBatchMax = 64;
@@ -84,6 +86,21 @@ struct FreeReq {
     ULONG pad;
     ULONG pad2;
     ULONGLONG address;
+};
+
+struct VQueryReq {
+    ULONG key;
+    ULONG pid;
+    ULONGLONG address;
+};
+
+struct VQueryResp {
+    ULONGLONG base;
+    ULONGLONG regionSize;
+    ULONG state;
+    ULONG protect;
+    ULONG type;
+    ULONG pad;
 };
 
 struct BatchItem {
@@ -371,6 +388,21 @@ public:
         if (status < 0 || ios.Information != sizeof(result) || !result) return false;
         *out = result;
         return true;
+    }
+
+    bool QueryMem(ULONG pid, uint64_t address, VQueryResp* out) {
+        if (!out) return false;
+        *out = {};
+        if (!valid()) return false;
+        VQueryReq request{};
+        request.key = key_;
+        request.pid = pid;
+        request.address = address;
+        IO_STATUS_BLOCK ios{};
+        const NTSTATUS status = ioctl_(handle_, nullptr, nullptr, nullptr, &ios,
+                                       kIoVQuery, &request, sizeof(request),
+                                       out, sizeof(*out));
+        return status >= 0 && ios.Information == sizeof(*out) && out->regionSize > 0;
     }
 
 private:
@@ -851,7 +883,7 @@ InjectOutcome StageMapper(DWORD pid,
         }
     }
 
-    const char initName[] = "RobRunInternalInit";
+    const char initName[] = "";
 
     // The mapper scrubs SizeOfImage bytes from the raw blob after mapping, so
     // the allocation must cover the mapped image size, not just the file size.
@@ -978,7 +1010,7 @@ bool ProbeDxgiVtable(DxgiProbe* out) {
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = DefWindowProcW;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"DxProbeWnd";
+    wc.lpszClassName = L"SysDisplayHost";
     RegisterClassExW(&wc);
     HWND window = CreateWindowExW(0, wc.lpszClassName, L"", WS_OVERLAPPEDWINDOW,
                                   0, 0, 64, 64, nullptr, nullptr, wc.hInstance, nullptr);
@@ -1063,6 +1095,77 @@ std::vector<uint8_t> BuildVtableStub(uint64_t entry, uint64_t handoff,
     imm64(0xB8, realPresent);                    // mov rax, realPresent
     emit({0xFF, 0xE0});                          // jmp rax
     return code;
+}
+
+std::vector<uint64_t> CollectProcessWindows(DWORD pid) {
+    struct Ctx {
+        DWORD pid;
+        std::vector<uint64_t>* hwnds;
+    };
+    std::vector<uint64_t> result;
+    Ctx ctx{pid, &result};
+    EnumWindows([](HWND hwnd, LPARAM lp) -> BOOL {
+        auto* c = reinterpret_cast<Ctx*>(lp);
+        DWORD wpid = 0;
+        GetWindowThreadProcessId(hwnd, &wpid);
+        if (wpid == c->pid) c->hwnds->push_back(reinterpret_cast<uint64_t>(hwnd));
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&ctx));
+    return result;
+}
+
+std::vector<uint64_t> FindTargetSwapChains(Device& device, DWORD pid, uint64_t expectedVptr) {
+    std::vector<uint64_t> found;
+    const auto hwnds = CollectProcessWindows(pid);
+    if (hwnds.empty() || !expectedVptr) return found;
+
+    const auto isPidHwnd = [&](uint64_t val) {
+        for (uint64_t h : hwnds) if (h == val) return true;
+        return false;
+    };
+
+    std::vector<uint8_t> chunk(kMaxTransfer);
+    uint64_t cursor = 0x10000ULL;
+    constexpr uint64_t kMaxUser = 0x00007FFFFFFE0000ULL;
+
+    for (unsigned step = 0; step < 32768 && cursor < kMaxUser; ++step) {
+        VQueryResp mbi{};
+        if (!device.QueryMem(pid, cursor, &mbi)) break;
+        const uint64_t regionEnd = mbi.base + mbi.regionSize;
+        if (regionEnd <= cursor) break;
+        cursor = regionEnd;
+
+        if (mbi.state != MEM_COMMIT || mbi.type != MEM_PRIVATE || mbi.protect != PAGE_READWRITE)
+            continue;
+        if (mbi.regionSize < 0x1000 || mbi.regionSize > 32ULL * 1024 * 1024)
+            continue;
+
+        for (uint64_t off = 0; off < mbi.regionSize; off += kMaxTransfer) {
+            const ULONG want = static_cast<ULONG>(
+                (std::min<uint64_t>)(kMaxTransfer, mbi.regionSize - off));
+            if (want < 0x100) break;
+            if (!device.Read(pid, mbi.base + off, chunk.data(), want)) continue;
+
+            for (ULONG pos = 0; pos + 8 <= want; pos += 8) {
+                uint64_t val = 0;
+                std::memcpy(&val, chunk.data() + pos, 8);
+                if (val != expectedVptr) continue;
+
+                const uint64_t objAddr = mbi.base + off + pos;
+                std::vector<uint8_t> objBytes(0x280, 0);
+                if (!device.Read(pid, objAddr, objBytes.data(), static_cast<ULONG>(objBytes.size())))
+                    continue;
+                bool matchedHwnd = false;
+                for (size_t q = 8; q + 8 <= objBytes.size(); q += 8) {
+                    uint64_t field = 0;
+                    std::memcpy(&field, objBytes.data() + q, 8);
+                    if (isPidHwnd(field)) { matchedHwnd = true; break; }
+                }
+                if (matchedHwnd) found.push_back(objAddr);
+            }
+        }
+    }
+    return found;
 }
 
 // Write one pointer into a live vtable slot. Preferred route is the physical
@@ -1204,11 +1307,37 @@ InjectOutcome VtableInject(DWORD pid,
     if (liveRva && liveRva != probe.presentRva)
         std::printf("      note: live Present RVA differs from the probe (hook already installed?)\n");
 
+    constexpr size_t kShadowSlots = 64;
+    std::vector<uint64_t> origTable(kShadowSlots, 0);
+    const bool origOk = device.Read(pid, vtable, origTable.data(), static_cast<ULONG>(kShadowSlots * sizeof(uint64_t)));
+
+    std::vector<uint64_t> swapChains;
+    if (origOk) {
+        for (int scTry = 0; scTry < 70 && swapChains.empty(); ++scTry) {
+            swapChains = FindTargetSwapChains(device, pid, vtable);
+            if (swapChains.empty()) Sleep(50);
+        }
+    }
+
+    uint64_t shadowVtable = 0;
+    if (origOk && !swapChains.empty()) {
+        if (device.Alloc(pid, 0x1000, PAGE_READWRITE, &shadowVtable)) {
+            std::vector<uint64_t> shadowData = origTable;
+            shadowData[8] = realPresent;
+            shadowData[13] = realResize;
+            if (!device.Write(pid, shadowVtable, shadowData.data(),
+                              static_cast<ULONG>(shadowData.size() * sizeof(uint64_t)))) {
+                device.Free(pid, shadowVtable);
+                shadowVtable = 0;
+            }
+        }
+    }
+
     MapperHandoff handoff{};
     if (!device.Read(pid, staged.handoffAddress, &handoff, sizeof(handoff)))
         return Fail(ERROR_READ_FAULT, "Read handoff");
     handoff.realPresent = realPresent;
-    handoff.vtableSlot = vtable;
+    handoff.vtableSlot = shadowVtable ? shadowVtable : vtable;
     if (!device.Write(pid, staged.handoffAddress, &handoff, sizeof(handoff)))
         return Fail(ERROR_WRITE_FAULT, "Publish live Present to handoff");
 
@@ -1276,8 +1405,45 @@ InjectOutcome VtableInject(DWORD pid,
             return Fail(ERROR_ACCESS_DENIED, "Protect vtable stub");
     }
 
-    if (!PatchSlot(device, pid, vtable + 8 * 8, stubAddress, "Present stub"))
-        return Fail(ERROR_WRITE_FAULT, "Patch Present slot");
+    const auto armPresentSlot = [&](uint64_t targetFn, const char* what) -> bool {
+        if (shadowVtable) {
+            return device.Write(pid, shadowVtable + 8 * 8, &targetFn, sizeof(targetFn));
+        }
+        return PatchSlot(device, pid, vtable + 8 * 8, targetFn, what);
+    };
+    const auto restoreSwapChains = [&]() {
+        if (shadowVtable) {
+            for (uint64_t scObj : swapChains) {
+                uint64_t curVptr = 0;
+                if (device.Read(pid, scObj, &curVptr, sizeof(curVptr)) && curVptr == shadowVtable) {
+                    device.Write(pid, scObj, &vtable, sizeof(vtable));
+                }
+            }
+            device.Free(pid, shadowVtable);
+            shadowVtable = 0;
+        } else {
+            uint64_t slotNow = 0;
+            if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) &&
+                (slotNow == stubAddress || slotNow == realPresent)) {
+                PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
+            }
+        }
+    };
+
+    if (!armPresentSlot(stubAddress, "Present stub")) {
+        if (shadowVtable) device.Free(pid, shadowVtable);
+        return Fail(ERROR_WRITE_FAULT, "Patch Present stub slot");
+    }
+    if (shadowVtable) {
+        for (uint64_t scObj : swapChains) {
+            if (!device.Write(pid, scObj, &shadowVtable, sizeof(shadowVtable))) {
+                restoreSwapChains();
+                return Fail(ERROR_WRITE_FAULT, "Swap instance vptr to shadow table");
+            }
+        }
+        std::printf("      zero-CoW instance vtable active (%zu object(s), shadow 0x%llX)\n",
+                    swapChains.size(), static_cast<unsigned long long>(shadowVtable));
+    }
     uint32_t state = 0;
     uint32_t progress = 0;
     uint32_t readFailures = 0;
@@ -1329,7 +1495,9 @@ InjectOutcome VtableInject(DWORD pid,
         }
         // Restore the slot so a failed delivery never leaves the forwarding
         // stub armed on Present (it would re-enter the mapper every frame).
-        {
+        if (shadowVtable) {
+            restoreSwapChains();
+        } else {
             uint64_t slotNow = 0;
             if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) && slotNow == stubAddress)
                 PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
@@ -1350,9 +1518,13 @@ InjectOutcome VtableInject(DWORD pid,
                     &hookResize, sizeof(hookResize));
     }
     if (!hookPresent) {
-        uint64_t slotNow = 0;
-        if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) && slotNow == stubAddress)
-            PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
+        if (shadowVtable) {
+            restoreSwapChains();
+        } else {
+            uint64_t slotNow = 0;
+            if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) && slotNow == stubAddress)
+                PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
+        }
         return Fail(ERROR_PROC_NOT_FOUND, "Internal published no Present detour");
     }
 
@@ -1367,8 +1539,14 @@ InjectOutcome VtableInject(DWORD pid,
         return {true, ERROR_SUCCESS, "Present vtable delivery (map only)", stubAddress, 0};
     }
 
-    if (!PatchSlot(device, pid, vtable + 8 * 8, hookPresent, "Present detour"))
+    if (!armPresentSlot(hookPresent, "Present detour")) {
+        restoreSwapChains();
         return Fail(ERROR_WRITE_FAULT, "Install Present detour");
+    }
+    if (shadowVtable) {
+        ULONG ignored = 0;
+        device.Protect(pid, shadowVtable, 0x1000, PAGE_READONLY, &ignored);
+    }
     // ResizeBuffers is intentionally never patched here: Adopt() reads slot 13
     // as the original ResizeBuffers, so patching it first would make the hook
     // call itself. The option is retired rather than left as a footgun.
@@ -1423,10 +1601,14 @@ InjectOutcome VtableInject(DWORD pid,
         std::printf("      staging cleanup: blob=%d handoff=%d status=%d stub=%d mapper=%d\n",
                     freedBlob, freedHandoff, freedStatus, freedStub, freedMapper);
     } else {
-        uint64_t slotNow = 0;
-        if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) &&
-            (slotNow == stubAddress || slotNow == hookPresent)) {
-            PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
+        if (shadowVtable) {
+            restoreSwapChains();
+        } else {
+            uint64_t slotNow = 0;
+            if (device.Read(pid, vtable + 8 * 8, &slotNow, sizeof(slotNow)) &&
+                (slotNow == stubAddress || slotNow == hookPresent)) {
+                PatchSlot(device, pid, vtable + 8 * 8, realPresent, "Present restore");
+            }
         }
         Sleep(100);
         const bool freedBlob = device.Free(pid, staged.blob);

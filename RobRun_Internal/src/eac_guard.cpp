@@ -4,6 +4,7 @@
 #include "il2cpp.h"
 #include "hook_engine.h"
 #include "diagnostics.h"
+#include "obf_str.h"
 #include <windows.h>
 #include <atomic>
 #include <cstring>
@@ -31,12 +32,9 @@ bool HasClassName(void* object, const char* expectedClass) {
     il2cpp::Il2CppClass* klass = nullptr;
     if (!il2cpp::SafeReadPtr(object, reinterpret_cast<void**>(&klass)) || !klass) return false;
     if (!il2cpp::g_api.class_get_name) return false;
-    __try {
-        const char* name = il2cpp::g_api.class_get_name(klass);
-        return name && std::strcmp(name, expectedClass) == 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
+    const char* name = nullptr;
+    if (!il2cpp::RunGuarded([&]() { name = il2cpp::g_api.class_get_name(klass); }) || !name) return false;
+    return std::strcmp(name, expectedClass) == 0;
 }
 
 bool ReadValidatedObjectPtr(
@@ -82,13 +80,13 @@ bool ClearFlagByte(void* object, const char* expectedClass, const char* fieldNam
 
 bool ClearEosOptionsAntiCheat(void* options) {
     void* eosOpts = nullptr;
-    if (!ReadValidatedObjectPtr(options, "Options", "EosOptions", offsets::field::Options_EosOptions, &eosOpts))
+    if (!ReadValidatedObjectPtr(options, RR_S("Options"), RR_S("EosOptions"), offsets::field::Options_EosOptions, &eosOpts))
         return false;
-    return ClearFlagByte(eosOpts, "EosOptions", "HasAntiCheat", offsets::field::EosOptions_HasAntiCheat);
+    return ClearFlagByte(eosOpts, RR_S("EosOptions"), RR_S("HasAntiCheat"), offsets::field::EosOptions_HasAntiCheat);
 }
 
 bool ClearEosGlobalModelAntiCheat(void* eosGlobalModel) {
-    return ClearFlagByte(eosGlobalModel, "EosGlobalModel", "HasAntiCheat", offsets::field::EosGlobalModel_HasAntiCheat);
+    return ClearFlagByte(eosGlobalModel, RR_S("EosGlobalModel"), RR_S("HasAntiCheat"), offsets::field::EosGlobalModel_HasAntiCheat);
 }
 
 void* Hook_EosInitializerInitialize(void* thisPtr, void* options, void* eosConfig, const void* method) {
@@ -96,7 +94,7 @@ void* Hook_EosInitializerInitialize(void* thisPtr, void* options, void* eosConfi
         const bool optCleared = ClearEosOptionsAntiCheat(options);
         void* eosModel = nullptr;
         bool modelCleared = false;
-        if (ReadValidatedObjectPtr(thisPtr, "EosInitializer", "_model", offsets::field::EosInitializer_Model, &eosModel)) {
+        if (ReadValidatedObjectPtr(thisPtr, RR_S("EosInitializer"), RR_S("_model"), offsets::field::EosInitializer_Model, &eosModel)) {
             modelCleared = ClearEosGlobalModelAntiCheat(eosModel);
         }
         if (g_status.unityEntry) {
@@ -156,19 +154,19 @@ void MaintainStartupGuard(void* unityEntry) {
     if (!g_cfg.guardEosAntiCheatStartup || !unityEntry) return;
 
     void* viewContainer = nullptr;
-    if (ReadValidatedObjectPtr(unityEntry, "UnityEntry", "_viewContainer", offsets::field::UnityEntry_ViewContainer, &viewContainer)) {
+    if (ReadValidatedObjectPtr(unityEntry, RR_S("UnityEntry"), RR_S("_viewContainer"), offsets::field::UnityEntry_ViewContainer, &viewContainer)) {
         void* options = nullptr;
-        if (ReadValidatedObjectPtr(viewContainer, "ViewContainer", "<Options>k__BackingField", offsets::field::ViewContainer_Options, &options)) {
+        if (ReadValidatedObjectPtr(viewContainer, RR_S("ViewContainer"), RR_S("<Options>k__BackingField"), offsets::field::ViewContainer_Options, &options)) {
             ClearEosOptionsAntiCheat(options);
         }
     }
 
     void* game = nullptr;
-    if (ReadValidatedObjectPtr(unityEntry, "UnityEntry", "_game", offsets::field::UnityEntry_Game, &game)) {
+    if (ReadValidatedObjectPtr(unityEntry, RR_S("UnityEntry"), RR_S("_game"), offsets::field::UnityEntry_Game, &game)) {
         void* builtInModel = nullptr;
-        if (ReadValidatedObjectPtr(game, "Game", "<BuiltInModel>k__BackingField", offsets::field::Game_BuiltInModel, &builtInModel)) {
+        if (ReadValidatedObjectPtr(game, RR_S("Game"), RR_S("<BuiltInModel>k__BackingField"), offsets::field::Game_BuiltInModel, &builtInModel)) {
             void* eosGlobalModel = nullptr;
-            if (ReadValidatedObjectPtr(builtInModel, "BuiltInModel", "EosGlobalModel", offsets::field::BuiltInModel_EosGlobalModel, &eosGlobalModel)) {
+            if (ReadValidatedObjectPtr(builtInModel, RR_S("BuiltInModel"), RR_S("EosGlobalModel"), offsets::field::BuiltInModel_EosGlobalModel, &eosGlobalModel)) {
                 ClearEosGlobalModelAntiCheat(eosGlobalModel);
             }
         }
@@ -196,11 +194,11 @@ bool Initialize() {
         return false;
     };
 
-    auto* iEosInitCls = il2cpp::FindClass("Game.dll", "Game.Start", "IEosInitializer");
-    auto* eosInitCls = il2cpp::FindClass("Game.dll", "Game.Start", "EosInitializer");
+    auto* iEosInitCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.Start"), RR_S("IEosInitializer"));
+    auto* eosInitCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.Start"), RR_S("EosInitializer"));
     const il2cpp::MethodInfo* mEosInit = nullptr;
     if (eosInitCls) {
-        mEosInit = il2cpp::FindMethod(eosInitCls, "Initialize", 2);
+        mEosInit = il2cpp::FindMethod(eosInitCls, RR_S("Initialize"), 2);
         installMethodHook(mEosInit, reinterpret_cast<void*>(&Hook_EosInitializerInitialize), reinterpret_cast<void**>(&oEosInitializerInit));
         if (iEosInitCls && mEosInit && il2cpp::PatchClassInterfaceSlot(
                 eosInitCls,
@@ -213,10 +211,10 @@ bool Initialize() {
         }
     }
 
-    auto* iUpdaterCls = il2cpp::FindClassAnyImage("Core.Updater", "IUpdater");
-    auto* secCls = il2cpp::FindClass("Game.dll", "Game.Network", "SecurityViolationCheckUpdater");
+    auto* iUpdaterCls = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"));
+    auto* secCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.Network"), RR_S("SecurityViolationCheckUpdater"));
     if (g_cfg.guardSecurityViolation && secCls) {
-        const il2cpp::MethodInfo* mSec = il2cpp::FindMethod(secCls, "Update", 0);
+        const il2cpp::MethodInfo* mSec = il2cpp::FindMethod(secCls, RR_S("Update"), 0);
         installMethodHook(mSec, reinterpret_cast<void*>(&Hook_SecurityViolationCheckUpdate), reinterpret_cast<void**>(&oSecurityCheckUpdate));
         if (iUpdaterCls && mSec && il2cpp::PatchClassInterfaceSlot(
                 secCls,
@@ -229,12 +227,12 @@ bool Initialize() {
         }
     }
 
-    auto* repCls = il2cpp::FindClass("Game.dll", "Game.ClientBuildInspector", "PlayerInfoReporter");
+    auto* repCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.ClientBuildInspector"), RR_S("PlayerInfoReporter"));
     const il2cpp::MethodInfo* mRep = nullptr;
     if (repCls) {
-        mRep = il2cpp::FindMethod(repCls, "Report", 1);
+        mRep = il2cpp::FindMethod(repCls, RR_S("Report"), 1);
         installMethodHook(mRep, reinterpret_cast<void*>(&Hook_PlayerInfoReport), reinterpret_cast<void**>(&oPlayerInfoReport));
-        auto* iRepCls = il2cpp::FindClass("Game.dll", "Game.ClientBuildInspector", "IClientBuildInspectorReporter");
+        auto* iRepCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.ClientBuildInspector"), RR_S("IClientBuildInspectorReporter"));
         if (iRepCls && mRep && il2cpp::PatchClassInterfaceSlot(
                 repCls,
                 iRepCls,
@@ -246,23 +244,23 @@ bool Initialize() {
         }
     }
 
-    auto* procCls = il2cpp::FindClass("Game.dll", "Game.Start", "StartGameProcessor");
+    auto* procCls = il2cpp::FindClass(RR_S("Game.dll"), RR_S("Game.Start"), RR_S("StartGameProcessor"));
     const il2cpp::MethodInfo* mSend = nullptr;
     const il2cpp::MethodInfo* mCb = nullptr;
     if (procCls) {
-        mSend = il2cpp::FindMethod(procCls, "SendViolationType", 1);
-        mCb = il2cpp::FindMethod(procCls, "<Process>b__14_0", 1);
+        mSend = il2cpp::FindMethod(procCls, RR_S("SendViolationType"), 1);
+        mCb = il2cpp::FindMethod(procCls, RR_S("<Process>b__14_0"), 1);
         installMethodHook(mSend, reinterpret_cast<void*>(&Hook_SendViolationType), reinterpret_cast<void**>(&oSendViolation));
         installMethodHook(mCb, reinterpret_cast<void*>(&Hook_OnIntegrityViolated), reinterpret_cast<void**>(&oIntegrityCb));
     }
 
     auto* entryCls = il2cpp::FindClass(
-        "EpicOnlineServices.SDK.dll",
-        "Epic.OnlineServices.AntiCheatClient",
-        "OnClientIntegrityViolatedCallbackInternalImplementation");
+        RR_S("EpicOnlineServices.SDK.dll"),
+        RR_S("Epic.OnlineServices.AntiCheatClient"),
+        RR_S("OnClientIntegrityViolatedCallbackInternalImplementation"));
     const il2cpp::MethodInfo* mEntry = nullptr;
     if (entryCls) {
-        mEntry = il2cpp::FindMethod(entryCls, "EntryPoint", 1);
+        mEntry = il2cpp::FindMethod(entryCls, RR_S("EntryPoint"), 1);
         installMethodHook(mEntry, reinterpret_cast<void*>(&Hook_OnEosIntegrityEntryPoint), reinterpret_cast<void**>(&oEosEntryPoint));
     }
 

@@ -38,6 +38,7 @@ add_library(RobRunInternal SHARED
     src/weapon.cpp
     src/renderer.cpp
     src/menu.cpp
+    src/input.cpp
 )
 
 target_include_directories(RobRunInternal PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -49,20 +50,20 @@ target_link_options(RobRunInternal PRIVATE
     "/DEBUG:NONE"
     "$<$<CONFIG:Release>:/Brepro>"
     "$<$<CONFIG:Release>:/MANIFEST:NO>"
-    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/exports.def"
     "/MAP:${CMAKE_CURRENT_BINARY_DIR}/RobRunInternal.map" "/MAPINFO:EXPORTS")
 # Function-local statics normally need the CRT's per-thread init guard, which
 # lives in TLS. A manually mapped image has no TLS block registered with the
 # loader, so the guard faults on first use; without thread-safe statics the
 # compiler emits a plain flag byte and the runtime works as intended (all
 # statics here are touched from the single render thread anyway).
-target_compile_options(RobRunInternal PRIVATE /Zc:threadSafeInit- "$<$<CONFIG:Release>:/Brepro>")
+target_compile_options(RobRunInternal PRIVATE /Zc:threadSafeInit- /GR- "$<$<CONFIG:Release>:/Brepro>")
 # Keep diagnostic format strings and feature chatter out of the production
 # image; unit test targets still compile the full logging implementation.
 target_compile_definitions(RobRunInternal PRIVATE RR_QUIET_DIAGNOSTICS)
 set_target_properties(RobRunInternal PROPERTIES
     OUTPUT_NAME "RobRunInternal"
     PREFIX ""
+    LINK_FLAGS "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/exports.def"
 )
 # MSVC 2022 still emits an IMAGE_DEBUG_TYPE_POGO directory with /DEBUG:NONE;
 # strip it after link so the mapped image carries no debug directory.
@@ -82,8 +83,8 @@ add_executable(RobRunLoader
 target_include_directories(RobRunLoader PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/KernelDelivery/inject)
 target_link_libraries(RobRunLoader PRIVATE kernel32 user32 advapi32 shell32 psapi d3d11 dxgi)
 if(MSVC)
-    target_compile_options(RobRunLoader PRIVATE /WX "$<$<CONFIG:Release>:/Brepro>")
-    target_link_options(RobRunLoader PRIVATE "$<$<CONFIG:Release>:/Brepro>")
+    target_compile_options(RobRunLoader PRIVATE /WX /GR- "$<$<CONFIG:Release>:/Brepro>")
+    target_link_options(RobRunLoader PRIVATE "/DEBUG:NONE" "/MANIFEST:NO" "$<$<CONFIG:Release>:/Brepro>")
 endif()
 set_target_properties(RobRunLoader PROPERTIES
     OUTPUT_NAME "RobRunLoader"
@@ -129,7 +130,7 @@ if(RR_BUILD_TESTS)
     add_executable(RREacGuardTests tests/eac_guard_tests.cpp src/eac_guard.cpp src/hook_engine.cpp)
     target_include_directories(RREacGuardTests PRIVATE src)
     add_test(NAME eac_guard_security_surfacing COMMAND RREacGuardTests)
-        add_executable(RRRendererTests tests/renderer_tests.cpp src/renderer.cpp src/menu.cpp
+        add_executable(RRRendererTests tests/renderer_tests.cpp src/renderer.cpp src/menu.cpp src/input.cpp
         src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/character_models.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
         src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp)
     target_include_directories(RRRendererTests PRIVATE src)
@@ -138,7 +139,7 @@ if(RR_BUILD_TESTS)
     add_test(NAME renderer_lifecycle COMMAND RRRendererTests)
     add_executable(RRFeatureTests tests/feature_tests.cpp tests/feature_stubs.cpp
         src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
-        src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp)
+        src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp src/input.cpp)
     target_include_directories(RRFeatureTests PRIVATE src)
     target_compile_definitions(RRFeatureTests PRIVATE RR_AIM_CONTROL_TESTING)
     target_link_libraries(RRFeatureTests PRIVATE user32)
@@ -170,7 +171,7 @@ if(RR_BUILD_TESTS)
     add_executable(RRESPVisualTests tests/esp_visuals_tests.cpp src/esp_visuals.cpp)
     target_include_directories(RRESPVisualTests PRIVATE src)
     add_test(NAME esp_layout_and_styling COMMAND RRESPVisualTests)
-    add_executable(RRAimControlTests tests/aim_control_tests.cpp src/aim_control.cpp src/hook_engine.cpp)
+    add_executable(RRAimControlTests tests/aim_control_tests.cpp src/aim_control.cpp src/hook_engine.cpp src/input.cpp)
     target_include_directories(RRAimControlTests PRIVATE src)
     target_compile_definitions(RRAimControlTests PRIVATE RR_AIM_CONTROL_TESTING)
     target_link_libraries(RRAimControlTests PRIVATE user32)
@@ -186,7 +187,7 @@ if(RR_BUILD_TESTS)
     target_include_directories(RRTargetVisibilityTests PRIVATE src)
     target_link_libraries(RRTargetVisibilityTests PRIVATE user32)
     add_test(NAME target_shot_obstructions COMMAND RRTargetVisibilityTests)
-    add_executable(RRNoclipSafetyTests tests/noclip_safety_tests.cpp src/noclip.cpp)
+    add_executable(RRNoclipSafetyTests tests/noclip_safety_tests.cpp src/noclip.cpp src/input.cpp)
     target_include_directories(RRNoclipSafetyTests PRIVATE src)
     target_link_libraries(RRNoclipSafetyTests PRIVATE user32)
     add_test(NAME noclip_body_lifecycle COMMAND RRNoclipSafetyTests)

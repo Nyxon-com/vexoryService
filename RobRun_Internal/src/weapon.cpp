@@ -2,6 +2,8 @@
 #include "config.h"
 #include "il2cpp.h"
 #include "hook_engine.h"
+#include "obf_str.h"
+#include <atomic>
 
 namespace rr::weapon {
 namespace {
@@ -48,8 +50,8 @@ void HookSpreadTick(void* object, void* tick, const void* method) {
 }
 
 bool InstallTick(TickHook& state, const char* className, Tick detour) {
-    auto* klass = il2cpp::FindClass("Models.dll", "Models.Systems", className);
-    const auto* method = il2cpp::FindMethod(klass, "Tick", 1);
+    auto* klass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Systems"), className);
+    const auto* method = il2cpp::FindMethod(klass, RR_S("Tick"), 1);
     if (!method) return state.metadataInstalled || state.nativeInstalled;
     if (!state.target) {
         state.target = reinterpret_cast<uintptr_t>(il2cpp::GetMethodPointer(method));
@@ -76,8 +78,8 @@ bool InstallTick(TickHook& state, const char* className, Tick detour) {
 } // namespace
 
 bool Initialize() {
-    const bool args = InstallTick(g_argsTick, "WeaponSpreadArgsSystem", &HookArgsTick);
-    const bool spread = InstallTick(g_spreadTick, "WeaponSpreadSystem", &HookSpreadTick);
+    const bool args = InstallTick(g_argsTick, RR_S("WeaponSpreadArgsSystem"), &HookArgsTick);
+    const bool spread = InstallTick(g_spreadTick, RR_S("WeaponSpreadSystem"), &HookSpreadTick);
     return args && spread;
 }
 

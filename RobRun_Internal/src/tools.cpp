@@ -3,6 +3,7 @@
 #include "diagnostics.h"
 #include "hook_engine.h"
 #include "il2cpp.h"
+#include "obf_str.h"
 #include <atomic>
 #include <mutex>
 
@@ -140,10 +141,10 @@ bool Initialize() {
     if (!g_cfg.allowInlineFallbacks || g_cfg.protectedLaunch) {
         // Data-hook-only mode (protected launch): patch RevealContainerModel's
         // heap IRevealContainerModel vtable entries with zero .text writes.
-        auto* containerClass = il2cpp::FindClass("Global.dll", "Game.Global.Inventory.Reveal.Models", "RevealContainerModel");
-        const auto* containsMethod = il2cpp::FindMethod(containerClass, "ContainsKey", 1);
-        const auto* countMethod = il2cpp::FindMethod(containerClass, "get_RevealingCount", 0);
-        const auto* clearMethod = il2cpp::FindMethod(containerClass, "Clear", 0);
+        auto* containerClass = il2cpp::FindClass(RR_S("Global.dll"), RR_S("Game.Global.Inventory.Reveal.Models"), RR_S("RevealContainerModel"));
+        const auto* containsMethod = il2cpp::FindMethod(containerClass, RR_S("ContainsKey"), 1);
+        const auto* countMethod = il2cpp::FindMethod(containerClass, RR_S("get_RevealingCount"), 0);
+        const auto* clearMethod = il2cpp::FindMethod(containerClass, RR_S("Clear"), 0);
         void* containsTarget = il2cpp::GetMethodPointer(containsMethod);
         if (!containerClass || !containsMethod || !containsTarget) {
             g_state.store(State::Unsupported, std::memory_order_relaxed);
@@ -182,11 +183,11 @@ bool Initialize() {
         return g_hooked.load(std::memory_order_acquire);
     }
 
-    auto* extensions = il2cpp::FindClass("Battle.dll", "Game.Battle.Inventory.Reveal", "InventoryRevealExtensions");
-    auto* models = il2cpp::FindClass("Global.dll", "Game.Global.Inventory.Reveal.Models", "InventoryRevealModels");
-    auto* dummyClass = il2cpp::FindClass("Global.dll", "Game.Global.Inventory.Reveal.Models", "DummyRevealContainerModel");
-    const auto* reveal = il2cpp::FindMethod(extensions, "GetRevealModel", 3);
-    const auto* dummy = il2cpp::FindMethod(models, "get_Dummy", 0);
+    auto* extensions = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.Inventory.Reveal"), RR_S("InventoryRevealExtensions"));
+    auto* models = il2cpp::FindClass(RR_S("Global.dll"), RR_S("Game.Global.Inventory.Reveal.Models"), RR_S("InventoryRevealModels"));
+    auto* dummyClass = il2cpp::FindClass(RR_S("Global.dll"), RR_S("Game.Global.Inventory.Reveal.Models"), RR_S("DummyRevealContainerModel"));
+    const auto* reveal = il2cpp::FindMethod(extensions, RR_S("GetRevealModel"), 3);
+    const auto* dummy = il2cpp::FindMethod(models, RR_S("get_Dummy"), 0);
     void* target = il2cpp::GetMethodPointer(reveal);
     void* getter = il2cpp::GetMethodPointer(dummy);
     if (!target || !getter || !dummyClass || target == getter) {
@@ -232,9 +233,9 @@ void OnMainThreadTick() {
     }
     if (!Enabled() || !il2cpp::g_api.initialized || !g_status.battleModel) return;
     if (!g_revealContainerClass) {
-        g_revealContainerClass = il2cpp::FindClass("Global.dll", "Game.Global.Inventory.Reveal.Models", "RevealContainerModel");
+        g_revealContainerClass = il2cpp::FindClass(RR_S("Global.dll"), RR_S("Game.Global.Inventory.Reveal.Models"), RR_S("RevealContainerModel"));
         if (g_revealContainerClass) {
-            g_clearMethod = il2cpp::FindMethod(g_revealContainerClass, "Clear", 0);
+            g_clearMethod = il2cpp::FindMethod(g_revealContainerClass, RR_S("Clear"), 0);
             g_clearContainer = reinterpret_cast<ClearContainerFn>(il2cpp::GetMethodPointer(g_clearMethod));
         }
     }
@@ -243,11 +244,11 @@ void OnMainThreadTick() {
     void* dialogModel = nullptr;
     void* currentInventory = nullptr;
     void* revealContainer = nullptr;
-    if (!il2cpp::ReadInstancePointer(g_status.battleModel, "<InventoryDialogModel>k__BackingField", &dialogModel) || !dialogModel)
+    if (!il2cpp::ReadInstancePointer(g_status.battleModel, RR_S("<InventoryDialogModel>k__BackingField"), &dialogModel) || !dialogModel)
         return;
-    if (!il2cpp::ReadInstancePointer(dialogModel, "<CurrentInventoryModel>k__BackingField", &currentInventory) || !currentInventory)
+    if (!il2cpp::ReadInstancePointer(dialogModel, RR_S("<CurrentInventoryModel>k__BackingField"), &currentInventory) || !currentInventory)
         return;
-    if (!il2cpp::ReadInstancePointer(currentInventory, "<RevealContainerModel>k__BackingField", &revealContainer) || !revealContainer)
+    if (!il2cpp::ReadInstancePointer(currentInventory, RR_S("<RevealContainerModel>k__BackingField"), &revealContainer) || !revealContainer)
         return;
 
     if (TryClearRevealContainer(revealContainer)) {

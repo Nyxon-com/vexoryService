@@ -375,6 +375,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\tests\renderer_tests.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\renderer.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\menu.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\input.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\eac_guard.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\noclip.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\aimbot.cpp" />

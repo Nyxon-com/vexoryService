@@ -3,6 +3,7 @@
 #include "hook_engine.h"
 #include "il2cpp.h"
 #include "target_visibility.h"
+#include "obf_str.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -107,15 +108,15 @@ void* LocalInput() {
 }
 bool LayoutMatches(il2cpp::Il2CppClass* klass) {
     if (!klass || !il2cpp::g_api.class_get_field_from_name || !il2cpp::g_api.field_get_offset) return false;
-    struct Expected { const char* name; uint32_t offset; };
-    constexpr Expected fields[]{
-        {"_lookDirection", kLookDirection}, {"<IsLookDirectionChanged>k__BackingField", kLookChanged},
-        {"<IsShot>k__BackingField", kIsShot}, {"<ShotLookOffset>k__BackingField", kShotLookOffset}
+    static constexpr struct { rr::obf::FixedBlob<char, 64> name; uint32_t offset; } fields[]{
+        {RR_TBL("_lookDirection"), kLookDirection}, {RR_TBL("<IsLookDirectionChanged>k__BackingField"), kLookChanged},
+        {RR_TBL("<IsShot>k__BackingField"), kIsShot}, {RR_TBL("<ShotLookOffset>k__BackingField"), kShotLookOffset}
     };
     bool matched = true;
     if (!il2cpp::RunGuarded([&]() {
         for (const auto& expected : fields) {
-            const auto* field = il2cpp::g_api.class_get_field_from_name(klass, expected.name);
+            const auto dec = expected.name.Dec();
+            const auto* field = il2cpp::g_api.class_get_field_from_name(klass, dec.c_str());
             if (!field || il2cpp::g_api.field_get_offset(const_cast<il2cpp::FieldInfo*>(field)) != expected.offset) {
                 matched = false;
                 return;
@@ -187,44 +188,44 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
         s_layoutResolved = true;
         il2cpp::Il2CppClass* privateClass = nullptr;
         il2cpp::SafeReadPtr(privateModel, reinterpret_cast<void**>(&privateClass));
-        auto* camClass = il2cpp::FindClass("Models.dll", "Models.Models.BattleCharacterCamera", "BattleCharacterCameraModel");
-        auto* aimingClass = il2cpp::FindClass("Models.dll", "Models.Models.Aiming", "AimingModel");
-        auto* cfgClass = il2cpp::FindClass("Models.dll", "Models.References.Character", "BattleCharacterConfig");
-        auto* tripodClass = il2cpp::FindClass("Models.dll", "Models.References", "TripodDescription");
+        auto* camClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.BattleCharacterCamera"), RR_S("BattleCharacterCameraModel"));
+        auto* aimingClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.Aiming"), RR_S("AimingModel"));
+        auto* cfgClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Character"), RR_S("BattleCharacterConfig"));
+        auto* tripodClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References"), RR_S("TripodDescription"));
         uint32_t heightBoxed = 0, shoulderBoxed = 0, handBoxed = 0, distBoxed = 0;
         if (privateClass && camClass && cfgClass && tripodClass &&
-            ResolveFieldOffset(privateClass, "<CameraModel>k__BackingField", s_offCameraModel) &&
-            ResolveFieldOffset(camClass, "_battleCharacterConfig", s_offConfig) &&
-            ResolveFieldOffset(camClass, "_aimingModel", s_offAimingModel) &&
-            ResolveFieldOffset(cfgClass, "<CameraStand>k__BackingField", s_offCameraStand) &&
-            ResolveFieldOffset(cfgClass, "<CameraCrouch>k__BackingField", s_offCameraCrouch) &&
-            ResolveFieldOffset(tripodClass, "<Height>k__BackingField", heightBoxed) &&
-            ResolveFieldOffset(tripodClass, "<ShoulderOffset>k__BackingField", shoulderBoxed) &&
-            ResolveFieldOffset(tripodClass, "<Hand>k__BackingField", handBoxed)) {
+            ResolveFieldOffset(privateClass, RR_S("<CameraModel>k__BackingField"), s_offCameraModel) &&
+            ResolveFieldOffset(camClass, RR_S("_battleCharacterConfig"), s_offConfig) &&
+            ResolveFieldOffset(camClass, RR_S("_aimingModel"), s_offAimingModel) &&
+            ResolveFieldOffset(cfgClass, RR_S("<CameraStand>k__BackingField"), s_offCameraStand) &&
+            ResolveFieldOffset(cfgClass, RR_S("<CameraCrouch>k__BackingField"), s_offCameraCrouch) &&
+            ResolveFieldOffset(tripodClass, RR_S("<Height>k__BackingField"), heightBoxed) &&
+            ResolveFieldOffset(tripodClass, RR_S("<ShoulderOffset>k__BackingField"), shoulderBoxed) &&
+            ResolveFieldOffset(tripodClass, RR_S("<Hand>k__BackingField"), handBoxed)) {
             s_offHeight = heightBoxed - kValueTypeHeader;
             s_offShoulder = shoulderBoxed - kValueTypeHeader;
             s_offHand = handBoxed - kValueTypeHeader;
-            if (ResolveFieldOffset(tripodClass, "<Distance>k__BackingField", distBoxed)) {
+            if (ResolveFieldOffset(tripodClass, RR_S("<Distance>k__BackingField"), distBoxed)) {
                 s_offDistance = distBoxed - kValueTypeHeader;
                 s_hasDistance = true;
             }
-            s_getIsLeftShoulder = il2cpp::FindMethod(camClass, "get_IsLeftShoulder", 0);
+            s_getIsLeftShoulder = il2cpp::FindMethod(camClass, RR_S("get_IsLeftShoulder"), 0);
             s_getIsLeftShoulderFn = il2cpp::GetMethodPointer(s_getIsLeftShoulder);
             if (aimingClass) {
-                s_getIsAimed = il2cpp::FindMethod(aimingClass, "get_IsAimed", 0);
+                s_getIsAimed = il2cpp::FindMethod(aimingClass, RR_S("get_IsAimed"), 0);
                 s_getIsAimedFn = il2cpp::GetMethodPointer(s_getIsAimed);
             }
-            auto* aimModeModelClass = il2cpp::FindClass("Models.dll", "Models.Models.WeaponAimModeModel", "WeaponAimModeModel");
-            auto* aimModeDescClass = il2cpp::FindClass("Models.dll", "Models.References.Weapon", "WeaponAimModeDescription");
-            auto* aimCamDescClass = il2cpp::FindClass("Models.dll", "Models.References.Weapon", "WeaponAimCameraDescription");
+            auto* aimModeModelClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.WeaponAimModeModel"), RR_S("WeaponAimModeModel"));
+            auto* aimModeDescClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Weapon"), RR_S("WeaponAimModeDescription"));
+            auto* aimCamDescClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Weapon"), RR_S("WeaponAimCameraDescription"));
             if (aimModeModelClass && aimModeDescClass && aimCamDescClass &&
-                ResolveFieldOffset(camClass, "_weaponModel", s_offWeaponModel) &&
-                ResolveFieldOffset(camClass, "_aimModeModel", s_offAimModeModel) &&
-                ResolveFieldOffset(aimCamDescClass, "<Stand>k__BackingField", s_offAimCamStand) &&
-                ResolveFieldOffset(aimCamDescClass, "<Crouch>k__BackingField", s_offAimCamCrouch)) {
-                s_getAimMode = il2cpp::FindMethod(aimModeModelClass, "GetMode", 2);
+                ResolveFieldOffset(camClass, RR_S("_weaponModel"), s_offWeaponModel) &&
+                ResolveFieldOffset(camClass, RR_S("_aimModeModel"), s_offAimModeModel) &&
+                ResolveFieldOffset(aimCamDescClass, RR_S("<Stand>k__BackingField"), s_offAimCamStand) &&
+                ResolveFieldOffset(aimCamDescClass, RR_S("<Crouch>k__BackingField"), s_offAimCamCrouch)) {
+                s_getAimMode = il2cpp::FindMethod(aimModeModelClass, RR_S("GetMode"), 2);
                 s_getAimModeFn = il2cpp::GetMethodPointer(s_getAimMode);
-                s_getAimCamera = il2cpp::FindMethod(aimModeDescClass, "get_Camera", 0);
+                s_getAimCamera = il2cpp::FindMethod(aimModeDescClass, RR_S("get_Camera"), 0);
                 s_getAimCameraFn = il2cpp::GetMethodPointer(s_getAimCamera);
                 s_adsLayoutOk = (s_getAimModeFn != nullptr && s_getAimCameraFn != nullptr);
             }
@@ -340,7 +341,7 @@ bool Prepare(void* input, Angles& desired) {
             crouchObj &&
             il2cpp::SafeReadPtr(crouchObj, reinterpret_cast<void**>(&crouchClass)) &&
             crouchClass) {
-            const auto* mCrouch = il2cpp::FindMethod(crouchClass, "get_IsCrouching", 0);
+            const auto* mCrouch = il2cpp::FindMethod(crouchClass, RR_S("get_IsCrouching"), 0);
             using fnGetBool = bool (*)(void*, const void*);
             if (auto fn = reinterpret_cast<fnGetBool>(il2cpp::GetMethodPointer(mCrouch))) {
                 if (il2cpp::RunGuarded([&]() { crouching = fn(crouchObj, mCrouch); }) && crouching) {
@@ -479,13 +480,13 @@ bool ResolveUpdaterLayout(il2cpp::Il2CppClass* updaterClass, UpdaterLayout& out)
     uint32_t isLookBoxed = 0, lxBoxed = 0, lyBoxed = 0, isShotBoxed = 0, offsetBoxed = 0;
     if (!ResolveFieldOffset(updaterClass, "_battleInputModel", out.battleInputModel) ||
         !ResolveFieldOffset(updaterClass, "_battleInputDataModel", out.battleInputDataModel) ||
-        !ResolveFieldOffset(dataModelClass, "<HasNewInputData>k__BackingField", out.hasNewInputData) ||
-        !ResolveFieldOffset(dataModelClass, "<InputData>k__BackingField", out.inputData) ||
-        !ResolveFieldOffset(dataStructClass, "<IsLookDirectionInput>k__BackingField", isLookBoxed) ||
-        !ResolveFieldOffset(dataStructClass, "<Lx>k__BackingField", lxBoxed) ||
-        !ResolveFieldOffset(dataStructClass, "<Ly>k__BackingField", lyBoxed) ||
-        !ResolveFieldOffset(dataStructClass, "<IsShotInput>k__BackingField", isShotBoxed) ||
-        !ResolveFieldOffset(dataStructClass, "<ShotLookOffset>k__BackingField", offsetBoxed)) {
+        !ResolveFieldOffset(dataModelClass, RR_S("<HasNewInputData>k__BackingField"), out.hasNewInputData) ||
+        !ResolveFieldOffset(dataModelClass, RR_S("<InputData>k__BackingField"), out.inputData) ||
+        !ResolveFieldOffset(dataStructClass, RR_S("<IsLookDirectionInput>k__BackingField"), isLookBoxed) ||
+        !ResolveFieldOffset(dataStructClass, RR_S("<Lx>k__BackingField"), lxBoxed) ||
+        !ResolveFieldOffset(dataStructClass, RR_S("<Ly>k__BackingField"), lyBoxed) ||
+        !ResolveFieldOffset(dataStructClass, RR_S("<IsShotInput>k__BackingField"), isShotBoxed) ||
+        !ResolveFieldOffset(dataStructClass, RR_S("<ShotLookOffset>k__BackingField"), offsetBoxed)) {
         return false;
     }
     // ValueType field offsets reported by IL2CPP include the boxed object header.
@@ -638,7 +639,7 @@ bool Initialize() {
     if (!ResolveUpdaterLayout(updaterClass, layout)) return false;
     g_updaterLayout = layout;
     auto* iBattleUpdater = il2cpp::FindClass("Client.dll", "ClientCore.Prediction.BattleInputUpdater", "IBattleInputUpdater");
-    auto* iCoreUpdater = il2cpp::FindClass("Core.dll", "Core.Updater", "IUpdater");
+    auto* iCoreUpdater = il2cpp::FindClass(RR_S("Core.dll"), RR_S("Core.Updater"), RR_S("IUpdater"));
     void* original = nullptr;
     auto tryPatchIface = [&](il2cpp::Il2CppClass* iface) -> bool {
         if (!iface) return false;

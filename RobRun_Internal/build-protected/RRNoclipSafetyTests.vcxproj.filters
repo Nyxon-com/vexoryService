@@ -7,6 +7,9 @@
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\noclip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\input.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="C:\Users\space\Documents\lo\RobRunInternal\CMakeLists.txt" />

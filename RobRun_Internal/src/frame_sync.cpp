@@ -4,6 +4,7 @@
 #include "diagnostics.h"
 #include "hook_engine.h"
 #include "il2cpp.h"
+#include "obf_str.h"
 #include <atomic>
 #include <cstdint>
 #include <mutex>
@@ -66,13 +67,13 @@ bool Initialize() {
     if (g_active.load(std::memory_order_acquire)) return true;
     if (!il2cpp::g_api.initialized) return false;
 
-    auto* klass = il2cpp::FindClass("UnityEngine.CoreModule.dll", "UnityEngine.Rendering", "RenderPipelineManager");
-    const auto* method = klass ? il2cpp::FindMethod(klass, "BeginCameraRendering", 2) : nullptr;
+    auto* klass = il2cpp::FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine.Rendering"), RR_S("RenderPipelineManager"));
+    const auto* method = klass ? il2cpp::FindMethod(klass, RR_S("BeginCameraRendering"), 2) : nullptr;
     void* target = method ? il2cpp::GetMethodPointer(method) : nullptr;
     if (!target) return false;
 
-    auto* cameraClass = il2cpp::FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera");
-    g_getMainCameraMethod = cameraClass ? il2cpp::FindMethod(cameraClass, "get_main", 0) : nullptr;
+    auto* cameraClass = il2cpp::FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Camera"));
+    g_getMainCameraMethod = cameraClass ? il2cpp::FindMethod(cameraClass, RR_S("get_main"), 0) : nullptr;
     g_getMainCamera = reinterpret_cast<GetMainCamera>(il2cpp::GetMethodPointer(g_getMainCameraMethod));
 
     void* original = nullptr;

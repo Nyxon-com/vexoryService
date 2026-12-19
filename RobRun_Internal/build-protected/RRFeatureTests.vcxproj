@@ -388,6 +388,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\weapon.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\il2cpp.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\hook_engine.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\input.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

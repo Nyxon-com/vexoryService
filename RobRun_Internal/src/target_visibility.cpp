@@ -1,7 +1,9 @@
 #include "target_visibility.h"
 #include "il2cpp.h"
+#include "obf_str.h"
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace rr::target_visibility {
@@ -29,7 +31,7 @@ using Closest = bool (*)(void*, Vec3*, Vec3*, uint64_t*, float*, int32_t*, uint8
 using EntityId = bool (*)(void*, uint64_t, int32_t*, const MethodInfo*);
 struct FailureDetails {
     Stage stage = Stage::Idle;
-    const char* detail = "not queried";
+    char detail[128] = "not queried";
     int64_t expected = -1, actual = -1;
     uint32_t exceptionCode = 0;
 };
@@ -52,19 +54,30 @@ std::atomic<Result> g_result{Result::Unavailable};
 std::atomic<uint64_t> g_queries{0}, g_blocked{0}, g_failures{0};
 std::atomic<bool> g_ready{false};
 std::atomic<Stage> g_stage{Stage::Idle};
-std::atomic<const char*> g_detail{"not queried"};
+std::atomic<const char*> g_detail{"idle"};
+char g_detailBuf[128]{};
 std::atomic<int64_t> g_expected{-1}, g_actual{-1};
 std::atomic<uint32_t> g_exceptionCode{0};
 
 void Mark(Stage stage, const char* detail, int64_t expected = -1, int64_t actual = -1) {
-    g_detail.store(detail); g_expected.store(expected); g_actual.store(actual);
+    if (detail) {
+        std::snprintf(g_detailBuf, sizeof(g_detailBuf), "%s", detail);
+        g_detail.store(g_detailBuf);
+    }
+    g_expected.store(expected); g_actual.store(actual);
     g_exceptionCode.store(0); g_stage.store(stage);
 }
 Result Unavailable(Stage stage, const char* detail, int64_t expected = -1, int64_t actual = -1) {
     Mark(stage,detail,expected,actual); return Result::Unavailable;
 }
 void SaveResolveFailure() {
-    g_runtime.resolveFailure = {g_stage.load(),g_detail.load(),g_expected.load(),g_actual.load(),g_exceptionCode.load()};
+    auto& dst = g_runtime.resolveFailure;
+    dst.stage = g_stage.load();
+    const char* cur = g_detail.load();
+    std::snprintf(dst.detail, sizeof(dst.detail), "%s", cur ? cur : "");
+    dst.expected = g_expected.load();
+    dst.actual = g_actual.load();
+    dst.exceptionCode = g_exceptionCode.load();
     g_runtime.hasResolveFailure = true;
 }
 void RestoreResolveFailure() {
@@ -110,66 +123,66 @@ void Release() {
 bool ValidateScratch(void* instance, void* scene, void* bodies, void*& result) {
     void *storedScene = nullptr, *storedBodies = nullptr;
     bool hitBoxes = true;
-    Mark(Stage::Scratch,"RaycastModel runtime class");
+    Mark(Stage::Scratch, RR_S("RaycastModel runtime class"));
     if (ClassOf(instance) != g_runtime.rayClass) return false;
-    Mark(Stage::Scratch,"RaycastModel._physicsSceneModel");
+    Mark(Stage::Scratch, RR_S("RaycastModel._physicsSceneModel"));
     if (!il2cpp::SafeRead<void*>(instance,kRayScene,&storedScene) || storedScene != scene) return false;
-    Mark(Stage::Scratch,"RaycastModel._physicsBodiesModel");
+    Mark(Stage::Scratch, RR_S("RaycastModel._physicsBodiesModel"));
     if (!il2cpp::SafeRead<void*>(instance,kRayBodies,&storedBodies) || storedBodies != bodies) return false;
-    Mark(Stage::Scratch,"RaycastModel._hitBoxesEnabled",0);
+    Mark(Stage::Scratch, RR_S("RaycastModel._hitBoxesEnabled"),0);
     if (!il2cpp::SafeRead<bool>(instance,kRayHitBoxes,&hitBoxes)) return false;
     g_actual.store(hitBoxes); if (hitBoxes) return false;
-    Mark(Stage::Scratch,"RaycastModel._innerResult");
+    Mark(Stage::Scratch, RR_S("RaycastModel._innerResult"));
     return il2cpp::SafeRead<void*>(instance,kInnerResult,&result) && ClassOf(result) == g_runtime.resultClass;
 }
 bool Resolve() {
     auto& r = g_runtime;
-    if (!(r.worldClass = Class("Battle.dll","Game.Battle","BattleEntitiesModel","Battle.dll:Game.Battle.BattleEntitiesModel"))) return false;
-    if (!(r.sceneClass = Class("Models.dll","Models.Models.PhysicsScene","PhysicsSceneModel","Models.dll:Models.Models.PhysicsScene.PhysicsSceneModel"))) return false;
-    if (!(r.bodiesClass = Class("Models.dll","Models.Models.PhysicsBodies","PhysicsBodiesModel","Models.dll:Models.Models.PhysicsBodies.PhysicsBodiesModel"))) return false;
-    if (!(r.dataClass = Class("Models.dll","Models.Physics.Scene","PhysicsData","Models.dll:Models.Physics.Scene.PhysicsData"))) return false;
-    if (!(r.rayClass = Class("Models.dll","Models.Models.Raycast","RaycastModel","Models.dll:Models.Models.Raycast.RaycastModel"))) return false;
-    if (!(r.resultClass = Class("Models.dll","Models.Physics.Utils","RaycastResult","Models.dll:Models.Physics.Utils.RaycastResult"))) return false;
-    if (!(r.characterClass = Class("Models.dll","Models.Models.BattleCharacter","BattleCharacterModel","Models.dll:Models.Models.BattleCharacter.BattleCharacterModel"))) return false;
-    if (!(r.bodyModelClass = Class("Models.dll","Models.Models.BodyId","BodyIdModel","Models.dll:Models.Models.BodyId.BodyIdModel"))) return false;
-    auto* utils = Class("Models.dll","Models.Physics.Utils","RaycastUtils","Models.dll:Models.Physics.Utils.RaycastUtils");
+    if (!(r.worldClass = Class(RR_S("Battle.dll"),RR_S("Game.Battle"),RR_S("BattleEntitiesModel"),RR_S("Battle.dll:Game.Battle.BattleEntitiesModel")))) return false;
+    if (!(r.sceneClass = Class(RR_S("Models.dll"),RR_S("Models.Models.PhysicsScene"),RR_S("PhysicsSceneModel"),RR_S("Models.dll:Models.Models.PhysicsScene.PhysicsSceneModel")))) return false;
+    if (!(r.bodiesClass = Class(RR_S("Models.dll"),RR_S("Models.Models.PhysicsBodies"),RR_S("PhysicsBodiesModel"),RR_S("Models.dll:Models.Models.PhysicsBodies.PhysicsBodiesModel")))) return false;
+    if (!(r.dataClass = Class(RR_S("Models.dll"),RR_S("Models.Physics.Scene"),RR_S("PhysicsData"),RR_S("Models.dll:Models.Physics.Scene.PhysicsData")))) return false;
+    if (!(r.rayClass = Class(RR_S("Models.dll"),RR_S("Models.Models.Raycast"),RR_S("RaycastModel"),RR_S("Models.dll:Models.Models.Raycast.RaycastModel")))) return false;
+    if (!(r.resultClass = Class(RR_S("Models.dll"),RR_S("Models.Physics.Utils"),RR_S("RaycastResult"),RR_S("Models.dll:Models.Physics.Utils.RaycastResult")))) return false;
+    if (!(r.characterClass = Class(RR_S("Models.dll"),RR_S("Models.Models.BattleCharacter"),RR_S("BattleCharacterModel"),RR_S("Models.dll:Models.Models.BattleCharacter.BattleCharacterModel")))) return false;
+    if (!(r.bodyModelClass = Class(RR_S("Models.dll"),RR_S("Models.Models.BodyId"),RR_S("BodyIdModel"),RR_S("Models.dll:Models.Models.BodyId.BodyIdModel")))) return false;
+    auto* utils = Class(RR_S("Models.dll"),RR_S("Models.Physics.Utils"),RR_S("RaycastUtils"),RR_S("Models.dll:Models.Physics.Utils.RaycastUtils"));
     if (!utils) return false;
-    auto* body = Class("Models.dll","Models.Physics.PhysicsBodies","PhysicsBodyId","Models.dll:Models.Physics.PhysicsBodies.PhysicsBodyId");
+    auto* body = Class(RR_S("Models.dll"),RR_S("Models.Physics.PhysicsBodies"),RR_S("PhysicsBodyId"),RR_S("Models.dll:Models.Physics.PhysicsBodies.PhysicsBodyId"));
     if (!body) return false;
-    auto* hit = Class("Models.dll","Models.Physics.Utils","RaycastHit","Models.dll:Models.Physics.Utils.RaycastHit");
+    auto* hit = Class(RR_S("Models.dll"),RR_S("Models.Physics.Utils"),RR_S("RaycastHit"),RR_S("Models.dll:Models.Physics.Utils.RaycastHit"));
     if (!hit) return false;
-    const auto size = Export<ValueSize>("il2cpp_class_value_size"); uint32_t alignment = 0;
+    const auto size = Export<ValueSize>(RR_S("il2cpp_class_value_size")); uint32_t alignment = 0;
     if (!size) return false;
-    Mark(Stage::ValueLayout,"PhysicsBodyId",8);
+    Mark(Stage::ValueLayout,RR_S("PhysicsBodyId"),8);
     const auto bodySize = size(body,&alignment);
     g_actual.store(bodySize);
     if (bodySize != 8) return false;
-    Mark(Stage::ValueLayout,"RaycastHit",44);
+    Mark(Stage::ValueLayout,RR_S("RaycastHit"),44);
     const auto hitSize = size(hit,&alignment);
     g_actual.store(hitSize);
     if (hitSize != 44) return false;
-    if (!Field(body,"Value",0x10,"PhysicsBodyId.Value") || !Field(body,"Type",0x14,"PhysicsBodyId.Type") ||
-        !Field(r.characterClass,"<Id>k__BackingField",kCharacterId,"BattleCharacterModel.Id") ||
-        !Field(r.characterClass,"<BodyIdModel>k__BackingField",kCharacterBody,"BattleCharacterModel.BodyIdModel") ||
-        !Field(r.bodyModelClass,"<Value>k__BackingField",kBodyValue,"BodyIdModel.Value") ||
-        !Field(hit,"ContactBodyId",0x10,"RaycastHit.ContactBodyId") || !Field(hit,"ContactSqrDistance",0x30,"RaycastHit.ContactSqrDistance") ||
-        !Field(r.worldClass,"_physicsSceneModel",kWorldScene,"BattleEntitiesModel._physicsSceneModel") || !Field(r.worldClass,"_physicsBodiesModel",kWorldBodies,"BattleEntitiesModel._physicsBodiesModel") ||
-        !Field(r.sceneClass,"_data",kSceneData,"PhysicsSceneModel._data") || !Field(r.sceneClass,"_scene",kSceneNative,"PhysicsSceneModel._scene") || !Field(r.sceneClass,"_raycaster",kSceneRaycaster,"PhysicsSceneModel._raycaster") ||
-        !Field(r.rayClass,"_physicsSceneModel",kRayScene,"RaycastModel._physicsSceneModel") || !Field(r.rayClass,"_physicsBodiesModel",kRayBodies,"RaycastModel._physicsBodiesModel") ||
-        !Field(r.rayClass,"_hitBoxesEnabled",kRayHitBoxes,"RaycastModel._hitBoxesEnabled") || !Field(r.rayClass,"_innerResult",kInnerResult,"RaycastModel._innerResult") ||
-        !Field(r.resultClass,"HitCount",kHitCount,"RaycastResult.HitCount") || !Field(r.resultClass,"Hits",kHits,"RaycastResult.Hits")) return false;
-    r.objectNew = Export<NewObject>("il2cpp_object_new");
+    if (!Field(body,RR_S("Value"),0x10,RR_S("PhysicsBodyId.Value")) || !Field(body,RR_S("Type"),0x14,RR_S("PhysicsBodyId.Type")) ||
+        !Field(r.characterClass,RR_S("<Id>k__BackingField"),kCharacterId,RR_S("BattleCharacterModel.Id")) ||
+        !Field(r.characterClass,RR_S("<BodyIdModel>k__BackingField"),kCharacterBody,RR_S("BattleCharacterModel.BodyIdModel")) ||
+        !Field(r.bodyModelClass,RR_S("<Value>k__BackingField"),kBodyValue,RR_S("BodyIdModel.Value")) ||
+        !Field(hit,RR_S("ContactBodyId"),0x10,RR_S("RaycastHit.ContactBodyId")) || !Field(hit,RR_S("ContactSqrDistance"),0x30,RR_S("RaycastHit.ContactSqrDistance")) ||
+        !Field(r.worldClass,RR_S("_physicsSceneModel"),kWorldScene,RR_S("BattleEntitiesModel._physicsSceneModel")) || !Field(r.worldClass,RR_S("_physicsBodiesModel"),kWorldBodies,RR_S("BattleEntitiesModel._physicsBodiesModel")) ||
+        !Field(r.sceneClass,RR_S("_data"),kSceneData,RR_S("PhysicsSceneModel._data")) || !Field(r.sceneClass,RR_S("_scene"),kSceneNative,RR_S("PhysicsSceneModel._scene")) || !Field(r.sceneClass,RR_S("_raycaster"),kSceneRaycaster,RR_S("PhysicsSceneModel._raycaster")) ||
+        !Field(r.rayClass,RR_S("_physicsSceneModel"),kRayScene,RR_S("RaycastModel._physicsSceneModel")) || !Field(r.rayClass,RR_S("_physicsBodiesModel"),kRayBodies,RR_S("RaycastModel._physicsBodiesModel")) ||
+        !Field(r.rayClass,RR_S("_hitBoxesEnabled"),kRayHitBoxes,RR_S("RaycastModel._hitBoxesEnabled")) || !Field(r.rayClass,RR_S("_innerResult"),kInnerResult,RR_S("RaycastModel._innerResult")) ||
+        !Field(r.resultClass,RR_S("HitCount"),kHitCount,RR_S("RaycastResult.HitCount")) || !Field(r.resultClass,RR_S("Hits"),kHits,RR_S("RaycastResult.Hits"))) return false;
+    r.objectNew = Export<NewObject>(RR_S("il2cpp_object_new"));
     if (!r.objectNew) return false;
-    r.handleNew = Export<NewHandle>("il2cpp_gchandle_new");
+    r.handleNew = Export<NewHandle>(RR_S("il2cpp_gchandle_new"));
     if (!r.handleNew) return false;
-    r.handleGet = Export<GetHandle>("il2cpp_gchandle_get_target");
+    r.handleGet = Export<GetHandle>(RR_S("il2cpp_gchandle_get_target"));
     if (!r.handleGet) return false;
-    r.handleFree = Export<FreeHandle>("il2cpp_gchandle_free");
+    r.handleFree = Export<FreeHandle>(RR_S("il2cpp_gchandle_free"));
     return r.objectNew && r.handleNew && r.handleGet && r.handleFree &&
-        Method(r.rayClass,".ctor",3,r.ctorMethod,r.ctor) &&
-        Method(r.rayClass,"ShotDirectionRaycast",8,r.shotMethod,r.shot) &&
-        Method(utils,"GetClosestContactFromResult",7,r.closestMethod,r.closest) &&
-        Method(r.bodiesClass,"TryGetEntityId",2,r.entityMethod,r.entityId);
+        Method(r.rayClass,RR_S(".ctor"),3,r.ctorMethod,r.ctor) &&
+        Method(r.rayClass,RR_S("ShotDirectionRaycast"),8,r.shotMethod,r.shot) &&
+        Method(utils,RR_S("GetClosestContactFromResult"),7,r.closestMethod,r.closest) &&
+        Method(r.bodiesClass,RR_S("TryGetEntityId"),2,r.entityMethod,r.entityId);
 }
 Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     auto& r = g_runtime;
@@ -208,48 +221,48 @@ Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
         if (!resolved) { SaveResolveFailure(); return Result::Unavailable; }
         r.resolved = true; r.hasResolveFailure = false;
     }
-    Mark(Stage::WorldIdentity,"BattleEntitiesModel runtime class");
+    Mark(Stage::WorldIdentity,RR_S("BattleEntitiesModel runtime class"));
     if (ClassOf(g_status.battleEntities) != r.worldClass) return Result::Unavailable;
-    Mark(Stage::WorldIdentity,"PhysicsSceneModel runtime class");
+    Mark(Stage::WorldIdentity,RR_S("PhysicsSceneModel runtime class"));
     if (ClassOf(g_status.physicsSceneModel) != r.sceneClass) return Result::Unavailable;
     void* localBody = nullptr; int32_t localId = -1, localValue = -1; uint8_t localType = 0;
-    Mark(Stage::CharacterIdentity,"BattleCharacterModel runtime class");
+    Mark(Stage::CharacterIdentity,RR_S("BattleCharacterModel runtime class"));
     if (ClassOf(g_status.battleCharacter) != r.characterClass) return Result::Unavailable;
-    Mark(Stage::CharacterIdentity,"BattleCharacterModel.Id",g_status.playerEntityId);
+    Mark(Stage::CharacterIdentity,RR_S("BattleCharacterModel.Id"),g_status.playerEntityId);
     if (!il2cpp::SafeRead<int32_t>(g_status.battleCharacter,kCharacterId,&localId)) return Result::Unavailable;
     g_actual.store(localId); if (localId != g_status.playerEntityId) return Result::Unavailable;
-    Mark(Stage::CharacterIdentity,"BodyIdModel runtime class");
+    Mark(Stage::CharacterIdentity,RR_S("BodyIdModel runtime class"));
     if (!il2cpp::SafeRead<void*>(g_status.battleCharacter,kCharacterBody,&localBody) || ClassOf(localBody) != r.bodyModelClass) return Result::Unavailable;
-    Mark(Stage::CharacterIdentity,"BodyIdModel.Value",g_status.playerBodyValue);
+    Mark(Stage::CharacterIdentity,RR_S("BodyIdModel.Value"),g_status.playerBodyValue);
     if (!il2cpp::SafeRead<int32_t>(localBody,kBodyValue,&localValue)) return Result::Unavailable;
     g_actual.store(localValue); if (localValue != g_status.playerBodyValue) return Result::Unavailable;
-    Mark(Stage::CharacterIdentity,"BodyIdModel.Type",g_status.playerBodyType);
+    Mark(Stage::CharacterIdentity,RR_S("BodyIdModel.Type"),g_status.playerBodyType);
     if (!il2cpp::SafeRead<uint8_t>(localBody,kBodyValue+4,&localType)) return Result::Unavailable;
     g_actual.store(localType); if (localType != g_status.playerBodyType) return Result::Unavailable;
     void *scene = nullptr, *bodies = nullptr, *data = nullptr, *nativeScene = nullptr, *raycaster = nullptr;
-    Mark(Stage::SceneContext,"BattleEntitiesModel._physicsSceneModel");
+    Mark(Stage::SceneContext,RR_S("BattleEntitiesModel._physicsSceneModel"));
     if (!il2cpp::SafeRead<void*>(g_status.battleEntities,kWorldScene,&scene) || scene != g_status.physicsSceneModel) return Result::Unavailable;
-    Mark(Stage::SceneContext,"BattleEntitiesModel._physicsBodiesModel");
+    Mark(Stage::SceneContext,RR_S("BattleEntitiesModel._physicsBodiesModel"));
     if (!il2cpp::SafeRead<void*>(g_status.battleEntities,kWorldBodies,&bodies) || ClassOf(bodies) != r.bodiesClass) return Result::Unavailable;
-    Mark(Stage::SceneContext,"PhysicsSceneModel._data");
+    Mark(Stage::SceneContext,RR_S("PhysicsSceneModel._data"));
     if (!il2cpp::SafeRead<void*>(scene,kSceneData,&data) || ClassOf(data) != r.dataClass) return Result::Unavailable;
-    Mark(Stage::SceneContext,"PhysicsSceneModel._scene");
+    Mark(Stage::SceneContext,RR_S("PhysicsSceneModel._scene"));
     if (!il2cpp::SafeRead<void*>(scene,kSceneNative,&nativeScene) || !nativeScene) return Result::Unavailable;
-    Mark(Stage::SceneContext,"PhysicsSceneModel._raycaster");
+    Mark(Stage::SceneContext,RR_S("PhysicsSceneModel._raycaster"));
     if (!il2cpp::SafeRead<void*>(scene,kSceneRaycaster,&raycaster) || !raycaster) return Result::Unavailable;
     if (r.scene != scene || r.bodies != bodies) Release();
     if (!r.handle) {
-        Mark(Stage::Allocation,"RaycastModel allocation");
+        Mark(Stage::Allocation,RR_S("RaycastModel allocation"));
         void* instance = r.objectNew(r.rayClass);
         if (!instance || ClassOf(instance) != r.rayClass) return Result::Unavailable;
-        Mark(Stage::RootHandle,"RaycastModel GC root");
+        Mark(Stage::RootHandle,RR_S("RaycastModel GC root"));
         r.handle = r.handleNew(instance,true);
         if (!r.handle) return Result::Unavailable;
-        Mark(Stage::Constructor,"RaycastModel.ctor");
+        Mark(Stage::Constructor,RR_S("RaycastModel.ctor"));
         r.ctor(instance,scene,bodies,false,r.ctorMethod);
         r.scene = scene; r.bodies = bodies;
     }
-    Mark(Stage::RootHandle,"RaycastModel GC root target");
+    Mark(Stage::RootHandle,RR_S("RaycastModel GC root target"));
     void* instance = r.handleGet(r.handle);
     void* result = nullptr;
     if (!ValidateScratch(instance,scene,bodies,result)) {
@@ -263,23 +276,23 @@ Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     // Verified native path 0x48da120: shot filters, then RemoveBrokenColliders,
     // RemoveTakenLootObjects, RemoveAccessEntitiesDisabledColliders. Unlike TargetRaycast,
     // this does not remove intact transparent-view colliders. No render layer/name guesses.
-    Mark(Stage::ShotQuery,"RaycastModel.ShotDirectionRaycast");
+    Mark(Stage::ShotQuery,RR_S("RaycastModel.ShotDirectionRaycast"));
     r.shot(instance,data,nullptr,&origin,&direction,length,0.0f,ignoreBody,result,r.shotMethod);
     ++g_queries;
     int32_t count = -1; void* hits = nullptr; uintptr_t capacity = 0;
-    Mark(Stage::ResultBuffer,"RaycastResult.HitCount",kMaximumHits);
+    Mark(Stage::ResultBuffer,RR_S("RaycastResult.HitCount"),kMaximumHits);
     if (!il2cpp::SafeRead<int32_t>(result,kHitCount,&count)) return Result::Unavailable;
     g_actual.store(count); if (count < 0 || count > kMaximumHits) return Result::Unavailable;
-    Mark(Stage::ResultBuffer,"RaycastResult.Hits");
+    Mark(Stage::ResultBuffer,RR_S("RaycastResult.Hits"));
     if (!il2cpp::SafeRead<void*>(result,kHits,&hits) || !hits) return Result::Unavailable;
-    Mark(Stage::ResultBuffer,"RaycastResult.Hits capacity",count);
+    Mark(Stage::ResultBuffer,RR_S("RaycastResult.Hits capacity"),count);
     if (!il2cpp::SafeRead<uintptr_t>(hits,kArrayLength,&capacity)) return Result::Unavailable;
     g_actual.store(static_cast<int64_t>(capacity));
     if (capacity > kMaximumHits || static_cast<uintptr_t>(count) > capacity) return Result::Unavailable;
     g_ready.store(true);
     if (!count) { Mark(Stage::Complete,"unobstructed segment"); return Result::Clear; }
     Vec3 position{}, normal{}; uint64_t body = 0; float distanceSquared = 0; int32_t hitType = 0; uint8_t surface = 0;
-    Mark(Stage::ClosestContact,"RaycastUtils.GetClosestContactFromResult");
+    Mark(Stage::ClosestContact,RR_S("RaycastUtils.GetClosestContactFromResult"));
     if (!r.closest(result,&position,&normal,&body,&distanceSquared,&hitType,&surface,r.closestMethod) ||
         !Finite(position) || !std::isfinite(distanceSquared) || distanceSquared < 0 ||
         distanceSquared > (length + 0.05f)*(length + 0.05f)) return Result::Unavailable;

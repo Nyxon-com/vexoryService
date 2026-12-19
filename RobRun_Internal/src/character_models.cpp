@@ -4,6 +4,7 @@
 #include "diagnostics.h"
 #include "entity_pose.h"
 #include "il2cpp.h"
+#include "obf_str.h"
 #include "third_party/stb_image.h"
 
 #include <algorithm>
@@ -262,21 +263,21 @@ bool ResolveRuntime() {
     r.base = il2cpp::g_api.base;
     if (!r.base) return ResolveFail("GameAssembly base");
 
-    r.objectNew = ExportFn<decltype(r.objectNew)>("il2cpp_object_new");
-    r.arrayNew = ExportFn<decltype(r.arrayNew)>("il2cpp_array_new");
-    r.arrayClassGet = ExportFn<decltype(r.arrayClassGet)>("il2cpp_array_class_get");
-    r.stringNew = ExportFn<decltype(r.stringNew)>("il2cpp_string_new");
-    r.handleNew = ExportFn<decltype(r.handleNew)>("il2cpp_gchandle_new");
-    r.handleGet = ExportFn<decltype(r.handleGet)>("il2cpp_gchandle_get_target");
-    r.handleFree = ExportFn<decltype(r.handleFree)>("il2cpp_gchandle_free");
-    r.classGetMethods = ExportFn<decltype(r.classGetMethods)>("il2cpp_class_get_methods");
-    r.methodGetName = ExportFn<decltype(r.methodGetName)>("il2cpp_method_get_name");
-    r.methodGetParamCount = ExportFn<decltype(r.methodGetParamCount)>("il2cpp_method_get_param_count");
-    r.methodGetParam = ExportFn<decltype(r.methodGetParam)>("il2cpp_method_get_param");
-    r.classFromType = ExportFn<decltype(r.classFromType)>("il2cpp_class_from_type");
+    r.objectNew = ExportFn<decltype(r.objectNew)>(RR_S("il2cpp_object_new"));
+    r.arrayNew = ExportFn<decltype(r.arrayNew)>(RR_S("il2cpp_array_new"));
+    r.arrayClassGet = ExportFn<decltype(r.arrayClassGet)>(RR_S("il2cpp_array_class_get"));
+    r.stringNew = ExportFn<decltype(r.stringNew)>(RR_S("il2cpp_string_new"));
+    r.handleNew = ExportFn<decltype(r.handleNew)>(RR_S("il2cpp_gchandle_new"));
+    r.handleGet = ExportFn<decltype(r.handleGet)>(RR_S("il2cpp_gchandle_get_target"));
+    r.handleFree = ExportFn<decltype(r.handleFree)>(RR_S("il2cpp_gchandle_free"));
+    r.classGetMethods = ExportFn<decltype(r.classGetMethods)>(RR_S("il2cpp_class_get_methods"));
+    r.methodGetName = ExportFn<decltype(r.methodGetName)>(RR_S("il2cpp_method_get_name"));
+    r.methodGetParamCount = ExportFn<decltype(r.methodGetParamCount)>(RR_S("il2cpp_method_get_param_count"));
+    r.methodGetParam = ExportFn<decltype(r.methodGetParam)>(RR_S("il2cpp_method_get_param"));
+    r.classFromType = ExportFn<decltype(r.classFromType)>(RR_S("il2cpp_class_from_type"));
     if (!r.objectNew || !r.arrayNew || !r.arrayClassGet || !r.stringNew || !r.handleNew ||
         !r.handleGet || !r.handleFree || !r.classGetMethods || !r.methodGetName ||
-        !r.methodGetParamCount || !r.methodGetParam || !r.classFromType) return ResolveFail("il2cpp exports");
+        !r.methodGetParamCount || !r.methodGetParam || !r.classFromType) return ResolveFail(RR_S("il2cpp exports"));
 
     r.stringClass = SystemClass("String");
     r.int32Class = SystemClass("Int32");
@@ -291,35 +292,35 @@ bool ResolveRuntime() {
     r.meshFilterClass = UnityClass("MeshFilter");
     r.meshRendererClass = UnityClass("MeshRenderer");
     r.rendererClass = UnityClass("Renderer");
-    r.materialClass = UnityClass("Material");
-    r.shaderClass = UnityClass("Shader");
-    r.textureClass = UnityClass("Texture");
-    r.texture2dClass = UnityClass("Texture2D");
-    r.textureFormatClass = UnityClass("TextureFormat");
-    r.unityObjectClass = UnityClass("Object");
-    r.vector3Class = UnityClass("Vector3");
-    r.vector2Class = UnityClass("Vector2");
-    r.quaternionClass = UnityClass("Quaternion");
-    r.colorClass = UnityClass("Color");
-    r.indexFormatClass = il2cpp::FindClass("UnityEngine.CoreModule.dll", "UnityEngine.Rendering", "IndexFormat");
-    r.filterModeClass = UnityClass("FilterMode");
-    r.textureWrapModeClass = UnityClass("TextureWrapMode");
+    r.materialClass = UnityClass(RR_S("Material"));
+    r.shaderClass = UnityClass(RR_S("Shader"));
+    r.textureClass = UnityClass(RR_S("Texture"));
+    r.texture2dClass = UnityClass(RR_S("Texture2D"));
+    r.textureFormatClass = UnityClass(RR_S("TextureFormat"));
+    r.unityObjectClass = UnityClass(RR_S("Object"));
+    r.vector3Class = UnityClass(RR_S("Vector3"));
+    r.vector2Class = UnityClass(RR_S("Vector2"));
+    r.quaternionClass = UnityClass(RR_S("Quaternion"));
+    r.colorClass = UnityClass(RR_S("Color"));
+    r.indexFormatClass = il2cpp::FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine.Rendering"), RR_S("IndexFormat"));
+    r.filterModeClass = UnityClass(RR_S("FilterMode"));
+    r.textureWrapModeClass = UnityClass(RR_S("TextureWrapMode"));
 
     const std::pair<Il2CppClass*, const char*> classes[] = {
-        {r.stringClass, "class System.String"}, {r.int32Class, "class System.Int32"},
-        {r.singleClass, "class System.Single"}, {r.byteClass, "class System.Byte"},
-        {r.booleanClass, "class System.Boolean"}, {r.systemTypeClass, "class System.Type"},
-        {r.gameObjectClass, "class UnityEngine.GameObject"}, {r.transformClass, "class UnityEngine.Transform"},
-        {r.meshClass, "class UnityEngine.Mesh"}, {r.meshFilterClass, "class UnityEngine.MeshFilter"},
-        {r.meshRendererClass, "class UnityEngine.MeshRenderer"}, {r.rendererClass, "class UnityEngine.Renderer"},
-        {r.materialClass, "class UnityEngine.Material"}, {r.shaderClass, "class UnityEngine.Shader"},
-        {r.textureClass, "class UnityEngine.Texture"}, {r.texture2dClass, "class UnityEngine.Texture2D"},
-        {r.textureFormatClass, "class UnityEngine.TextureFormat"}, {r.unityObjectClass, "class UnityEngine.Object"},
-        {r.vector3Class, "class UnityEngine.Vector3"}, {r.vector2Class, "class UnityEngine.Vector2"},
-        {r.quaternionClass, "class UnityEngine.Quaternion"}, {r.colorClass, "class UnityEngine.Color"},
-        {r.indexFormatClass, "class UnityEngine.Rendering.IndexFormat"},
-        {r.filterModeClass, "class UnityEngine.FilterMode"},
-        {r.textureWrapModeClass, "class UnityEngine.TextureWrapMode"},
+        {r.stringClass, RR_S("class System.String")}, {r.int32Class, RR_S("class System.Int32")},
+        {r.singleClass, RR_S("class System.Single")}, {r.byteClass, RR_S("class System.Byte")},
+        {r.booleanClass, RR_S("class System.Boolean")}, {r.systemTypeClass, RR_S("class System.Type")},
+        {r.gameObjectClass, RR_S("class UnityEngine.GameObject")}, {r.transformClass, RR_S("class UnityEngine.Transform")},
+        {r.meshClass, RR_S("class UnityEngine.Mesh")}, {r.meshFilterClass, RR_S("class UnityEngine.MeshFilter")},
+        {r.meshRendererClass, RR_S("class UnityEngine.MeshRenderer")}, {r.rendererClass, RR_S("class UnityEngine.Renderer")},
+        {r.materialClass, RR_S("class UnityEngine.Material")}, {r.shaderClass, RR_S("class UnityEngine.Shader")},
+        {r.textureClass, RR_S("class UnityEngine.Texture")}, {r.texture2dClass, RR_S("class UnityEngine.Texture2D")},
+        {r.textureFormatClass, RR_S("class UnityEngine.TextureFormat")}, {r.unityObjectClass, RR_S("class UnityEngine.Object")},
+        {r.vector3Class, RR_S("class UnityEngine.Vector3")}, {r.vector2Class, RR_S("class UnityEngine.Vector2")},
+        {r.quaternionClass, RR_S("class UnityEngine.Quaternion")}, {r.colorClass, RR_S("class UnityEngine.Color")},
+        {r.indexFormatClass, RR_S("class UnityEngine.Rendering.IndexFormat")},
+        {r.filterModeClass, RR_S("class UnityEngine.FilterMode")},
+        {r.textureWrapModeClass, RR_S("class UnityEngine.TextureWrapMode")},
     };
     for (const auto& entry : classes) {
         if (!entry.first) return ResolveFail(entry.second);
@@ -354,7 +355,7 @@ bool ResolveRuntime() {
     r.materialHasProperty = FindExact(r.materialClass, "HasProperty", 1, {r.stringClass});
     r.materialSetTexture = FindExact(r.materialClass, "SetTexture", 2, {r.stringClass, r.textureClass});
     r.materialSetColor = FindExact(r.materialClass, "SetColor", 2, {r.stringClass, r.colorClass});
-    r.materialGetShader = FindExact(r.materialClass, "get_shader", 0, {});
+    r.materialGetShader = FindExact(r.materialClass, RR_S("get_shader"), 0, {});
     r.shaderFind = FindExact(r.shaderClass, "Find", 1, {r.stringClass});
     // LoadImage comes from UnityEngine.ImageConversionModule, which the shipped
     // metadata does not include (only EncodeToJPG survived stripping). The
@@ -644,10 +645,15 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
     if (!textureOk) return false;
 
     // --- material --------------------------------------------------------------
-    g_buildStage = "shader lookup";
+    static char stageBuf[48]{};
+    const auto setStage = [&](const char* s) {
+        std::snprintf(stageBuf, sizeof(stageBuf), "%s", s);
+        g_buildStage = stageBuf;
+    };
+    setStage(RR_S("shader lookup"));
     void* shader = FindModelShader(sampleMaterial);
     if (!shader) return false;
-    g_buildStage = "material create";
+    setStage(RR_S("material create"));
     void* material = r.objectNew(r.materialClass);
     if (!material) return false;
     out.material = material;
@@ -656,14 +662,14 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
     auto materialCtor = reinterpret_cast<void (*)(void*, void*, const void*)>(
         il2cpp::GetMethodPointer(r.materialCtor));
     materialCtor(material, shader, r.materialCtor);
-    if (!SetMaterialTextureIfPresent(material, "_BaseMap", texture))
-        SetMaterialTextureIfPresent(material, "_MainTex", texture);
+    if (!SetMaterialTextureIfPresent(material, RR_S("_BaseMap"), texture))
+        SetMaterialTextureIfPresent(material, RR_S("_MainTex"), texture);
     const Colorf white{1.0f, 1.0f, 1.0f, 1.0f};
-    if (!SetMaterialColorIfPresent(material, "_BaseColor", white))
-        SetMaterialColorIfPresent(material, "_Color", white);
+    if (!SetMaterialColorIfPresent(material, RR_S("_BaseColor"), white))
+        SetMaterialColorIfPresent(material, RR_S("_Color"), white);
 
     // --- game object -----------------------------------------------------------
-    g_buildStage = "game object create";
+    setStage(RR_S("game object create"));
     void* go = r.objectNew(r.gameObjectClass);
     if (!go) return false;
     out.gameObject = go;
@@ -833,7 +839,7 @@ bool ReadRootRotation(void* view, Quaternionf& out) {
     if (!view || !g_rt.trGetRotation) return false;
     void* movement = nullptr;
     void* transform = nullptr;
-    if (!il2cpp::ReadInstancePointer(view, "<MovementView>k__BackingField", &movement) || !movement)
+    if (!il2cpp::ReadInstancePointer(view, RR_S("<MovementView>k__BackingField"), &movement) || !movement)
         return false;
     if (!il2cpp::ReadInstancePointer(movement, "_transform", &transform) || !transform)
         return false;
@@ -899,12 +905,12 @@ void TickBody() {
     }
     void* customization = nullptr;
     if (view) {
-        il2cpp::ReadInstancePointer(view, "<CustomizationView>k__BackingField", &customization);
+        il2cpp::ReadInstancePointer(view, RR_S("<CustomizationView>k__BackingField"), &customization);
         if (!customization) {
             // Battle views also expose the wrapper component whose _view field
             // is the CharacterCustomizationView instance.
             void* battleCustomization = nullptr;
-            if (il2cpp::ReadInstancePointer(view, "<BattleCustomizationView>k__BackingField", &battleCustomization) &&
+            if (il2cpp::ReadInstancePointer(view, RR_S("<BattleCustomizationView>k__BackingField"), &battleCustomization) &&
                 battleCustomization) {
                 il2cpp::ReadInstancePointer(battleCustomization, "_view", &customization);
             }
@@ -1105,7 +1111,7 @@ void ShutdownOnMainThread() {
                     if (frame.views[i].entityId == g_status.playerEntityId) { view = frame.views[i].view; break; }
                 }
                 void* customization = nullptr;
-                if (view) il2cpp::ReadInstancePointer(view, "<CustomizationView>k__BackingField", &customization);
+                if (view) il2cpp::ReadInstancePointer(view, RR_S("<CustomizationView>k__BackingField"), &customization);
                 if (customization) ApplyRendererFlag(customization, false);
                 pose::EndFrame(frame);
             });

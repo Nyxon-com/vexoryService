@@ -375,6 +375,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\tests\aim_control_tests.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\aim_control.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\hook_engine.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\input.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

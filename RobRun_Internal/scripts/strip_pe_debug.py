@@ -34,8 +34,11 @@ def scrub_artifacts(data: bytearray) -> bool:
     look for in unbacked images without changing CRT behaviour."""
     changed = False
     for old, new in [
-        (b"dynamic atexit destructor for ", b"dynamic exitzz destructor for "),
-        (b"cross device link", b"xross device link"),
+        (b"dynamic atexit destructor for ", b"rt_teardown_callback_entry  : "),
+        (b"dynamic initializer for ", b"rt_startup_callback_slot"),
+        (b"cross device link", b"inter device link"),
+        (b"RobRunInternal.dll", b"core_runtime00.dll"),
+        (b"`anonymous namespace'", b"`anon_ns_internal   '"),
     ]:
         pos = data.find(old)
         while pos >= 0:

@@ -2,6 +2,8 @@
 #include "config.h"
 #include "offsets.h"
 #include <windows.h>
+#include <array>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 
@@ -63,6 +65,74 @@ inline bool IsCanonicalUserRange(uintptr_t address, size_t bytes) {
     return bytes - 1 <= kMaxUserAddress - address;
 }
 
+struct PagePermSlot {
+    uintptr_t page = 0;
+    uint64_t epoch = 0;
+    uint8_t perms = 0;
+};
+
+constexpr size_t kPageCacheSlots = 128;
+inline SRWLOCK g_pageCacheLock = SRWLOCK_INIT;
+inline std::array<PagePermSlot, kPageCacheSlots> g_pageCache{};
+inline std::atomic<uint64_t> g_memEpoch{0};
+
+inline uint8_t QueryPagePerms(uintptr_t pageBase) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (VirtualQuery(reinterpret_cast<LPCVOID>(pageBase), &mbi, sizeof(mbi)) != sizeof(mbi))
+        return 0;
+    if (mbi.State != MEM_COMMIT) return 0;
+    const DWORD p = mbi.Protect;
+    if (p == 0 || (p & (PAGE_NOACCESS | PAGE_GUARD))) return 0;
+    const DWORD base = p & 0xFFu;
+    uint8_t perms = 0;
+    if (base == PAGE_READONLY || base == PAGE_READWRITE || base == PAGE_WRITECOPY ||
+        base == PAGE_EXECUTE_READ || base == PAGE_EXECUTE_READWRITE || base == PAGE_EXECUTE_WRITECOPY) {
+        perms |= 1u;
+    }
+    if (base == PAGE_READWRITE || base == PAGE_WRITECOPY ||
+        base == PAGE_EXECUTE_READWRITE || base == PAGE_EXECUTE_WRITECOPY) {
+        perms |= 2u;
+    }
+    return perms;
+}
+
+inline void BeginMemoryAccessEpoch() {
+    g_memEpoch.fetch_add(1, std::memory_order_release);
+}
+
+inline bool IsAccessibleMemory(uintptr_t address, size_t bytes, bool write) {
+    if (!IsCanonicalUserRange(address, bytes)) return false;
+    const uintptr_t firstPage = address & ~uintptr_t{0xFFF};
+    const uintptr_t lastPage = (address + bytes - 1) & ~uintptr_t{0xFFF};
+    const uint64_t epoch = g_memEpoch.load(std::memory_order_acquire);
+    const uint8_t need = write ? 3u : 1u;
+
+    for (uintptr_t page = firstPage;; page += 0x1000) {
+        uint8_t perms = 0;
+        if (epoch > 0) {
+            const size_t idx = ((page >> 12) * 0x9E3779B97F4A7C15ULL) & (kPageCacheSlots - 1);
+            AcquireSRWLockShared(&g_pageCacheLock);
+            const PagePermSlot slot = g_pageCache[idx];
+            ReleaseSRWLockShared(&g_pageCacheLock);
+            if (slot.epoch == epoch && slot.page == page && slot.perms != 0) {
+                perms = slot.perms;
+            } else {
+                perms = QueryPagePerms(page);
+                if (perms != 0) {
+                    AcquireSRWLockExclusive(&g_pageCacheLock);
+                    g_pageCache[idx] = {page, epoch, perms};
+                    ReleaseSRWLockExclusive(&g_pageCacheLock);
+                }
+            }
+        } else {
+            perms = QueryPagePerms(page);
+        }
+        if ((perms & need) != need) return false;
+        if (page == lastPage) break;
+    }
+    return true;
+}
+
 inline bool SehInvoke(void (*fn)(void*), void* ctx) {
     __try {
         fn(ctx);
@@ -85,30 +155,37 @@ inline bool RunGuarded(Fn&& fn) {
     if (const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire)) {
         return invoker(thunk, const_cast<void*>(static_cast<const void*>(&fn)));
     }
+    if (rr::g_cfg.protectedLaunch) {
+        (*static_cast<Fn*>(const_cast<void*>(static_cast<const void*>(&fn))))();
+        return true;
+    }
     if (g_manualMapped.load(std::memory_order_acquire)) return false; // fail closed: SEH inert manual-mapped
     return detail::SehInvoke(thunk, const_cast<void*>(static_cast<const void*>(&fn)));
 }
 
 // Safe memory access helpers that survive transient scene transitions and work
-// in both loader-mapped (SEH) and manually mapped (VEH stack-live) builds.
+// in both loader-mapped (SEH), manually mapped non-protected (VEH stack-live),
+// and protected (VirtualQuery-validated, zero-VEH) builds.
 inline bool SafeReadPtr(const void* addr, void** outVal) {
     if (!outVal) return false;
     *outVal = nullptr;
     const uintptr_t address = reinterpret_cast<uintptr_t>(addr);
     if (!detail::IsCanonicalUserRange(address, sizeof(void*))) return false;
-    if (UseVehGuard()) {
-        const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire);
-        if (!invoker && g_manualMapped.load(std::memory_order_acquire)) return false; // fail closed: __try inert manual-mapped
-        if (invoker) {
-            struct CopyCtx { const void* src; void* dst; } ctx{addr, nullptr};
-            const bool ok = invoker([](void* raw) {
-                auto* c = static_cast<CopyCtx*>(raw);
-                c->dst = *reinterpret_cast<void* const*>(c->src);
-            }, &ctx);
-            *outVal = ok ? ctx.dst : nullptr;
-            return ok;
-        }
+    if (!detail::IsAccessibleMemory(address, sizeof(void*), false)) return false;
+    if (const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire)) {
+        struct CopyCtx { const void* src; void* dst; } ctx{addr, nullptr};
+        const bool ok = invoker([](void* raw) {
+            auto* c = static_cast<CopyCtx*>(raw);
+            c->dst = *reinterpret_cast<void* const*>(c->src);
+        }, &ctx);
+        *outVal = ok ? ctx.dst : nullptr;
+        return ok;
     }
+    if (rr::g_cfg.protectedLaunch) {
+        *outVal = *reinterpret_cast<void* const*>(addr);
+        return true;
+    }
+    if (g_manualMapped.load(std::memory_order_acquire)) return false;
     __try {
         *outVal = *reinterpret_cast<void* const*>(addr);
         return true;
@@ -126,19 +203,21 @@ inline bool SafeRead(const void* base, uint32_t offset, T* outVal) {
     if (baseAddr < detail::kMinUserAddress || baseAddr > UINTPTR_MAX - offset) return false;
     const uintptr_t address = baseAddr + offset;
     if (!detail::IsCanonicalUserRange(address, sizeof(T))) return false;
-    if (UseVehGuard()) {
-        const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire);
-        if (!invoker && g_manualMapped.load(std::memory_order_acquire)) return false; // fail closed: __try inert manual-mapped
-        if (invoker) {
-            struct ReadCtx { uintptr_t addr; T value{}; } ctx{address};
-            const bool ok = invoker([](void* raw) {
-                auto* c = static_cast<ReadCtx*>(raw);
-                std::memcpy(&c->value, reinterpret_cast<const void*>(c->addr), sizeof(T));
-            }, &ctx);
-            *outVal = ok ? ctx.value : T{};
-            return ok;
-        }
+    if (!detail::IsAccessibleMemory(address, sizeof(T), false)) return false;
+    if (const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire)) {
+        struct ReadCtx { uintptr_t addr; T value{}; } ctx{address};
+        const bool ok = invoker([](void* raw) {
+            auto* c = static_cast<ReadCtx*>(raw);
+            std::memcpy(&c->value, reinterpret_cast<const void*>(c->addr), sizeof(T));
+        }, &ctx);
+        *outVal = ok ? ctx.value : T{};
+        return ok;
     }
+    if (rr::g_cfg.protectedLaunch) {
+        std::memcpy(outVal, reinterpret_cast<const void*>(address), sizeof(T));
+        return true;
+    }
+    if (g_manualMapped.load(std::memory_order_acquire)) return false;
     __try {
         std::memcpy(outVal, reinterpret_cast<const void*>(address), sizeof(T));
         return true;
@@ -154,17 +233,19 @@ inline bool SafeWrite(void* base, uint32_t offset, const T& val) {
     if (baseAddr < detail::kMinUserAddress || baseAddr > UINTPTR_MAX - offset) return false;
     const uintptr_t address = baseAddr + offset;
     if (!detail::IsCanonicalUserRange(address, sizeof(T))) return false;
-    if (UseVehGuard()) {
-        const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire);
-        if (!invoker && g_manualMapped.load(std::memory_order_acquire)) return false; // fail closed: __try inert manual-mapped
-        if (invoker) {
-            struct WriteCtx { uintptr_t addr; const T* value; } ctx{address, &val};
-            return invoker([](void* raw) {
-                auto* c = static_cast<WriteCtx*>(raw);
-                std::memcpy(reinterpret_cast<void*>(c->addr), c->value, sizeof(T));
-            }, &ctx);
-        }
+    if (!detail::IsAccessibleMemory(address, sizeof(T), true)) return false;
+    if (const auto invoker = g_guardInvokeFn.load(std::memory_order_acquire)) {
+        struct WriteCtx { uintptr_t addr; const T* value; } ctx{address, &val};
+        return invoker([](void* raw) {
+            auto* c = static_cast<WriteCtx*>(raw);
+            std::memcpy(reinterpret_cast<void*>(c->addr), c->value, sizeof(T));
+        }, &ctx);
     }
+    if (rr::g_cfg.protectedLaunch) {
+        std::memcpy(reinterpret_cast<void*>(address), &val, sizeof(T));
+        return true;
+    }
+    if (g_manualMapped.load(std::memory_order_acquire)) return false;
     __try {
         std::memcpy(reinterpret_cast<void*>(address), &val, sizeof(T));
         return true;

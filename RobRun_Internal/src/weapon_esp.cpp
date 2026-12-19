@@ -2,6 +2,7 @@
 #include "config.h"
 #include "il2cpp.h"
 #include "renderer.h"
+#include "obf_str.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -21,8 +22,8 @@ constexpr uint32_t kStringData = 0x14;
 #include "weapon_icons.inl"
 
 enum class Method : uint8_t { HasValue, Value, Id, Total };
-constexpr std::array<const char*, static_cast<size_t>(Method::Total)> kMethods{
-    "get_HasValue", "get_Value", "get_Id"
+constexpr std::array<obf::FixedBlob<char, 64>, static_cast<size_t>(Method::Total)> kMethods{
+    RR_TBL("get_HasValue"), RR_TBL("get_Value"), RR_TBL("get_Id")
 };
 struct Access {
     Il2CppClass* klass = nullptr;
@@ -65,7 +66,10 @@ const MethodInfo* Resolve(Il2CppClass* klass, Method method) {
     if (!(type.tried & bit)) {
         type.tried |= bit;
         const MethodInfo* resolved = nullptr;
-        if (il2cpp::RunGuarded([&]() { resolved = il2cpp::FindMethod(klass, kMethods[index], 0); }))
+        if (il2cpp::RunGuarded([&]() {
+            const auto name = kMethods[index].Dec();
+            resolved = il2cpp::FindMethod(klass, name.c_str(), 0);
+        }))
             type.methods[index] = resolved;
         else
             type.methods[index] = nullptr;
@@ -98,7 +102,7 @@ uint32_t WeaponOffset(Il2CppClass* klass) {
         uint32_t resolved = kMissing;
         if (il2cpp::RunGuarded([&]() {
             if (il2cpp::g_api.class_get_field_from_name && il2cpp::g_api.field_get_offset) {
-                auto* field = il2cpp::g_api.class_get_field_from_name(klass, "<Weapon>k__BackingField");
+                auto* field = il2cpp::g_api.class_get_field_from_name(klass, RR_S("<Weapon>k__BackingField"));
                 if (field) {
                     const size_t offset = il2cpp::g_api.field_get_offset(field);
                     if (offset >= 0x10 && offset <= 0x10000) resolved = static_cast<uint32_t>(offset);
@@ -106,7 +110,7 @@ uint32_t WeaponOffset(Il2CppClass* klass) {
             }
             if (resolved == kMissing && il2cpp::g_api.class_get_name) {
                 const char* name = il2cpp::g_api.class_get_name(klass);
-                if (name && std::strcmp(name, "BattleCharacterModel") == 0)
+                if (name && std::strcmp(name, RR_S("BattleCharacterModel")) == 0)
                     resolved = kCharacterWeaponOffset;
             }
         })) {

@@ -39,9 +39,15 @@ typedef struct _KAPC_STATE {
 
 NTKERNELAPI VOID KeStackAttachProcess(PRKPROCESS Process, PKAPC_STATE ApcState);
 NTKERNELAPI VOID KeUnstackDetachProcess(PKAPC_STATE ApcState);
+NTSYSAPI NTSTATUS NTAPI ZwQueryVirtualMemory(
+    HANDLE ProcessHandle, PVOID BaseAddress, ULONG MemoryInformationClass,
+    PVOID MemoryInformation, SIZE_T MemoryInformationLength, PSIZE_T ReturnLength);
 
 #ifndef PROCESS_CREATE_THREAD
 #define PROCESS_CREATE_THREAD 0x0002
+#endif
+#ifndef PROCESS_QUERY_INFORMATION
+#define PROCESS_QUERY_INFORMATION 0x0400
 #endif
 #ifndef PROCESS_VM_OPERATION
 #define PROCESS_VM_OPERATION 0x0008
@@ -82,12 +88,6 @@ NTKERNELAPI VOID KeUnstackDetachProcess(PKAPC_STATE ApcState);
 #define WM_XOR_W       0x5A3D
 #define WM_XOR_A       0x6B
 
-/* AddressOfEntryPoint of the linked driver.sys. kd2 strips the PE header
- * page before the image lands in pool, so the allocation base is derived
- * from &DriverEntry when no valid MZ/PE header survives. build_driver.bat
- * fails the build if the linked entry RVA drifts from this value. */
-#define WM_ENTRY_RVA   0x1000UL
-
 #define XW(c) ((USHORT)((USHORT)(c) ^ WM_XOR_W))
 #define XA(c) ((UCHAR)((UCHAR)(c) ^ WM_XOR_A))
 
@@ -96,8 +96,6 @@ static WCHAR g_nameToken[WM_NAME_CHARS + 1] = { 0 };
 static volatile LONG g_unloadArmed = 0;
 static volatile LONG g_openHandles = 0;
 static volatile LONG g_ownerPid = 0;
-static volatile LONG g_selfFreeIssued = 0;
-static PVOID g_imageBase = NULL;
 
 // ---------------------------------------------------------------- string decode & process guards
 
@@ -589,6 +587,51 @@ static NTSTATUS WmProtectRemote(ULONG pid, ULONG_PTR address, SIZE_T size,
     return status;
 }
 
+typedef struct _WM_MBI64 {
+    PVOID BaseAddress;
+    PVOID AllocationBase;
+    ULONG AllocationProtect;
+    USHORT PartitionId;
+    USHORT Pad1;
+    SIZE_T RegionSize;
+    ULONG State;
+    ULONG Protect;
+    ULONG Type;
+    ULONG Pad2;
+} WM_MBI64, *PWM_MBI64;
+
+static NTSTATUS WmQueryVirtualMemory(ULONG pid, ULONG_PTR address, PWM_VQUERY_RESP outResp) {
+    PEPROCESS process = NULL;
+    HANDLE hProc = NULL;
+    WM_MBI64 mbi;
+    SIZE_T retLen = 0;
+    NTSTATUS status;
+
+    RtlZeroMemory(outResp, sizeof(*outResp));
+    if (address >= 0x00007FFFFFFF0000ULL) return STATUS_INVALID_PARAMETER;
+
+    status = WmLookupTargetProcess(pid, TRUE, &process);
+    if (!NT_SUCCESS(status)) return status;
+
+    status = ObOpenObjectByPointer(process, OBJ_KERNEL_HANDLE, NULL,
+                                   PROCESS_QUERY_INFORMATION, *PsProcessType,
+                                   KernelMode, &hProc);
+    ObDereferenceObject(process);
+    if (!NT_SUCCESS(status)) return status;
+
+    RtlZeroMemory(&mbi, sizeof(mbi));
+    status = ZwQueryVirtualMemory(hProc, (PVOID)address, 0, &mbi, sizeof(mbi), &retLen);
+    ZwClose(hProc);
+    if (!NT_SUCCESS(status)) return status;
+
+    outResp->base = (ULONGLONG)(ULONG_PTR)mbi.BaseAddress;
+    outResp->regionSize = (ULONGLONG)mbi.RegionSize;
+    outResp->state = mbi.State;
+    outResp->protect = mbi.Protect;
+    outResp->type = mbi.Type;
+    return STATUS_SUCCESS;
+}
+
 static NTSTATUS WmImageBaseOf(ULONG pid, PULONG_PTR imageBase) {
     PEPROCESS process = NULL;
     NTSTATUS status;
@@ -657,18 +700,6 @@ static NTSTATUS WmClose(PDEVICE_OBJECT deviceObject, PIRP irp) {
         if (InterlockedCompareExchange(&g_unloadArmed, 0, 0) != 0) {
             g_key = 0;
             RtlSecureZeroMemory(g_nameToken, sizeof(g_nameToken));
-            if (InterlockedCompareExchange(&g_selfFreeIssued, 1, 0) == 0) {
-                PVOID imageBase = g_imageBase;
-                if (imageBase) {
-                    /* The last close runs in this image. Hand the pool free to a
-                     * system thread whose start routine lives in ntoskrnl, so
-                     * the release path never executes from freed pool memory. */
-                    HANDLE thread = NULL;
-                    NTSTATUS threadStatus = PsCreateSystemThread(&thread, THREAD_ALL_ACCESS,
-                        NULL, NULL, NULL, (PKSTART_ROUTINE)&ExFreePool, imageBase);
-                    if (NT_SUCCESS(threadStatus)) ZwClose(thread);
-                }
-            }
         }
     }
     irp->IoStatus.Status = STATUS_SUCCESS;
@@ -876,6 +907,21 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                     RtlCopyMemory(&req, systemBuffer, sizeof(req));
                     status = WmFreeRemote(req.pid, (ULONG_PTR)req.address);
                 }
+            } else if (controlCode == WM_IO_VQUERY) {
+                WM_VQUERY_REQ req;
+                if (inputLength < sizeof(req)) {
+                    status = STATUS_INVALID_PARAMETER;
+                } else if (outputLength < sizeof(WM_VQUERY_RESP)) {
+                    status = STATUS_BUFFER_TOO_SMALL;
+                } else {
+                    RtlCopyMemory(&req, systemBuffer, sizeof(req));
+                    WM_VQUERY_RESP resp;
+                    status = WmQueryVirtualMemory(req.pid, (ULONG_PTR)req.address, &resp);
+                    if (NT_SUCCESS(status)) {
+                        RtlCopyMemory(systemBuffer, &resp, sizeof(resp));
+                        information = (ULONG)sizeof(resp);
+                    }
+                }
             } else if (controlCode == WM_IO_UNLOAD) {
                 if (InterlockedCompareExchange(&g_unloadArmed, 1, 0) == 0) {
                     if (deviceObject && deviceObject->DriverObject) {
@@ -945,59 +991,35 @@ static NTSTATUS WmInit(PDRIVER_OBJECT driverObject, PUNICODE_STRING registryPath
     return STATUS_SUCCESS;
 }
 
-NTSTATUS DriverEntry(PVOID parameterOne, PVOID parameterTwo);
+static VOID WmScrubSelfHeaders(PVOID anyCode) {
+    ULONG_PTR cursor = ((ULONG_PTR)anyCode) & ~0xFFFULL;
+    for (ULONG page = 0; page < 16; ++page, cursor -= 0x1000ULL) {
+        if (!MmIsAddressValid((PVOID)cursor)) continue;
+        if (*(USHORT*)cursor != 0x5A4D) continue;
+        ULONG lfanew = *(ULONG*)(cursor + 0x3C);
+        if (lfanew < 0x40 || lfanew > 0x300) continue;
+        if (!MmIsAddressValid((PVOID)(cursor + lfanew + 0x18))) continue;
+        if (*(ULONG*)(cursor + lfanew) != 0x4550) continue;
+        if (*(USHORT*)(cursor + lfanew + 4) != 0x8664) continue;
 
-// Resolve this mapped image's pool allocation base and wipe its PE header
-// when one is still present. A pool scanner that looks for manual-mapped
-// drivers by MZ/PE headers or unresolved import-name directories finds
-// nothing. The candidate page is only accepted when its PE
-// AddressOfEntryPoint resolves back to this build's DriverEntry, so
-// unrelated pool pages can never be selected. kd2 strips the header before
-// mapping, so the fallback derives the base from the linked entry RVA.
-static VOID WmScrubOwnHeaders(VOID) {
-    const ULONG_PTR entry = (ULONG_PTR)&DriverEntry;
-    const ULONG_PTR entryPage = entry & ~(ULONG_PTR)0xFFF;
-    g_imageBase = NULL;
-    for (ULONG step = 1; step <= 32; ++step) {
-        const ULONG_PTR page = entryPage - (ULONG_PTR)step * 0x1000;
-        if (entryPage <= (ULONG_PTR)step * 0x1000) break;
-        __try {
-            if (*(volatile USHORT*)page != 0x5A4D) continue;
-            const ULONG lfanew = *(volatile ULONG*)(page + 0x3C);
-            if (lfanew < 0x40 || lfanew > 0x400) continue;
-            const ULONG_PTR pe = page + lfanew;
-            if (*(volatile ULONG*)pe != 0x00004550) continue;
-            if (*(volatile USHORT*)(pe + 4) != 0x8664) continue;
-            const ULONG_PTR optional = pe + 0x18;
-            if (*(volatile USHORT*)optional != 0x20B) continue;
-            const ULONG entryRva = *(volatile ULONG*)(optional + 0x10);
-            if (entryRva == 0 || entryRva >= 0x100000) continue;
-            if (page + entryRva != entry) continue;
-            const ULONG sizeOfHeaders = *(volatile ULONG*)(optional + 0x3C);
-            if (sizeOfHeaders < 0x40 || sizeOfHeaders > 0x10000) continue;
-            g_imageBase = (PVOID)page;
-            ULONG wipe = (sizeOfHeaders + 0xFFF) & ~0xFFF;
-            if (wipe > entryRva) wipe = entryRva;
-            if (wipe > 0) RtlZeroMemory((PVOID)page, wipe);
-            return;
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
-            return;
+        USHORT numSec = *(USHORT*)(cursor + lfanew + 6);
+        USHORT optSize = *(USHORT*)(cursor + lfanew + 20);
+        ULONG secOff = lfanew + 24 + optSize;
+        for (USHORT i = 0; i < numSec && (secOff + 40 * (i + 1)) <= 0x1000; ++i) {
+            PUCHAR secHdr = (PUCHAR)(cursor + secOff + 40 * i);
+            if (MmIsAddressValid(secHdr)) RtlSecureZeroMemory(secHdr, 8);
         }
+        RtlSecureZeroMemory((PVOID)(cursor + lfanew), 4);
+        RtlSecureZeroMemory((PVOID)(cursor + 0x40), lfanew - 0x40);
+        RtlSecureZeroMemory((PVOID)cursor, 0x3C);
+        break;
     }
-    /* kd2 zeroes the PE header page before mapping, so no MZ signature is
-     * left in pool. The allocation base is still entry - AddressOfEntryPoint. */
-    if ((entry & 0xFFF) == (WM_ENTRY_RVA & 0xFFF) && entry >= WM_ENTRY_RVA)
-        g_imageBase = (PVOID)(entry - WM_ENTRY_RVA);
 }
 
-static VOID WmStartup(PVOID context) {
+static NTSTATUS WmRegisterSync(VOID) {
     static const USHORT kDrvPrefix[] = {
         XW('\\'), XW('D'), XW('r'), XW('i'), XW('v'), XW('e'), XW('r'), XW('\\')
     };
-    UNREFERENCED_PARAMETER(context);
-
-    /* Resolve the image base before the device becomes reachable to clients. */
-    WmScrubOwnHeaders();
 
     ULONG bootId = 0;
     if (!NT_SUCCESS(WmReadBootId(&bootId)) || bootId == 0) {
@@ -1030,19 +1052,17 @@ static VOID WmStartup(PVOID context) {
         status = IoCreateDriver(&driverName, WmInit);
     }
     RtlSecureZeroMemory(nameBuf, sizeof(nameBuf));
-
-    PsTerminateSystemThread(STATUS_SUCCESS);
+    return status;
 }
 
 NTSTATUS DriverEntry(PVOID parameterOne, PVOID parameterTwo) {
     UNREFERENCED_PARAMETER(parameterOne);
     UNREFERENCED_PARAMETER(parameterTwo);
 
-    HANDLE thread = NULL;
-    NTSTATUS status = PsCreateSystemThread(&thread, THREAD_ALL_ACCESS,
-        NULL, NULL, NULL, WmStartup, NULL);
-    if (!NT_SUCCESS(status)) return status;
-
-    ZwClose(thread);
-    return STATUS_SUCCESS;
+    if (KeGetCurrentIrql() != PASSIVE_LEVEL) return STATUS_INVALID_LEVEL;
+    const NTSTATUS status = WmRegisterSync();
+    if (NT_SUCCESS(status)) {
+        WmScrubSelfHeaders((PVOID)DriverEntry);
+    }
+    return status;
 }

@@ -2,6 +2,7 @@
 #include <winternl.h>
 #include "hook_engine.h"
 #include "diagnostics.h"
+#include "obf_str.h"
 #include <cstdio>
 #include <cmath>
 #include <type_traits>
@@ -12,15 +13,31 @@
 namespace rr::il2cpp {
 
 // ---------------------------------------------------------------------------
-// Stack-live VEH fault guard.
-//
-// In manually mapped builds there is no registered SEH unwind table (.pdata),
-// so __try/__except is skipped straight to the process crash handler.
-// InvokeGuardedImpl keeps its stack frame LIVE below RtlCaptureContext while
-// fn(ctx) executes in a child frame; on a hardware fault, GuardHandler
-// restores the live context without touching loader locks or disk I/O.
+// Stack-live VEH fault guard (used only in direct/test builds; protected launches
+// keep LdrpVectorHandlerList completely empty and use VirtualQuery validation).
 // ---------------------------------------------------------------------------
 namespace {
+
+using FnAddVeh = PVOID(WINAPI*)(ULONG, PVECTORED_EXCEPTION_HANDLER);
+using FnRemoveVeh = ULONG(WINAPI*)(PVOID);
+using FnRtlCaptureContext = VOID(NTAPI*)(PCONTEXT);
+using FnRtlRestoreContext = VOID(NTAPI*)(PCONTEXT, PEXCEPTION_RECORD);
+
+FnAddVeh g_fnAddVeh = nullptr;
+FnRemoveVeh g_fnRemoveVeh = nullptr;
+FnRtlCaptureContext g_fnCaptureCtx = nullptr;
+FnRtlRestoreContext g_fnRestoreCtx = nullptr;
+
+bool EnsureDynamicVehApis() {
+    if (g_fnAddVeh && g_fnRemoveVeh && g_fnCaptureCtx && g_fnRestoreCtx) return true;
+    HMODULE k32 = GetModuleHandleW(RR_WS(L"kernel32.dll"));
+    if (!k32) return false;
+    if (!g_fnAddVeh) g_fnAddVeh = reinterpret_cast<FnAddVeh>(GetProcAddress(k32, RR_S("AddVectoredExceptionHandler")));
+    if (!g_fnRemoveVeh) g_fnRemoveVeh = reinterpret_cast<FnRemoveVeh>(GetProcAddress(k32, RR_S("RemoveVectoredExceptionHandler")));
+    if (!g_fnCaptureCtx) g_fnCaptureCtx = reinterpret_cast<FnRtlCaptureContext>(GetProcAddress(k32, RR_S("RtlCaptureContext")));
+    if (!g_fnRestoreCtx) g_fnRestoreCtx = reinterpret_cast<FnRtlRestoreContext>(GetProcAddress(k32, RR_S("RtlRestoreContext")));
+    return g_fnAddVeh && g_fnRemoveVeh && g_fnCaptureCtx && g_fnRestoreCtx;
+}
 
 constexpr size_t kMaxGuardDepth = 4;
 constexpr size_t kMaxGuardSlots = 8;
@@ -112,7 +129,7 @@ LONG CALLBACK GuardHandler(EXCEPTION_POINTERS* info) {
             slot->depth = resumeIdx;
             slot->armed = resumeIdx > 0 ? 1 : 0;
             slot->faulted[resumeIdx] = 1;
-            RtlRestoreContext(&slot->contexts[resumeIdx], nullptr);
+            if (g_fnRestoreCtx) g_fnRestoreCtx(&slot->contexts[resumeIdx], nullptr);
         }
         return EXCEPTION_CONTINUE_SEARCH;
     }
@@ -146,7 +163,8 @@ __declspec(noinline) bool InvokeGuardedImpl(void (*fn)(void*), void* ctx) {
     if (idx < 0 || static_cast<size_t>(idx) >= kMaxGuardDepth) return false;
 
     slot->faulted[idx] = 0;
-    RtlCaptureContext(&slot->contexts[idx]);
+    if (!g_fnCaptureCtx) return false;
+    g_fnCaptureCtx(&slot->contexts[idx]);
     if (slot->faulted[idx]) {
         slot->faulted[idx] = 0;
         if (idx == 0) {
@@ -181,11 +199,13 @@ __declspec(noinline) bool InvokeGuardedImpl(void (*fn)(void*), void* ctx) {
 } // namespace
 
 void EnsureFaultGuard() {
+    if (rr::g_cfg.protectedLaunch) return;
+    if (!EnsureDynamicVehApis()) return;
     if (!g_guardHandler) {
-        PVOID handler = AddVectoredExceptionHandler(1, &GuardHandler);
+        PVOID handler = g_fnAddVeh(1, &GuardHandler);
         if (!handler) return;
         if (InterlockedCompareExchangePointer(&g_guardHandler, handler, nullptr) != nullptr) {
-            RemoveVectoredExceptionHandler(handler);
+            if (g_fnRemoveVeh) g_fnRemoveVeh(handler);
         }
     }
     if (g_guardHandler && !g_guardInvokeFn.load(std::memory_order_acquire)) {
@@ -210,7 +230,7 @@ void ShutdownFaultGuard() {
         slot.threadId = 0;
     }
     if (PVOID handler = InterlockedExchangePointer(&g_guardHandler, nullptr)) {
-        RemoveVectoredExceptionHandler(handler);
+        if (g_fnRemoveVeh) g_fnRemoveVeh(handler);
     }
 }
 
@@ -307,7 +327,7 @@ bool MatchesImageName(const char* imgName, const char* target) {
 
     size_t tLen = strlen(target);
     if (_strnicmp(base, target, tLen) == 0 &&
-        (base[tLen] == '\0' || _stricmp(base + tLen, ".dll") == 0)) {
+        (base[tLen] == '\0' || _stricmp(base + tLen, RR_S(".dll")) == 0)) {
         return true;
     }
     return false;
@@ -317,12 +337,12 @@ Il2CppObject* FindFirstObjectOfClass(Il2CppClass* klass) {
     if (!klass || !g_api.class_get_type || !g_api.type_get_object || !g_api.runtime_invoke)
         return nullptr;
 
-    Il2CppClass* objCls = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Object");
+    Il2CppClass* objCls = FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Object"));
     if (!objCls) return nullptr;
 
     // The one-argument name is shared with the generic bool overload. The
     // (System.Type, bool) overload identifies the object query unambiguously.
-    const MethodInfo* findMethod = FindMethod(objCls, "FindObjectsOfType", 2);
+    const MethodInfo* findMethod = FindMethod(objCls, RR_S("FindObjectsOfType"), 2);
     const Il2CppType* ilType = g_api.class_get_type(klass);
     if (!ilType) return nullptr;
     Il2CppObject* sysType = g_api.type_get_object(ilType);
@@ -474,8 +494,8 @@ uintptr_t ResolveModuleByVirtualQuery(const char* exportName) {
 bool Initialize() {
     EnsureFaultGuard();
     if (g_api.initialized) return true;
-    HMODULE ga = GetModuleHandleW(L"GameAssembly.dll");
-    if (!ga) ga = reinterpret_cast<HMODULE>(ResolveModuleByVirtualQuery("il2cpp_domain_get"));
+    HMODULE ga = GetModuleHandleW(RR_WS(L"GameAssembly.dll"));
+    if (!ga) ga = reinterpret_cast<HMODULE>(ResolveModuleByVirtualQuery(RR_S("il2cpp_domain_get")));
     if (!ga) {
         static std::atomic<bool> loggedModule{false};
         if (!loggedModule.exchange(true))
@@ -485,9 +505,9 @@ bool Initialize() {
 
     g_api.base = reinterpret_cast<uintptr_t>(ga);
     g_status.gameAssemblyBase = g_api.base;
-    g_status.unityPlayerBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"UnityPlayer.dll"));
-    g_status.dxgiBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"dxgi.dll"));
-    g_status.eosSdkBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"EOSSDK-Win64-Shipping.dll"));
+    g_status.unityPlayerBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(RR_WS(L"UnityPlayer.dll")));
+    g_status.dxgiBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(RR_WS(L"dxgi.dll")));
+    g_status.eosSdkBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(RR_WS(L"EOSSDK-Win64-Shipping.dll")));
 
     auto res = [&](const char* name, auto& outFn) {
         void* p = GetExportByName(ga, name);
@@ -495,24 +515,24 @@ bool Initialize() {
         outFn = reinterpret_cast<std::decay_t<decltype(outFn)>>(p);
     };
 
-    res("il2cpp_domain_get", g_api.domain_get);
-    res("il2cpp_domain_get_assemblies", g_api.domain_get_assemblies);
-    res("il2cpp_assembly_get_image", g_api.assembly_get_image);
-    res("il2cpp_image_get_name", g_api.image_get_name);
-    res("il2cpp_class_from_name", g_api.class_from_name);
-    res("il2cpp_class_get_method_from_name", g_api.class_get_method_from_name);
-    res("il2cpp_class_get_field_from_name", g_api.class_get_field_from_name);
-    res("il2cpp_field_get_offset", g_api.field_get_offset);
-    res("il2cpp_runtime_invoke", g_api.runtime_invoke);
-    res("il2cpp_thread_attach", g_api.thread_attach);
-    res("il2cpp_thread_current", g_api.thread_current);
-    res("il2cpp_thread_detach", g_api.thread_detach);
-    res("il2cpp_class_get_type", g_api.class_get_type);
-    res("il2cpp_type_get_object", g_api.type_get_object);
-    res("il2cpp_resolve_icall", g_api.resolve_icall);
-    res("il2cpp_object_get_class", g_api.object_get_class);
-    res("il2cpp_class_get_name", g_api.class_get_name);
-    res("il2cpp_class_get_namespace", g_api.class_get_namespace);
+    res(RR_S("il2cpp_domain_get"), g_api.domain_get);
+    res(RR_S("il2cpp_domain_get_assemblies"), g_api.domain_get_assemblies);
+    res(RR_S("il2cpp_assembly_get_image"), g_api.assembly_get_image);
+    res(RR_S("il2cpp_image_get_name"), g_api.image_get_name);
+    res(RR_S("il2cpp_class_from_name"), g_api.class_from_name);
+    res(RR_S("il2cpp_class_get_method_from_name"), g_api.class_get_method_from_name);
+    res(RR_S("il2cpp_class_get_field_from_name"), g_api.class_get_field_from_name);
+    res(RR_S("il2cpp_field_get_offset"), g_api.field_get_offset);
+    res(RR_S("il2cpp_runtime_invoke"), g_api.runtime_invoke);
+    res(RR_S("il2cpp_thread_attach"), g_api.thread_attach);
+    res(RR_S("il2cpp_thread_current"), g_api.thread_current);
+    res(RR_S("il2cpp_thread_detach"), g_api.thread_detach);
+    res(RR_S("il2cpp_class_get_type"), g_api.class_get_type);
+    res(RR_S("il2cpp_type_get_object"), g_api.type_get_object);
+    res(RR_S("il2cpp_resolve_icall"), g_api.resolve_icall);
+    res(RR_S("il2cpp_object_get_class"), g_api.object_get_class);
+    res(RR_S("il2cpp_class_get_name"), g_api.class_get_name);
+    res(RR_S("il2cpp_class_get_namespace"), g_api.class_get_namespace);
 
     if (!g_api.domain_get || !g_api.domain_get_assemblies || !g_api.class_from_name ||
         !g_api.assembly_get_image || !g_api.image_get_name ||
@@ -674,7 +694,7 @@ bool UnityObjectAlive(void* object) {
         ? cachedState.load(std::memory_order_relaxed) : 0;
     if (state == 0) {
         const bool hasField = g_api.class_get_field_from_name &&
-            g_api.class_get_field_from_name(klass, "m_CachedPtr") != nullptr;
+            g_api.class_get_field_from_name(klass, RR_S("m_CachedPtr")) != nullptr;
         state = hasField ? 1 : -1;
         cachedKlass.store(klass, std::memory_order_release);
         cachedState.store(state, std::memory_order_relaxed);
@@ -871,14 +891,14 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
             }
             if (!s_cachedEntry && now - s_lastResolve >= 2000) {
                 s_lastResolve = now;
-                Il2CppClass* entryCls = FindClass("Game.dll", "Start", "UnityEntry");
+                Il2CppClass* entryCls = FindClass(RR_S("Game.dll"), RR_S("Start"), RR_S("UnityEntry"));
                 if (entryCls) {
                     RunGuarded([&]() { s_cachedEntry = FindFirstObjectOfClass(entryCls); });
                 }
             }
             unityEntry = s_cachedEntry;
         } else {
-            Il2CppClass* entryCls = FindClass("Game.dll", "Start", "UnityEntry");
+            Il2CppClass* entryCls = FindClass(RR_S("Game.dll"), RR_S("Start"), RR_S("UnityEntry"));
             if (entryCls) {
                 RunGuarded([&]() { unityEntry = FindFirstObjectOfClass(entryCls); });
             }
@@ -890,46 +910,46 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
         return;
     }
 
-    if (!RequiredModelPointer(unityEntry, "_game", &game, "Waiting for UnityEntry game field.")) {
+    if (!RequiredModelPointer(unityEntry, RR_S("_game"), &game, "Waiting for UnityEntry game field.")) {
         clearFailed();
         return;
     }
-    if (!RequiredModelPointer(game, "<GameModel>k__BackingField", &gameModel, "Waiting for game model field.")) {
+    if (!RequiredModelPointer(game, RR_S("<GameModel>k__BackingField"), &gameModel, "Waiting for game model field.")) {
         clearFailed();
         return;
     }
-    if (!RequiredModelPointer(gameModel, "_battleModel", &battleModel, "Waiting for battle model field.")) {
+    if (!RequiredModelPointer(gameModel, RR_S("_battleModel"), &battleModel, "Waiting for battle model field.")) {
         clearFailed();
         return;
     }
-    if (!RequiredModelPointer(battleModel, "<BattleEntitiesModel>k__BackingField", &entitiesModel,
+    if (!RequiredModelPointer(battleModel, RR_S("<BattleEntitiesModel>k__BackingField"), &entitiesModel,
             "Waiting for battle entities field.")) {
         clearFailed();
         return;
     }
-    ReadInstancePointer(battleModel, "LocationSafeDoorModel", &safeDoorModel);
-    ReadInstancePointer(battleModel, "<PlayerRotationInput>k__BackingField", &playerRotInput);
+    ReadInstancePointer(battleModel, RR_S("LocationSafeDoorModel"), &safeDoorModel);
+    ReadInstancePointer(battleModel, RR_S("<PlayerRotationInput>k__BackingField"), &playerRotInput);
 
     if (safeDoorModel && g_api.base) {
         using fnGetUnlocked = bool (*)(void*, const void*);
         Il2CppClass* klass = nullptr;
         SafeReadPtr(safeDoorModel, reinterpret_cast<void**>(&klass));
-        const MethodInfo* getter = FindMethod(klass, "get_IsUnlocked", 0);
+        const MethodInfo* getter = FindMethod(klass, RR_S("get_IsUnlocked"), 0);
         auto fn = reinterpret_cast<fnGetUnlocked>(GetMethodPointer(getter));
         if (fn) {
             RunGuarded([&]() { safeDoorUnlocked = fn(safeDoorModel, getter); });
         }
     }
 
-    ReadInstancePointer(entitiesModel, "_physicsSceneModel", &physicsSceneModel);
-    if (!RequiredModelPointer(entitiesModel, "<Player>k__BackingField", &playerEntity,
+    ReadInstancePointer(entitiesModel, RR_S("_physicsSceneModel"), &physicsSceneModel);
+    if (!RequiredModelPointer(entitiesModel, RR_S("<Player>k__BackingField"), &playerEntity,
             "Waiting for local actor entity field.")) {
         clearFailed();
         return;
     }
 
-    ReadInstancePointer(playerEntity, "<ClientModel>k__BackingField", &clientChar);
-    if (!RequiredModelPointer(playerEntity, "<ServerModel>k__BackingField", &serverChar,
+    ReadInstancePointer(playerEntity, RR_S("<ClientModel>k__BackingField"), &clientChar);
+    if (!RequiredModelPointer(playerEntity, RR_S("<ServerModel>k__BackingField"), &serverChar,
             "Waiting for local character model field.")) {
         clearFailed();
         return;
@@ -938,18 +958,18 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
     int32_t playerEntityId = 0;
     int32_t playerBodyValue = -1;
     uint8_t playerBodyType = 0;
-    if (!ReadInstanceField<int32_t>(serverChar, "<Id>k__BackingField", &playerEntityId)) {
+    if (!ReadInstanceField<int32_t>(serverChar, RR_S("<Id>k__BackingField"), &playerEntityId)) {
         clearFailed();
         ReportPlayerBinding("Local character identity field is unavailable.");
         return;
     }
 
     void* bodyIdModel = nullptr;
-    if (ReadInstancePointer(serverChar, "<BodyIdModel>k__BackingField", &bodyIdModel) && bodyIdModel) {
+    if (ReadInstancePointer(serverChar, RR_S("<BodyIdModel>k__BackingField"), &bodyIdModel) && bodyIdModel) {
         int32_t bodyValue = -1;
         uint8_t bodyType = 0;
         uint32_t bodyOffset = 0;
-        if (ResolveInstanceFieldOffset(bodyIdModel, "<Value>k__BackingField", &bodyOffset) &&
+        if (ResolveInstanceFieldOffset(bodyIdModel, RR_S("<Value>k__BackingField"), &bodyOffset) &&
             SafeRead<int32_t>(bodyIdModel, bodyOffset, &bodyValue) && bodyValue >= 0 &&
             SafeRead<uint8_t>(bodyIdModel, bodyOffset + sizeof(int32_t), &bodyType)) {
             playerBodyValue = bodyValue;
@@ -958,7 +978,7 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
     }
 
     void* transformModel = nullptr;
-    if (!RequiredModelPointer(serverChar, "<Transform>k__BackingField", &transformModel,
+    if (!RequiredModelPointer(serverChar, RR_S("<Transform>k__BackingField"), &transformModel,
             "Waiting for local character transform field.")) {
         clearFailed();
         return;
@@ -979,7 +999,7 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
             cameraMain = nullptr;
         }
         if (!cameraMain) cameraMain = FindMethod(
-            FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera"), "get_main", 0);
+            FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Camera")), RR_S("get_main"), 0);
         auto fnCam = reinterpret_cast<fnCamMain>(GetMethodPointer(cameraMain));
         if (fnCam) {
             RunGuarded([&]() { mainCamera = fnCam(cameraMain); });
@@ -1020,10 +1040,10 @@ void ForceCursorMenuState(bool menuOpen) {
         s_setLockState = nullptr;
     }
     if (!s_setVisible || !s_setLockState) {
-        Il2CppClass* cursorCls = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Cursor");
+        Il2CppClass* cursorCls = FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Cursor"));
         if (cursorCls) {
-            if (!s_setVisible) s_setVisible = FindMethod(cursorCls, "set_visible", 1);
-            if (!s_setLockState) s_setLockState = FindMethod(cursorCls, "set_lockState", 1);
+            if (!s_setVisible) s_setVisible = FindMethod(cursorCls, RR_S("set_visible"), 1);
+            if (!s_setLockState) s_setLockState = FindMethod(cursorCls, RR_S("set_lockState"), 1);
         }
     }
 
@@ -1059,13 +1079,13 @@ bool GetMainCameraBasis(Vec3& outForward, Vec3& outRight, Vec3& outUp, Vec3& out
         s_getTransform = s_getForward = s_getRight = s_getPosition = nullptr;
     }
     if (!s_getTransform || !s_getForward || !s_getRight || !s_getPosition) {
-        Il2CppClass* compCls = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Component");
-        Il2CppClass* trCls = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Transform");
-        if (compCls && !s_getTransform) s_getTransform = FindMethod(compCls, "get_transform", 0);
+        Il2CppClass* compCls = FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Component"));
+        Il2CppClass* trCls = FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Transform"));
+        if (compCls && !s_getTransform) s_getTransform = FindMethod(compCls, RR_S("get_transform"), 0);
         if (trCls) {
-            if (!s_getForward) s_getForward = FindMethod(trCls, "get_forward", 0);
-            if (!s_getRight) s_getRight = FindMethod(trCls, "get_right", 0);
-            if (!s_getPosition) s_getPosition = FindMethod(trCls, "get_position", 0);
+            if (!s_getForward) s_getForward = FindMethod(trCls, RR_S("get_forward"), 0);
+            if (!s_getRight) s_getRight = FindMethod(trCls, RR_S("get_right"), 0);
+            if (!s_getPosition) s_getPosition = FindMethod(trCls, RR_S("get_position"), 0);
         }
     }
 
@@ -1190,9 +1210,9 @@ bool ReadTransformPos(void* transformObj, Vec3& outPos) {
     if (!transformObj || !g_api.initialized) return false;
 
     Vec3 pos{};
-    if (ReadInstanceField<float>(transformObj, "<X>k__BackingField", &pos.x) &&
-        ReadInstanceField<float>(transformObj, "<Y>k__BackingField", &pos.y) &&
-        ReadInstanceField<float>(transformObj, "<Z>k__BackingField", &pos.z)) {
+    if (ReadInstanceField<float>(transformObj, RR_S("<X>k__BackingField"), &pos.x) &&
+        ReadInstanceField<float>(transformObj, RR_S("<Y>k__BackingField"), &pos.y) &&
+        ReadInstanceField<float>(transformObj, RR_S("<Z>k__BackingField"), &pos.z)) {
         if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z)) return false;
         outPos = pos;
         return true;
@@ -1200,9 +1220,9 @@ bool ReadTransformPos(void* transformObj, Vec3& outPos) {
 
     Il2CppClass* klass = CheckedObjectClass(transformObj);
     if (!klass) return false;
-    const MethodInfo* mX = FindMethod(klass, "get_X", 0);
-    const MethodInfo* mY = FindMethod(klass, "get_Y", 0);
-    const MethodInfo* mZ = FindMethod(klass, "get_Z", 0);
+    const MethodInfo* mX = FindMethod(klass, RR_S("get_X"), 0);
+    const MethodInfo* mY = FindMethod(klass, RR_S("get_Y"), 0);
+    const MethodInfo* mZ = FindMethod(klass, RR_S("get_Z"), 0);
     void* fnX = mX ? GetMethodPointer(mX) : nullptr;
     void* fnY = mY ? GetMethodPointer(mY) : nullptr;
     void* fnZ = mZ ? GetMethodPointer(mZ) : nullptr;
@@ -1234,14 +1254,14 @@ bool WriteTransformPos(void* transformObj, const Vec3& pos) {
         s_charTrCls = nullptr;
         s_trCls = nullptr;
     }
-    if (!s_charTrCls) s_charTrCls = FindClass("Models.dll", "Models.Models.TransformModel", "CharacterTransformModel");
-    if (!s_trCls) s_trCls = FindClass("Models.dll", "Models.Models.TransformModel", "TransformModel");
+    if (!s_charTrCls) s_charTrCls = FindClass(RR_S("Models.dll"), RR_S("Models.Models.TransformModel"), RR_S("CharacterTransformModel"));
+    if (!s_trCls) s_trCls = FindClass(RR_S("Models.dll"), RR_S("Models.Models.TransformModel"), RR_S("TransformModel"));
 
     Il2CppClass* klass = nullptr;
     if (!SafeReadPtr(transformObj, reinterpret_cast<void**>(&klass)) || !klass) return false;
 
     using fnSetPosXYZ = void (*)(void*, float, float, float, const void*);
-    const MethodInfo* mSet = FindMethod(klass, "SetPosition", 3);
+    const MethodInfo* mSet = FindMethod(klass, RR_S("SetPosition"), 3);
     void* pSet = mSet ? GetMethodPointer(mSet) : nullptr;
     if (pSet) {
         return RunGuarded([&]() {
@@ -1264,7 +1284,7 @@ bool WriteTransformPos(void* transformObj, const Vec3& pos) {
 
     void* fn = nullptr;
     const MethodInfo* m = nullptr;
-    if (GetInterfaceMethodSlot(transformObj, "ITransformModel", 0, &fn, &m) && fn) {
+    if (GetInterfaceMethodSlot(transformObj, RR_S("ITransformModel"), 0, &fn, &m) && fn) {
         return RunGuarded([&]() {
             reinterpret_cast<fnSetPosXYZ>(fn)(transformObj, pos.x, pos.y, pos.z, m);
         });
@@ -1286,7 +1306,7 @@ bool SetCameraFov(void* camera, float fovDeg) {
     static const MethodInfo* setter = nullptr;
     if (s_base != g_api.base) { s_base = g_api.base; setter = nullptr; }
     if (!setter) setter = FindMethod(
-        FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera"), "set_fieldOfView", 1);
+        FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Camera")), RR_S("set_fieldOfView"), 1);
     void* resolved = GetMethodPointer(setter);
     auto pSet = reinterpret_cast<fnSetFov>(resolved ? resolved :
         reinterpret_cast<void*>(g_api.base + offsets::rva::Camera_set_fieldOfView));
@@ -1305,7 +1325,7 @@ bool GetCameraFov(void* camera, float& outFov) {
     static const MethodInfo* getter = nullptr;
     if (s_base != g_api.base) { s_base = g_api.base; getter = nullptr; }
     if (!getter) getter = FindMethod(
-        FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera"), "get_fieldOfView", 0);
+        FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Camera")), RR_S("get_fieldOfView"), 0);
     void* resolved = GetMethodPointer(getter);
     using fnGetFov = float (*)(void*, const void*);
     auto pGet = reinterpret_cast<fnGetFov>(resolved ? resolved :
@@ -1318,7 +1338,8 @@ bool GetCameraFov(void* camera, float& outFov) {
 }
 
 namespace {
-const MethodInfo* CameraMethod(const char* name, int args) {
+enum class CamOp : uint8_t { ResetProj, GetProj, SetProj, SetNonJitterProj };
+const MethodInfo* CameraMethod(CamOp op) {
     static uintptr_t s_base = 0;
     static const MethodInfo* s_reset = nullptr;
     static const MethodInfo* s_getProjection = nullptr;
@@ -1329,14 +1350,23 @@ const MethodInfo* CameraMethod(const char* name, int args) {
         s_reset = s_getProjection = s_setProjection = s_setNonJitteredProjection = nullptr;
     }
     const MethodInfo** slot = nullptr;
-    if (std::strcmp(name, "ResetProjectionMatrix") == 0) slot = &s_reset;
-    else if (std::strcmp(name, "get_projectionMatrix") == 0) slot = &s_getProjection;
-    else if (std::strcmp(name, "set_projectionMatrix") == 0) slot = &s_setProjection;
-    else if (std::strcmp(name, "set_nonJitteredProjectionMatrix") == 0) slot = &s_setNonJitteredProjection;
+    switch (op) {
+        case CamOp::ResetProj: slot = &s_reset; break;
+        case CamOp::GetProj: slot = &s_getProjection; break;
+        case CamOp::SetProj: slot = &s_setProjection; break;
+        case CamOp::SetNonJitterProj: slot = &s_setNonJitteredProjection; break;
+    }
     if (!slot) return nullptr;
     if (!*slot) {
-        Il2CppClass* klass = FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera");
-        if (klass) *slot = FindMethod(klass, name, args);
+        Il2CppClass* klass = FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), RR_S("Camera"));
+        if (klass) {
+            switch (op) {
+                case CamOp::ResetProj: *slot = FindMethod(klass, RR_S("ResetProjectionMatrix"), 0); break;
+                case CamOp::GetProj: *slot = FindMethod(klass, RR_S("get_projectionMatrix"), 0); break;
+                case CamOp::SetProj: *slot = FindMethod(klass, RR_S("set_projectionMatrix"), 1); break;
+                case CamOp::SetNonJitterProj: *slot = FindMethod(klass, RR_S("set_nonJitteredProjectionMatrix"), 1); break;
+            }
+        }
     }
     return *slot;
 }
@@ -1345,7 +1375,7 @@ const MethodInfo* CameraMethod(const char* name, int args) {
 bool ResetCameraProjectionMatrix(void* camera) {
     if (!g_api.initialized || !g_api.base || !camera) return false;
     if (!UnityObjectAlive(camera)) return false;
-    const MethodInfo* method = CameraMethod("ResetProjectionMatrix", 0);
+    const MethodInfo* method = CameraMethod(CamOp::ResetProj);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;
     return RunGuarded([&]() { reinterpret_cast<void (*)(void*, const void*)>(fn)(camera, method); });
@@ -1355,7 +1385,7 @@ bool GetCameraProjectionMatrix(void* camera, Matrix4x4f& outMatrix) {
     outMatrix = {};
     if (!g_api.initialized || !g_api.base || !camera) return false;
     if (!UnityObjectAlive(camera)) return false;
-    const MethodInfo* method = CameraMethod("get_projectionMatrix", 0);
+    const MethodInfo* method = CameraMethod(CamOp::GetProj);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;
     Matrix4x4f value{};
@@ -1372,14 +1402,14 @@ bool GetCameraProjectionMatrix(void* camera, Matrix4x4f& outMatrix) {
 bool SetCameraProjectionMatrix(void* camera, const Matrix4x4f& matrix) {
     if (!g_api.initialized || !g_api.base || !camera) return false;
     if (!UnityObjectAlive(camera)) return false;
-    const MethodInfo* method = CameraMethod("set_projectionMatrix", 1);
+    const MethodInfo* method = CameraMethod(CamOp::SetProj);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;
     const bool ok = RunGuarded([&]() {
         reinterpret_cast<void (*)(void*, Matrix4x4f, const void*)>(fn)(camera, matrix, method);
     });
     if (!ok) return false;
-    const MethodInfo* jitterMethod = CameraMethod("set_nonJitteredProjectionMatrix", 1);
+    const MethodInfo* jitterMethod = CameraMethod(CamOp::SetNonJitterProj);
     void* jitterFn = GetMethodPointer(jitterMethod);
     if (jitterFn) {
         RunGuarded([&]() {

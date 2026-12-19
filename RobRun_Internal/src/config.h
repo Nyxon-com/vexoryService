@@ -1,4 +1,5 @@
 #pragma once
+#include "obf_str.h"
 #include <windows.h>
 #include <atomic>
 #include <cstdint>
@@ -241,33 +242,33 @@ inline bool DetectProtectedLaunchEnvironment() {
     bool isGameHost = false;
     if (GetModuleFileNameW(nullptr, hostPath, MAX_PATH)) {
         const wchar_t* hostName = wcsrchr(hostPath, L'\\');
-        isGameHost = hostName && _wcsicmp(hostName + 1, L"ROB RUN.exe") == 0;
+        isGameHost = hostName && _wcsicmp(hostName + 1, RR_WS(L"ROB RUN.exe")) == 0;
     }
     if (isGameHost) {
         HKEY key = nullptr;
-        if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\SysCache", 0,
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, RR_WS(L"Software\\SysCache"), 0,
                           KEY_READ | KEY_SET_VALUE, &key) == ERROR_SUCCESS && key) {
             DWORD mode = 0;
             DWORD size = sizeof(mode);
             DWORD type = 0;
-            const LONG result = RegQueryValueExW(key, L"Mode", nullptr, &type,
+            const LONG result = RegQueryValueExW(key, RR_WS(L"Mode"), nullptr, &type,
                                                  reinterpret_cast<LPBYTE>(&mode), &size);
             const bool matched = result == ERROR_SUCCESS && type == REG_DWORD && mode != 0;
             // Consume the one-shot flag: leaving it set would make every later
             // launch believe it is protected (and leaves a registry trace).
-            if (matched) RegDeleteValueW(key, L"Mode");
+            if (matched) RegDeleteValueW(key, RR_WS(L"Mode"));
             RegCloseKey(key);
             if (matched) {
                 // The loader creates this key only to hand off the mode; drop
                 // the whole key so nothing under HKCU remains after a launch.
-                RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\SysCache");
+                RegDeleteKeyW(HKEY_CURRENT_USER, RR_WS(L"Software\\SysCache"));
                 return true;
             }
         }
     }
 
     wchar_t value[8]{};
-    const DWORD length = GetEnvironmentVariableW(L"SC_LAUNCH", value, 8);
+    const DWORD length = GetEnvironmentVariableW(RR_WS(L"SC_LAUNCH"), value, 8);
     if (length > 0 && length < 8 && (value[0] == L'1' || value[0] == L'2'))
         return true;
 
@@ -277,7 +278,7 @@ inline bool DetectProtectedLaunchEnvironment() {
     // from turning a direct launch into protected mode. Check beside the DLL as
     // well as in TEMP, since EAC can change the child's environment block.
     wchar_t name[64]{};
-    if (swprintf_s(name, L"cache_%lu.tmp",
+    if (swprintf_s(name, RR_WS(L"cache_%lu.tmp"),
                    static_cast<unsigned long>(GetCurrentProcessId())) < 0)
         return false;
 

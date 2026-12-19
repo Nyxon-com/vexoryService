@@ -17,6 +17,8 @@
 #include "esp_visuals.h"
 #include "target_point.h"
 #include "target_visibility.h"
+#include "input.h"
+#include "obf_str.h"
 #include <windows.h>
 #include <vector>
 #include <mutex>
@@ -291,12 +293,21 @@ Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
     return *oldest;
 }
 
+size_t HashLookupName(const char* name) {
+    size_t h = 2166136261u;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(name); p && *p; ++p) {
+        h ^= *p;
+        h *= 16777619u;
+    }
+    return h;
+}
+
 const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args) {
     il2cpp::Il2CppClass* cls = nullptr;
     if (!name || !il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return nullptr;
     struct CachedMethod {
         il2cpp::Il2CppClass* klass = nullptr;
-        const char* name = nullptr;
+        char name[48]{};
         int args = 0;
         const il2cpp::MethodInfo* method = nullptr;
         ULONGLONG nextRetry = 0;
@@ -310,7 +321,7 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
     }
     const ULONGLONG now = GetTickCount64();
     const size_t base = ((reinterpret_cast<uintptr_t>(cls) >> 4) ^
-                         (reinterpret_cast<uintptr_t>(name) >> 2) ^
+                         HashLookupName(name) ^
                          static_cast<size_t>(args * 31)) & (kMethodBuckets - 1);
     size_t insertSlot = base;
     bool haveEmpty = false;
@@ -320,8 +331,7 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
             if (!haveEmpty) { insertSlot = (base + probe) & (kMethodBuckets - 1); haveEmpty = true; }
             break;
         }
-        if (item.klass == cls && item.args == args &&
-            (item.name == name || std::strcmp(item.name, name) == 0)) {
+        if (item.klass == cls && item.args == args && std::strcmp(item.name, name) == 0) {
             if (item.method || now < item.nextRetry) return item.method;
             item.method = il2cpp::FindMethod(cls, name, args);
             item.nextRetry = now + 250;
@@ -329,7 +339,12 @@ const il2cpp::MethodInfo* FindObjectMethod(void* obj, const char* name, int args
         }
     }
     const auto* method = il2cpp::FindMethod(cls, name, args);
-    cache[insertSlot] = {cls, name, args, method, now + 250};
+    auto& dst = cache[insertSlot];
+    dst.klass = cls;
+    std::snprintf(dst.name, sizeof(dst.name), "%s", name);
+    dst.args = args;
+    dst.method = method;
+    dst.nextRetry = now + 250;
     return method;
 }
 
@@ -340,7 +355,7 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
     if (!il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return false;
     struct CachedField {
         il2cpp::Il2CppClass* klass = nullptr;
-        const char* name = nullptr;
+        char name[48]{};
         uint32_t offset = 0;
         bool found = false;
     };
@@ -352,26 +367,30 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
         cache.fill({});
     }
     const size_t base = ((reinterpret_cast<uintptr_t>(cls) >> 4) ^
-                         (reinterpret_cast<uintptr_t>(name) >> 2)) & (kFieldBuckets - 1);
+                         HashLookupName(name)) & (kFieldBuckets - 1);
     size_t insertSlot = base;
     for (size_t probe = 0; probe < 8; ++probe) {
         const size_t idx = (base + probe) & (kFieldBuckets - 1);
         const auto& item = cache[idx];
         if (!item.klass) { insertSlot = idx; break; }
-        if (item.klass == cls && (item.name == name || std::strcmp(item.name, name) == 0)) {
+        if (item.klass == cls && std::strcmp(item.name, name) == 0) {
             return item.found && il2cpp::SafeRead<void*>(obj, item.offset, outValue);
         }
     }
     uint32_t offset = 0;
     const bool found = il2cpp::ResolveInstanceFieldOffset(obj, name, &offset);
-    cache[insertSlot] = {cls, name, offset, found};
+    auto& dst = cache[insertSlot];
+    dst.klass = cls;
+    std::snprintf(dst.name, sizeof(dst.name), "%s", name);
+    dst.offset = offset;
+    dst.found = found;
     return found && il2cpp::SafeRead<void*>(obj, offset, outValue);
 }
 
 bool ReadCharacterVelocity(void* battleChar, Vec3& outVel) {
     outVel = {};
     void* velModel = nullptr;
-    if (!ReadOptionalInstancePointer(battleChar, "<Velocity>k__BackingField", &velModel) || !velModel) {
+    if (!ReadOptionalInstancePointer(battleChar, RR_S("<Velocity>k__BackingField"), &velModel) || !velModel) {
         return false;
     }
     Vec3 vel{};
@@ -476,8 +495,8 @@ void UpdateTargetMotion(Metadata& metadata, void* character, const Vec3& root, d
 
 bool ReadCharacterIsKnockedOut(void* battleChar) {
     void* knockoutModel = nullptr;
-    if (!ReadOptionalInstancePointer(battleChar, "<KnockoutModel>k__BackingField", &knockoutModel) || !knockoutModel) {
-        const auto* getKo = FindObjectMethod(battleChar, "get_KnockoutModel", 0);
+    if (!ReadOptionalInstancePointer(battleChar, RR_S("<KnockoutModel>k__BackingField"), &knockoutModel) || !knockoutModel) {
+        const auto* getKo = FindObjectMethod(battleChar, RR_S("get_KnockoutModel"), 0);
         if (void* fn = il2cpp::GetMethodPointer(getKo)) {
             using GetObj = void* (*)(void*, const void*);
             if (!il2cpp::RunGuarded([&]() { knockoutModel = reinterpret_cast<GetObj>(fn)(battleChar, getKo); }))
@@ -485,7 +504,7 @@ bool ReadCharacterIsKnockedOut(void* battleChar) {
         }
     }
     if (knockoutModel) {
-        const auto* isKo = FindObjectMethod(knockoutModel, "get_IsKnockedOut", 0);
+        const auto* isKo = FindObjectMethod(knockoutModel, RR_S("get_IsKnockedOut"), 0);
         if (void* fn = il2cpp::GetMethodPointer(isKo)) {
             using GetBool = bool (*)(void*, const void*);
             bool ko = false;
@@ -495,8 +514,8 @@ bool ReadCharacterIsKnockedOut(void* battleChar) {
     }
 
     void* stateModel = nullptr;
-    if (!ReadOptionalInstancePointer(battleChar, "<StateModel>k__BackingField", &stateModel) || !stateModel) {
-        const auto* getState = FindObjectMethod(battleChar, "get_StateModel", 0);
+    if (!ReadOptionalInstancePointer(battleChar, RR_S("<StateModel>k__BackingField"), &stateModel) || !stateModel) {
+        const auto* getState = FindObjectMethod(battleChar, RR_S("get_StateModel"), 0);
         if (void* fn = il2cpp::GetMethodPointer(getState)) {
             using GetObj = void* (*)(void*, const void*);
             if (!il2cpp::RunGuarded([&]() { stateModel = reinterpret_cast<GetObj>(fn)(battleChar, getState); }))
@@ -504,9 +523,9 @@ bool ReadCharacterIsKnockedOut(void* battleChar) {
         }
     }
     if (stateModel) {
-        const auto* getVal = FindObjectMethod(stateModel, "get_Value", 0);
+        const auto* getVal = FindObjectMethod(stateModel, RR_S("get_Value"), 0);
         void* fn = il2cpp::GetMethodPointer(getVal);
-        if (!fn) il2cpp::GetInterfaceMethodSlot(stateModel, "IBattleCharacterStateModel", 0, &fn, &getVal);
+        if (!fn) il2cpp::GetInterfaceMethodSlot(stateModel, RR_S("IBattleCharacterStateModel"), 0, &fn, &getVal);
         if (fn) {
             using GetInt = int32_t (*)(void*, const void*);
             int32_t state = 0;
@@ -635,25 +654,25 @@ bool ReadCharacterIsDead(void* battleChar, bool* outKnocked = nullptr) {
     const bool knocked = ReadCharacterIsKnockedOut(battleChar);
     if (outKnocked) *outKnocked = knocked;
     void* isDeadObj = nullptr;
-    if (il2cpp::ReadInstancePointer(battleChar, "<IsDead>k__BackingField", &isDeadObj) && isDeadObj) {
+    if (il2cpp::ReadInstancePointer(battleChar, RR_S("<IsDead>k__BackingField"), &isDeadObj) && isDeadObj) {
         bool dead = false;
         if (TryInvokePrimitiveGetter<bool>(isDeadObj, dead) && dead) return true;
     }
     if (knocked) return true;
     void* privModel = nullptr;
-    if (il2cpp::ReadInstancePointer(battleChar, "<PrivateModel>k__BackingField", &privModel) && privModel) {
+    if (il2cpp::ReadInstancePointer(battleChar, RR_S("<PrivateModel>k__BackingField"), &privModel) && privModel) {
         void* healthModel = nullptr;
-        if (il2cpp::ReadInstancePointer(privModel, "<Health>k__BackingField", &healthModel) && healthModel) {
+        if (il2cpp::ReadInstancePointer(privModel, RR_S("<Health>k__BackingField"), &healthModel) && healthModel) {
             using fnIsDead = bool (*)(void*, const void*);
-            const auto* method = FindObjectMethod(healthModel, "get_IsDead", 0);
+            const auto* method = FindObjectMethod(healthModel, RR_S("get_IsDead"), 0);
             auto pIsDead = reinterpret_cast<fnIsDead>(il2cpp::GetMethodPointer(method));
             if (pIsDead) {
                 bool dead = false;
                 if (il2cpp::RunGuarded([&]() { dead = pIsDead(healthModel, method); }) && dead) return true;
             }
             using fnGetInt = int32_t (*)(void*, const void*);
-            const auto* amountMethod = FindObjectMethod(healthModel, "get_Amount", 0);
-            const auto* maxMethod = FindObjectMethod(healthModel, "get_MaxAmount", 0);
+            const auto* amountMethod = FindObjectMethod(healthModel, RR_S("get_Amount"), 0);
+            const auto* maxMethod = FindObjectMethod(healthModel, RR_S("get_MaxAmount"), 0);
             auto pAmt = reinterpret_cast<fnGetInt>(il2cpp::GetMethodPointer(amountMethod));
             auto pMax = reinterpret_cast<fnGetInt>(il2cpp::GetMethodPointer(maxMethod));
             if (pAmt && pMax) {
@@ -692,7 +711,7 @@ bool ReadCharacterHidden(void* entity) {
         if (il2cpp::g_api.class_get_field_from_name && il2cpp::g_api.field_get_offset) {
             il2cpp::FieldInfo* field = nullptr;
             il2cpp::RunGuarded([&]() {
-                field = il2cpp::g_api.class_get_field_from_name(klass, "<IsHiddenModel>k__BackingField");
+                field = il2cpp::g_api.class_get_field_from_name(klass, RR_S("<IsHiddenModel>k__BackingField"));
             });
             if (field) {
                 size_t size = 0;
@@ -711,7 +730,7 @@ bool ReadCharacterHidden(void* entity) {
     uint8_t hidden = 0;
     if (il2cpp::SafeRead<uint8_t>(hiddenModel, 0x10, &hidden)) return hidden != 0;
     bool flag = false;
-    const auto* method = FindObjectMethod(hiddenModel, "get_IsHidden", 0);
+    const auto* method = FindObjectMethod(hiddenModel, RR_S("get_IsHidden"), 0);
     using Fn = bool (*)(void*, const void*);
     auto function = reinterpret_cast<Fn>(il2cpp::GetMethodPointer(method));
     return function && il2cpp::RunGuarded([&]() { flag = function(hiddenModel, method); }) && flag;
@@ -721,14 +740,14 @@ void ReadCharacterHealth(void* battleChar, int32_t& outHealth, int32_t& outMaxHe
     outHealth = -1;
     outMaxHealth = -1;
     void* privModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(battleChar, "<PrivateModel>k__BackingField", &privModel) || !privModel)
+    if (!il2cpp::ReadInstancePointer(battleChar, RR_S("<PrivateModel>k__BackingField"), &privModel) || !privModel)
         return;
     void* healthModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(privModel, "<Health>k__BackingField", &healthModel) || !healthModel || !il2cpp::g_api.base)
+    if (!il2cpp::ReadInstancePointer(privModel, RR_S("<Health>k__BackingField"), &healthModel) || !healthModel || !il2cpp::g_api.base)
         return;
     using fnGetInt = int32_t (*)(void*, const void*);
-    const auto* amount = FindObjectMethod(healthModel, "get_Amount", 0);
-    const auto* maximum = FindObjectMethod(healthModel, "get_MaxAmount", 0);
+    const auto* amount = FindObjectMethod(healthModel, RR_S("get_Amount"), 0);
+    const auto* maximum = FindObjectMethod(healthModel, RR_S("get_MaxAmount"), 0);
     auto pAmt = reinterpret_cast<fnGetInt>(il2cpp::GetMethodPointer(amount));
     auto pMax = reinterpret_cast<fnGetInt>(il2cpp::GetMethodPointer(maximum));
     if (!pAmt || !pMax) return;
@@ -744,10 +763,10 @@ void ReadCharacterHealth(void* battleChar, int32_t& outHealth, int32_t& outMaxHe
 
 bool ReadCharacterIsCrouching(void* battleChar) {
     void* crouchObj = nullptr;
-    if (!il2cpp::ReadInstancePointer(battleChar, "<CrouchModel>k__BackingField", &crouchObj) || !crouchObj)
+    if (!il2cpp::ReadInstancePointer(battleChar, RR_S("<CrouchModel>k__BackingField"), &crouchObj) || !crouchObj)
         return false;
     using fnGetBool = bool (*)(void*, const void*);
-    const auto* method = FindObjectMethod(crouchObj, "get_IsCrouching", 0);
+    const auto* method = FindObjectMethod(crouchObj, RR_S("get_IsCrouching"), 0);
     auto pFn = reinterpret_cast<fnGetBool>(il2cpp::GetMethodPointer(method));
     if (!pFn) return false;
     bool crouching = false;
@@ -756,7 +775,7 @@ bool ReadCharacterIsCrouching(void* battleChar) {
 
 bool ReadCharacterPos(void* battleChar, Vec3& outPos) {
     void* tr = nullptr;
-    if (!il2cpp::ReadInstancePointer(battleChar, "<Transform>k__BackingField", &tr) || !tr)
+    if (!il2cpp::ReadInstancePointer(battleChar, RR_S("<Transform>k__BackingField"), &tr) || !tr)
         return false;
     return il2cpp::ReadTransformPos(tr, outPos);
 }
@@ -784,14 +803,14 @@ CameraProjection ReadProjection(void* camera, int width, int height, bool render
     result.height = height;
     result.nativeWidth = static_cast<float>(width);
     result.nativeHeight = static_cast<float>(height);
-    const auto* viewMethod = FindObjectMethod(camera, "get_worldToCameraMatrix", 0);
+    const auto* viewMethod = FindObjectMethod(camera, RR_S("get_worldToCameraMatrix"), 0);
     auto* view = il2cpp::GetMethodPointer(viewMethod);
     const auto* projectionMethod = FindObjectMethod(camera,
-        renderAligned ? "get_projectionMatrix" : "get_nonJitteredProjectionMatrix", 0);
+        renderAligned ? RR_S("get_projectionMatrix").c_str() : RR_S("get_nonJitteredProjectionMatrix").c_str(), 0);
     if (!il2cpp::GetMethodPointer(projectionMethod)) projectionMethod = FindObjectMethod(camera,
-        renderAligned ? "get_nonJitteredProjectionMatrix" : "get_projectionMatrix", 0);
+        renderAligned ? RR_S("get_nonJitteredProjectionMatrix").c_str() : RR_S("get_projectionMatrix").c_str(), 0);
     auto* projection = il2cpp::GetMethodPointer(projectionMethod);
-    const auto* rectMethod = FindObjectMethod(camera, "get_rect", 0);
+    const auto* rectMethod = FindObjectMethod(camera, RR_S("get_rect"), 0);
     if (void* rect = il2cpp::GetMethodPointer(rectMethod)) {
         using GetRect = esp::Viewport (*)(void*, const void*);
         if (!il2cpp::RunGuarded([&]() { result.viewport = reinterpret_cast<GetRect>(rect)(camera, rectMethod); }))
@@ -813,13 +832,13 @@ CameraProjection ReadProjection(void* camera, int width, int height, bool render
         }
     }
     if (!result.hasMatrix) {
-        result.nativeMethod = FindObjectMethod(camera, "WorldToViewportPoint", 1);
+        result.nativeMethod = FindObjectMethod(camera, RR_S("WorldToViewportPoint"), 1);
         result.nativeViewport = il2cpp::GetMethodPointer(result.nativeMethod) != nullptr;
-        if (!result.nativeViewport) result.nativeMethod = FindObjectMethod(camera, "WorldToScreenPoint", 1);
+        if (!result.nativeViewport) result.nativeMethod = FindObjectMethod(camera, RR_S("WorldToScreenPoint"), 1);
         result.native = reinterpret_cast<CameraProjection::NativeProject>(il2cpp::GetMethodPointer(result.nativeMethod));
         using GetInt = int (*)(void*, const void*);
-        const auto* widthMethod = FindObjectMethod(camera, "get_pixelWidth", 0);
-        const auto* heightMethod = FindObjectMethod(camera, "get_pixelHeight", 0);
+        const auto* widthMethod = FindObjectMethod(camera, RR_S("get_pixelWidth"), 0);
+        const auto* heightMethod = FindObjectMethod(camera, RR_S("get_pixelHeight"), 0);
         auto getWidth = reinterpret_cast<GetInt>(il2cpp::GetMethodPointer(widthMethod));
         auto getHeight = reinterpret_cast<GetInt>(il2cpp::GetMethodPointer(heightMethod));
         il2cpp::RunGuarded([&]() {
@@ -1109,23 +1128,23 @@ void SyncProtectedHooks() {
     if (needInstall && (newlyEnabled || s_lastRetryMs == 0 || nowMs - s_lastRetryMs >= 500)) {
         s_lastRetryMs = nowMs;
         auto* iUpdater = (g_cfg.noRecoil || g_cfg.noSpread)
-            ? il2cpp::FindClassAnyImage("Core.Updater", "IUpdater") : nullptr;
+            ? il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater")) : nullptr;
         if (g_cfg.noRecoil) {
             if (!g_recoilHooked) {
                 g_recoilHooked = HookUpdaterClass(
-                    iUpdater, "Game.Battle.Entities.Player.Recoil", "SpriteRecoilModelUpdater",
+                    iUpdater, RR_S("Game.Battle.Entities.Player.Recoil"), RR_S("SpriteRecoilModelUpdater"),
                     offsets::rva::SpriteRecoilModelUpdater_Update, reinterpret_cast<void*>(&Hook_SpriteRecoilUpdate),
                     reinterpret_cast<void**>(&oSpriteRecoilUpdate));
             }
             if (!g_opticsHooked) {
                 g_opticsHooked = HookUpdaterClass(
-                    iUpdater, "Game.Battle.EntityModel.Player.Weapon", "OpticsShootRecoilAnimationUpdater",
+                    iUpdater, RR_S("Game.Battle.EntityModel.Player.Weapon"), RR_S("OpticsShootRecoilAnimationUpdater"),
                     offsets::rva::OpticsShootRecoilUpdater_Update, reinterpret_cast<void*>(&Hook_OpticsRecoilUpdate),
                     reinterpret_cast<void**>(&oOpticsRecoilUpdate));
             }
             if (!g_camShotHooked) {
                 g_camShotHooked = HookUpdaterClass(
-                    iUpdater, "Game.Battle.Entities.Player.Shoot.Updaters", "PlayerCameraShotAnimationUpdater",
+                    iUpdater, RR_S("Game.Battle.Entities.Player.Shoot.Updaters"), RR_S("PlayerCameraShotAnimationUpdater"),
                     offsets::rva::PlayerCamShotAnimUpdater_Update, reinterpret_cast<void*>(&Hook_CamShotAnimUpdate),
                     reinterpret_cast<void**>(&oCamShotAnimUpdate));
             }
@@ -1133,7 +1152,7 @@ void SyncProtectedHooks() {
         if (g_cfg.noSpread) {
             if (!g_spreadHooked) {
                 g_spreadHooked = HookUpdaterClass(
-                    iUpdater, "Game.Battle.Entities.Player.Spread", "PlayerFakeSpreadModelUpdater",
+                    iUpdater, RR_S("Game.Battle.Entities.Player.Spread"), RR_S("PlayerFakeSpreadModelUpdater"),
                     offsets::rva::PlayerFakeSpreadModelUpdater_Update, reinterpret_cast<void*>(&Hook_FakeSpreadUpdate),
                     reinterpret_cast<void**>(&oFakeSpreadUpdate));
             }
@@ -1170,29 +1189,29 @@ bool Initialize() {
         g_weaponSpreadHooked = false;
     }
 
-    auto* iUpdater = il2cpp::FindClassAnyImage("Core.Updater", "IUpdater");
+    auto* iUpdater = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"));
 
     if (!g_recoilHooked) {
         g_recoilHooked = HookUpdaterClass(
-            iUpdater, "Game.Battle.Entities.Player.Recoil", "SpriteRecoilModelUpdater",
+            iUpdater, RR_S("Game.Battle.Entities.Player.Recoil"), RR_S("SpriteRecoilModelUpdater"),
             offsets::rva::SpriteRecoilModelUpdater_Update, reinterpret_cast<void*>(&Hook_SpriteRecoilUpdate),
             reinterpret_cast<void**>(&oSpriteRecoilUpdate));
     }
     if (!g_opticsHooked) {
         g_opticsHooked = HookUpdaterClass(
-            iUpdater, "Game.Battle.EntityModel.Player.Weapon", "OpticsShootRecoilAnimationUpdater",
+            iUpdater, RR_S("Game.Battle.EntityModel.Player.Weapon"), RR_S("OpticsShootRecoilAnimationUpdater"),
             offsets::rva::OpticsShootRecoilUpdater_Update, reinterpret_cast<void*>(&Hook_OpticsRecoilUpdate),
             reinterpret_cast<void**>(&oOpticsRecoilUpdate));
     }
     if (!g_camShotHooked) {
         g_camShotHooked = HookUpdaterClass(
-            iUpdater, "Game.Battle.Entities.Player.Shoot.Updaters", "PlayerCameraShotAnimationUpdater",
+            iUpdater, RR_S("Game.Battle.Entities.Player.Shoot.Updaters"), RR_S("PlayerCameraShotAnimationUpdater"),
             offsets::rva::PlayerCamShotAnimUpdater_Update, reinterpret_cast<void*>(&Hook_CamShotAnimUpdate),
             reinterpret_cast<void**>(&oCamShotAnimUpdate));
     }
     if (!g_spreadHooked) {
         g_spreadHooked = HookUpdaterClass(
-            iUpdater, "Game.Battle.Entities.Player.Spread", "PlayerFakeSpreadModelUpdater",
+            iUpdater, RR_S("Game.Battle.Entities.Player.Spread"), RR_S("PlayerFakeSpreadModelUpdater"),
             offsets::rva::PlayerFakeSpreadModelUpdater_Update, reinterpret_cast<void*>(&Hook_FakeSpreadUpdate),
             reinterpret_cast<void**>(&oFakeSpreadUpdate));
     }
@@ -1323,9 +1342,9 @@ float ReadTracerWeaponRange(void* resultModel) {
     void* weapon = nullptr;
     float range = 0.0f;
     if (resultModel &&
-        il2cpp::ReadInstancePointer(resultModel, "<Weapon>k__BackingField", &weapon) &&
+        il2cpp::ReadInstancePointer(resultModel, RR_S("<Weapon>k__BackingField"), &weapon) &&
         weapon &&
-        il2cpp::ReadInstanceField<float>(weapon, "<Range>k__BackingField", &range) &&
+        il2cpp::ReadInstanceField<float>(weapon, RR_S("<Range>k__BackingField"), &range) &&
         std::isfinite(range) && range >= 1.0f && range <= 2000.0f) {
         return range;
     }
@@ -1468,12 +1487,12 @@ bool ProjectTracerSegment(const CameraProjection& camera, const Vec3& start, con
 bool SeedTracerActor(void* characterModel, TracerActor& actor, double now) {
     if (!characterModel || actor.seeded) return actor.seeded;
     void* resultModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(characterModel, "<ShotResultModel>k__BackingField", &resultModel) ||
+    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotResultModel>k__BackingField"), &resultModel) ||
         !resultModel) return false;
     bool hasResult = false;
     int64_t tick = 0;
-    if (!il2cpp::ReadInstanceField<bool>(resultModel, "<HasResult>k__BackingField", &hasResult) ||
-        !il2cpp::ReadInstanceField<int64_t>(resultModel, "<TargetTickIndex>k__BackingField", &tick)) return false;
+    if (!il2cpp::ReadInstanceField<bool>(resultModel, RR_S("<HasResult>k__BackingField"), &hasResult) ||
+        !il2cpp::ReadInstanceField<int64_t>(resultModel, RR_S("<TargetTickIndex>k__BackingField"), &tick)) return false;
     actor.hasResult = hasResult;
     actor.tick = tick;
     actor.seeded = true;
@@ -1485,31 +1504,31 @@ void ObserveTracerModel(void* characterModel, const CameraProjection& projection
                         TracerActor& actor, double now) {
     if (!characterModel) return;
     void* resultModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(characterModel, "<ShotResultModel>k__BackingField", &resultModel) ||
+    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotResultModel>k__BackingField"), &resultModel) ||
         !resultModel) return;
     bool hasResult = false;
-    if (!il2cpp::ReadInstanceField<bool>(resultModel, "<HasResult>k__BackingField", &hasResult)) return;
+    if (!il2cpp::ReadInstanceField<bool>(resultModel, RR_S("<HasResult>k__BackingField"), &hasResult)) return;
     if (!hasResult) {
         actor.hasResult = false;
         return;
     }
     int64_t tick = 0;
-    if (!il2cpp::ReadInstanceField<int64_t>(resultModel, "<TargetTickIndex>k__BackingField", &tick)) return;
+    if (!il2cpp::ReadInstanceField<int64_t>(resultModel, RR_S("<TargetTickIndex>k__BackingField"), &tick)) return;
     if (actor.hasResult && actor.tick == tick) return;
     actor.hasResult = true;
     actor.tick = tick;
     actor.seen = now;
 
     void* argsModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(characterModel, "<ShotArgsModel>k__BackingField", &argsModel) ||
+    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotArgsModel>k__BackingField"), &argsModel) ||
         !argsModel) return;
     Vec3 origin{};
     if (!ReadShotArgsPosition(argsModel, origin)) return;
 
     void* results = nullptr;
-    if (!il2cpp::ReadInstancePointer(resultModel, "<ShotResult>k__BackingField", &results) || !results) return;
+    if (!il2cpp::ReadInstancePointer(resultModel, RR_S("<ShotResult>k__BackingField"), &results) || !results) return;
     int32_t count = 0;
-    if (!il2cpp::ReadInstanceField<int32_t>(resultModel, "<Count>k__BackingField", &count) || count <= 0) return;
+    if (!il2cpp::ReadInstanceField<int32_t>(resultModel, RR_S("<Count>k__BackingField"), &count) || count <= 0) return;
     uint32_t length = 0;
     if (!il2cpp::SafeRead<uint32_t>(results, offsets::field::Array_Length, &length) || length == 0) return;
     const float weaponRange = ReadTracerWeaponRange(resultModel);
@@ -1650,14 +1669,14 @@ static void CollectTargets(bool renderAligned) {
         playerClass = nullptr;
         characterClass = nullptr;
     }
-    if (!playerClass) playerClass = il2cpp::FindClass("Battle.dll", "Game.Battle.EntityModel.Player", "PlayerEntityModel");
-    if (!characterClass) characterClass = il2cpp::FindClass("Battle.dll", "Game.Battle.EntityModel.BattleCharacter", "BattleCharacterEntityModel");
+    if (!playerClass) playerClass = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.Player"), RR_S("PlayerEntityModel"));
+    if (!characterClass) characterClass = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.BattleCharacter"), RR_S("BattleCharacterEntityModel"));
 
     void* dictionary = nullptr;
     void* entries = nullptr;
     int32_t count = 0;
     uint32_t capacity = 0;
-    if (!il2cpp::ReadInstancePointer(g_status.battleEntities, "_models", &dictionary) || !dictionary ||
+    if (!il2cpp::ReadInstancePointer(g_status.battleEntities, RR_S("_models"), &dictionary) || !dictionary ||
         !il2cpp::SafeReadPtr(static_cast<const uint8_t*>(dictionary) + offsets::field::Dict_Entries, &entries) || !entries ||
         !il2cpp::SafeRead<int32_t>(dictionary, offsets::field::Dict_Count, &count) || count <= 0 ||
         !il2cpp::SafeRead<uint32_t>(entries, offsets::field::Array_Length, &capacity) || capacity == 0) {
@@ -1764,7 +1783,7 @@ static void CollectTargets(bool renderAligned) {
     uint32_t skeletonCount = 0;
 
     const bool aimSessionActive = g_cfg.aimbotEnabled && !g_cfg.menuOpen &&
-        (!g_cfg.aimRequireKey || (GetAsyncKeyState(g_cfg.aimKey) & 0x8000) != 0);
+        (!g_cfg.aimRequireKey || rr::input::IsKeyDown(g_cfg.aimKey, g_cfg.protectedLaunch));
     if (!aimSessionActive && allowMainThreadApis) {
         g_lastAimEntityId = 0;
         g_targetSwitchUntil = 0.0;
@@ -1849,7 +1868,7 @@ static void CollectTargets(bool renderAligned) {
             continue;
         }
         void* character = nullptr;
-        if (!il2cpp::ReadInstancePointer(candidate.entity, "<ServerModel>k__BackingField", &character) ||
+        if (!il2cpp::ReadInstancePointer(candidate.entity, RR_S("<ServerModel>k__BackingField"), &character) ||
             !character || character == g_status.battleCharacter) {
             ++acquisition.invalidModel;
             continue;
@@ -1915,7 +1934,7 @@ static void CollectTargets(bool renderAligned) {
         if (!visualCandidate && !aimCandidate && !silentCandidate) continue;
 
         int32_t entityId = 0;
-        if (!il2cpp::ReadInstanceField<int32_t>(character, "<Id>k__BackingField", &entityId)) {
+        if (!il2cpp::ReadInstanceField<int32_t>(character, RR_S("<Id>k__BackingField"), &entityId)) {
             ++acquisition.noMetadata;
             continue;
         }
