@@ -19,10 +19,18 @@ set "VS="
 for %%P in (
     "C:\Program Files\Microsoft Visual Studio\18\Community"
     "C:\Program Files\Microsoft Visual Studio\18\Professional"
+    "C:\Program Files\Microsoft Visual Studio\18\BuildTools"
+    "C:\Program Files (x86)\Microsoft Visual Studio\18\Community"
+    "C:\Program Files (x86)\Microsoft Visual Studio\18\Professional"
+    "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
     "C:\Program Files\Microsoft Visual Studio\2022\Community"
     "C:\Program Files\Microsoft Visual Studio\2022\Professional"
     "C:\Program Files\Microsoft Visual Studio\2022\Enterprise"
     "C:\Program Files\Microsoft Visual Studio\2022\BuildTools"
+    "C:\Program Files (x86)\Microsoft Visual Studio\2022\Community"
+    "C:\Program Files (x86)\Microsoft Visual Studio\2022\Professional"
+    "C:\Program Files (x86)\Microsoft Visual Studio\2022\Enterprise"
+    "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools"
 ) do (
     if not defined VS if exist "%%~P\VC\Tools\MSVC" set "VS=%%~P"
 )
@@ -80,6 +88,8 @@ if errorlevel 1 ( echo [FAILED] link & pause & exit /b 1 )
 
 python "..\..\scripts\strip_pe_debug.py" "x64\Release\driver.sys"
 if errorlevel 1 ( echo [FAILED] strip & pause & exit /b 1 )
+python -c "import pefile,sys; p=pefile.PE(r'x64\Release\driver.sys',fast_load=True); sys.exit(0 if p.OPTIONAL_HEADER.AddressOfEntryPoint==0x1000 else 1)"
+if errorlevel 1 ( echo [FAILED] DriverEntry RVA is not 0x1000 - update WM_ENTRY_RVA & pause & exit /b 1 )
 copy /Y "x64\Release\driver.sys" "driver.sys" >nul
 copy /Y "driver.sys" "kernel-mode.sys" >nul
 if exist "..\1_run" (

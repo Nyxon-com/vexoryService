@@ -2,9 +2,18 @@
 setlocal
 pushd "%~dp0" || exit /b 1
 
-set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
-if not exist "%VCVARS%" (
-    echo [ERROR] Could not find vcvars64.bat at %VCVARS%
+set "VCVARS="
+for %%P in (
+    "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+    "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat"
+    "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+    "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+    "C:\Program Files\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+    "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+) do if not defined VCVARS if exist "%%~P" set "VCVARS=%%~P"
+
+if not defined VCVARS (
+    echo [ERROR] Could not find vcvars64.bat
     popd
     exit /b 1
 )
@@ -16,13 +25,22 @@ if errorlevel 1 (
     exit /b 1
 )
 
+set "RR_GEN=Visual Studio 17 2022"
+echo "%VCVARS%" | findstr /I /C:"Visual Studio\18" >nul && set "RR_GEN=Visual Studio 18 2026"
+
 rem Reuse existing caches without deleting directories on configure failures.
 if exist "build\CMakeCache.txt" (
     cmake -S . -B build
+    if errorlevel 1 (
+        echo [WARN] Build cache is stale; regenerating CMake metadata.
+        del /q "build\CMakeCache.txt" >nul 2>&1
+        if exist "build\CMakeFiles" rd /s /q "build\CMakeFiles" >nul 2>&1
+        cmake -S . -B build -G "%RR_GEN%" -A x64
+    )
 ) else (
     where ninja >nul 2>&1
     if errorlevel 1 (
-        cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        cmake -S . -B build -G "%RR_GEN%" -A x64
     ) else (
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
     )

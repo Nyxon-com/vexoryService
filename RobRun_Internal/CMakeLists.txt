@@ -49,6 +49,7 @@ target_link_options(RobRunInternal PRIVATE
     "/DEBUG:NONE"
     "$<$<CONFIG:Release>:/Brepro>"
     "$<$<CONFIG:Release>:/MANIFEST:NO>"
+    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/exports.def"
     "/MAP:${CMAKE_CURRENT_BINARY_DIR}/RobRunInternal.map" "/MAPINFO:EXPORTS")
 # Function-local statics normally need the CRT's per-thread init guard, which
 # lives in TLS. A manually mapped image has no TLS block registered with the
@@ -62,7 +63,6 @@ target_compile_definitions(RobRunInternal PRIVATE RR_QUIET_DIAGNOSTICS)
 set_target_properties(RobRunInternal PROPERTIES
     OUTPUT_NAME "RobRunInternal"
     PREFIX ""
-    LINK_FLAGS "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/exports.def"
 )
 # MSVC 2022 still emits an IMAGE_DEBUG_TYPE_POGO directory with /DEBUG:NONE;
 # strip it after link so the mapped image carries no debug directory.

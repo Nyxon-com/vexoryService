@@ -1,0 +1,10 @@
+^C:\USERS\MARCO\DESKTOP\VEXORYSERVICE-MAINW VERS 4\ROBRUN_INTERNAL\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" "-SC:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal" "-BC:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal/build" --check-stamp-file "C:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

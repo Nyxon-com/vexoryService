@@ -1,8 +1,8 @@
-# Install script for directory: C:/Users/space/Documents/lo/RobRunInternal
+# Install script for directory: C:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "C:/Program Files (x86)/RobRunInternal")
+  set(CMAKE_INSTALL_PREFIX "C:/Program Files/RobRunInternal")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -35,7 +35,7 @@ endif()
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "C:/Users/space/Documents/lo/RobRunInternal/build/install_local_manifest.txt"
+  file(WRITE "C:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal/build/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()
 if(CMAKE_INSTALL_COMPONENT)
@@ -51,6 +51,6 @@ else()
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "C:/Users/space/Documents/lo/RobRunInternal/build/${CMAKE_INSTALL_MANIFEST}"
+  file(WRITE "C:/Users/marco/Desktop/vexoryService-mainw vers 4/RobRun_Internal/build/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

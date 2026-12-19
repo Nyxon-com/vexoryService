@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\marco\Desktop\vexoryService-mainw vers 4\RobRun_Internal\loader\loader_main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\marco\Desktop\vexoryService-mainw vers 4\RobRun_Internal\loader\dll_loader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\marco\Desktop\vexoryService-mainw vers 4\RobRun_Internal\loader\driver_bootstrap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\marco\Desktop\vexoryService-mainw vers 4\RobRun_Internal\KernelDelivery\inject\kernel_inject.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\marco\Desktop\vexoryService-mainw vers 4\RobRun_Internal\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{D255B5EF-A71F-3364-82FD-796D7E224CE4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
