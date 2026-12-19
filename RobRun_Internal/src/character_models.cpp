@@ -145,6 +145,7 @@ struct ModelAsset {
     uint32_t partCount = 0;
     bool built = false;
     bool buildFailed = false;
+    ULONGLONG failedAtMs = 0;
 };
 ModelAsset g_models[2];   // slot 0 = selection 1 (Garamaraman), slot 1 = selection 2 (Sahur)
 
@@ -212,19 +213,28 @@ const MethodInfo* FindExact(Il2CppClass* klass, const char* name, uint32_t argc,
     auto& r = g_rt;
     if (!klass || !r.classGetMethods || !r.methodGetName || !r.methodGetParamCount ||
         !r.methodGetParam || !r.classFromType) return nullptr;
+    const MethodInfo* best = nullptr;
+    uint32_t bestScore = 0;
+    uint32_t candidates = 0;
     void* iter = nullptr;
     while (const MethodInfo* method = r.classGetMethods(klass, &iter)) {
         if (std::strcmp(r.methodGetName(method), name) != 0) continue;
         if (r.methodGetParamCount(method) != argc) continue;
-        bool match = true;
+        ++candidates;
+        uint32_t score = 0;
         uint32_t index = 0;
         for (Il2CppClass* expected : params) {
             const void* type = r.methodGetParam(method, index++);
             Il2CppClass* actual = type ? r.classFromType(type) : nullptr;
-            if (actual != expected) { match = false; break; }
+            if (actual == expected) ++score;
         }
-        if (match) return method;
+        if (score == argc) return method;
+        if (!best || score > bestScore) { best = method; bestScore = score; }
     }
+    // Accept a same-name/same-arity method when the lookup was unambiguous, or
+    // when most value/reference argument classes already matched. This keeps
+    // binding alive if class identity differs for an array/enum parameter.
+    if (best && (candidates == 1 || (argc > 0 && bestScore * 2 >= argc))) return best;
     NoteMissing(klass, name);
     return nullptr;
 }
@@ -508,7 +518,9 @@ void* FindModelShader(void* sampleMaterial) {
     auto& r = g_rt;
     auto find = reinterpret_cast<void* (*)(void*, const void*)>(il2cpp::GetMethodPointer(r.shaderFind));
     if (find) {
-        for (const char* candidate : {"Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Sprites/Default"}) {
+        for (const char* candidate : {"Universal Render Pipeline/Lit", "Universal Render Pipeline/Simple Lit",
+                                      "Universal Render Pipeline/Unlit", "Sprites/Default", "Standard",
+                                      "Unlit/Texture"}) {
             void* name = MakeString(candidate);
             void* shader = nullptr;
             if (name && il2cpp::RunGuarded([&]() { shader = find(name, r.shaderFind); }) && shader) return shader;
@@ -720,6 +732,7 @@ void BuildModelAsset(int slot, void* sampleMaterial) {
                       asset.def ? asset.def->name : "model", g_buildStage);
         for (uint32_t i = 0; i < asset.partCount && i < kMaxParts; ++i) ReleasePart(asset.parts[i], true);
         asset.buildFailed = true;
+        asset.failedAtMs = GetTickCount64();
         asset.partCount = 0;
         diagnostics::Log("Models: %s", g_buildDetail);
     }
@@ -885,7 +898,18 @@ void TickBody() {
         }
     }
     void* customization = nullptr;
-    if (view) il2cpp::ReadInstancePointer(view, "<CustomizationView>k__BackingField", &customization);
+    if (view) {
+        il2cpp::ReadInstancePointer(view, "<CustomizationView>k__BackingField", &customization);
+        if (!customization) {
+            // Battle views also expose the wrapper component whose _view field
+            // is the CharacterCustomizationView instance.
+            void* battleCustomization = nullptr;
+            if (il2cpp::ReadInstancePointer(view, "<BattleCustomizationView>k__BackingField", &battleCustomization) &&
+                battleCustomization) {
+                il2cpp::ReadInstancePointer(battleCustomization, "_view", &customization);
+            }
+        }
+    }
 
     if (selection == 0) {
         // Restore the original renderers once the character view is reachable.
@@ -919,8 +943,10 @@ void TickBody() {
         return;
     }
 
-    // Build the selected model's mesh/texture/material once.
+    // Build the selected model's mesh/texture/material once; transient build
+    // failures retry every couple of seconds while the tab stays selected.
     ModelAsset& asset = g_models[selection - 1];
+    if (asset.buildFailed && GetTickCount64() - asset.failedAtMs >= 2500) asset.buildFailed = false;
     if (!asset.built && !asset.buildFailed) {
         void* sampleMaterial = SampleRendererMaterial(customization);
         BuildModelAsset(selection - 1, sampleMaterial);
@@ -1037,7 +1063,7 @@ void OnMainThreadTick() {
     if (!g_rt.resolved) {
         const ULONGLONG now = GetTickCount64();
         if (now < g_rt.nextResolveMs) {
-            SetState(State::Unavailable, "Unity API bindings unavailable.");
+            SetState(State::Unavailable, g_resolveDetail);
             return;
         }
         const ULONGLONG retryAt = now + kResolveRetryMs;

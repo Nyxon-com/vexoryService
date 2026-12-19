@@ -632,7 +632,7 @@ void EspPage() {
     }
     constexpr float panel = 422.0f, col = 195.0f;
     constexpr float left = kLeft + 10, right = kLeft + 218;
-    Card(kLeft, 124, panel, 436, "Display settings");
+    Card(kLeft, 124, panel, 436, "Display options");
     Toggle(kLeft + panel - 129, 128, 119, "Enabled", g_cfg.espEnabled);
     StrongText(left + 10, 182, "Character", Muted(), 0.83f);
     StrongText(right + 10, 182, "Details", Muted(), 0.83f);
@@ -871,7 +871,7 @@ void ModelsPage() {
         g_status.hasLocalPlayer ? (g_status.battleCharacter ? "RESOLVED" : "WAITING") : "STANDBY",
         g_status.hasLocalPlayer && g_status.battleCharacter ? Accent() : Muted());
     Wrapped(kRight + 20.0f, 430.0f, cw - 20.0f,
-        "The swap is client-side: your view of your character uses the baked model while the server and other players keep the normal one. Save the profile to keep the selected tab.", Muted(), 0.74f);
+        "The swap is client-side: your view of your character uses the baked model while the server and other users keep the normal one. Save the profile to keep the selected tab.", Muted(), 0.74f);
 
     Banner(models::StateName(diagnostic.state), diagnostic.detail,
         diagnostic.state == models::State::Active ? Accent() : Muted());

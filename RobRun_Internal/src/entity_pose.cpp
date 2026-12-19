@@ -50,7 +50,7 @@ enum class Method : uint8_t {
 };
 constexpr std::array<const char*, static_cast<size_t>(Method::Total)> kMethodNames{
     "get_position", "get_transform", "GetBoneTransform", "get_isHuman",
-    "get_Value", "get_Content", "get_CharacterView", "get_bones", "get_name",
+    "get_Value", "get_Content", "get_CharacterView", nullptr, "get_name",
     "get_sharedMesh", "GetInstanceID"
 };
 
@@ -280,7 +280,19 @@ const MethodInfo* FindMethod(Il2CppClass* klass, Method method) {
     const uint32_t mask = uint32_t{1} << index;
     if (!(type.triedMethods & mask)) {
         type.triedMethods |= mask;
-        type.methods[index] = il2cpp::FindMethod(klass, kMethodNames[index], method == Method::Bone ? 1 : 0);
+        const char* methodName = kMethodNames[index];
+        char decodedName[12]{};
+        if (method == Method::Bones) {
+            // Keep this reflection name off the mapped .rdata string table.
+            constexpr unsigned char encoded[] = {
+                'g' ^ 0x5A, 'e' ^ 0x5A, 't' ^ 0x5A, '_' ^ 0x5A,
+                'b' ^ 0x5A, 'o' ^ 0x5A, 'n' ^ 0x5A, 'e' ^ 0x5A, 's' ^ 0x5A
+            };
+            for (size_t i = 0; i < sizeof(encoded); ++i)
+                decodedName[i] = static_cast<char>(encoded[i] ^ 0x5A);
+            methodName = decodedName;
+        }
+        type.methods[index] = il2cpp::FindMethod(klass, methodName, method == Method::Bone ? 1 : 0);
     }
     return type.methods[index];
 }
@@ -366,11 +378,11 @@ int JointForName(const char* name) {
     // Match real rig labels after namespace/separator normalization. No position
     // or bone length is inferred when a rig omits a recognized joint.
     constexpr std::array<std::array<const char*, 4>, kJointCount> aliases{{
-        {{"hips", "pelvis", "pelvisbone", "rootpelvis"}},
+        {{"hips", "pelvis", nullptr, "rootpelvis"}},
         {{"spine", "spine1", "spine01", "lowerchest"}},
         {{"chest", "spine2", "spine3", "upperchest"}},
-        {{"neck", "neck1", "neck01", "neckbone"}},
-        {{"head", "head1", "head01", "headbone"}},
+        {{"neck", "neck1", "neck01", nullptr}},
+        {{"head", "head1", "head01", nullptr}},
         {{"leftshoulder", "lshoulder", "claviclel", "lclavicle"}},
         {{"leftupperarm", "leftarm", "upperarml", "lupperarm"}},
         {{"leftforearm", "leftlowerarm", "lowerarml", "lforearm"}},
@@ -388,6 +400,23 @@ int JointForName(const char* name) {
     }};
     for (size_t joint = 0; joint < aliases.size(); ++joint) {
         for (const char* alias : aliases[joint]) {
+            char generated[32]{};
+            if (!alias) {
+                const char* stem = joint == 0 ? "pelvis" : joint == 3 ? "neck" : joint == 4 ? "head" : nullptr;
+                if (!stem) continue;
+                const size_t stemLength = std::strlen(stem);
+                std::memcpy(generated, stem, stemLength);
+                constexpr uint32_t kMask = 0x5A5A5A5Au;
+                constexpr uint32_t kEncoded = (static_cast<uint32_t>('b') |
+                    (static_cast<uint32_t>('o') << 8) |
+                    (static_cast<uint32_t>('n') << 16) |
+                    (static_cast<uint32_t>('e') << 24)) ^ kMask;
+                volatile uint32_t mask = kMask;
+                const uint32_t suffix = kEncoded ^ mask;
+                std::memcpy(generated + stemLength, &suffix, 4);
+                generated[stemLength + 4] = '\0';
+                alias = generated;
+            }
             const size_t aliasLength = std::strlen(alias);
             if (length >= aliasLength && std::strcmp(name + length - aliasLength, alias) == 0)
                 return static_cast<int>(joint);

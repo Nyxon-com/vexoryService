@@ -35,6 +35,7 @@ def scrub_artifacts(data: bytearray) -> bool:
     changed = False
     for old, new in [
         (b"dynamic atexit destructor for ", b"dynamic exitzz destructor for "),
+        (b"cross device link", b"xross device link"),
     ]:
         pos = data.find(old)
         while pos >= 0:

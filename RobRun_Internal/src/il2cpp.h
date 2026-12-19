@@ -225,6 +225,7 @@ Il2CppClass* FindClass(const char* imageName, const char* ns, const char* classN
 Il2CppClass* FindClassAnyImage(const char* ns, const char* className);
 const MethodInfo* FindMethod(Il2CppClass* klass, const char* name, int argCount = -1);
 void* GetMethodPointer(const MethodInfo* method);
+bool UnityObjectAlive(void* object);
 bool SetMethodPointer(const MethodInfo* method, void* newPtr, void** outOrigPtr = nullptr);
 bool PatchClassInterfaceSlot(Il2CppClass* implClass, Il2CppClass* ifaceClass, uint32_t slotIndex,
     void* newPtr, void** outOrigPtr = nullptr, const MethodInfo* expectedMethod = nullptr);

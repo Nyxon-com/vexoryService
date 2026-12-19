@@ -70,6 +70,12 @@ GuardSlot* AcquireGuardSlot(DWORD tid) {
 LONG CALLBACK GuardHandler(EXCEPTION_POINTERS* info) {
     if (!info || !info->ExceptionRecord) return EXCEPTION_CONTINUE_SEARCH;
     const DWORD code = info->ExceptionRecord->ExceptionCode;
+    // IL2CPP managed exceptions reach the kernel as MSVC C++ EH throws
+    // (0xE06D7363) or CLR raise codes. The manually mapped image has no
+    // loader-registered .pdata, so letting one unwind through our frames
+    // aborts inside RtlLookupFunctionEntry. Treat a managed throw exactly
+    // like a guarded hardware fault and resume at the captured invoke site.
+    const bool isManagedThrow = code == 0xE06D7363u || code == 0xE0434352u;
     const bool isFault =
         code == EXCEPTION_ACCESS_VIOLATION ||
         code == EXCEPTION_IN_PAGE_ERROR ||
@@ -77,7 +83,7 @@ LONG CALLBACK GuardHandler(EXCEPTION_POINTERS* info) {
         code == EXCEPTION_PRIV_INSTRUCTION ||
         code == EXCEPTION_DATATYPE_MISALIGNMENT ||
         code == EXCEPTION_INT_DIVIDE_BY_ZERO;
-    if (!isFault) return EXCEPTION_CONTINUE_SEARCH;
+    if (!isFault && !isManagedThrow) return EXCEPTION_CONTINUE_SEARCH;
 
     const DWORD tid = GetCurrentThreadId();
     GuardSlot* slot = FindGuardSlot(tid);
@@ -111,8 +117,9 @@ LONG CALLBACK GuardHandler(EXCEPTION_POINTERS* info) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    // Unguarded fault whose RIP sits in our own mapped image: log rate-limited
-    // diagnostics once per second so unexpected faults are still traceable.
+    // Only unguarded hardware faults in our own mapped image get telemetry;
+    // managed throws outside a guard are the game's to handle.
+    if (!isFault) return EXCEPTION_CONTINUE_SEARCH;
     const uintptr_t imageBase = reinterpret_cast<uintptr_t>(rr::g_selfModule);
     const uintptr_t faultAddr = reinterpret_cast<uintptr_t>(info->ExceptionRecord->ExceptionAddress);
     if (imageBase && faultAddr >= imageBase && faultAddr < imageBase + 0x800000) {
@@ -645,7 +652,37 @@ void* GetMethodPointer(const MethodInfo* method) {
     void* ptr = nullptr;
     if (!method) return nullptr;
     SafeReadPtr(reinterpret_cast<const uint8_t*>(method) + offsets::il2cpp::MethodInfo_MethodPointer, &ptr);
+    if (!ptr) {
+        // Some virtual/interface methods carry their entry point in the
+        // virtualMethodPointer slot while methodPointer is null.
+        SafeReadPtr(reinterpret_cast<const uint8_t*>(method) + offsets::il2cpp::MethodInfo_VirtualMethodPointer, &ptr);
+    }
     return ptr;
+}
+
+bool UnityObjectAlive(void* object) {
+    if (!object) return false;
+    Il2CppClass* klass = nullptr;
+    if (!SafeReadPtr(object, reinterpret_cast<void**>(&klass)) || !klass) return false;
+    // Real UnityEngine.Object wrappers (and subclasses) carry m_CachedPtr at
+    // +0x10; engine wrappers throw NullReferenceException once it is cleared
+    // by scene teardown. Plain managed objects/test doubles lack the field
+    // and are treated as alive.
+    static std::atomic<Il2CppClass*> cachedKlass{nullptr};
+    static std::atomic<int> cachedState{0};   // 0 unknown, 1 has ptr, -1 no field
+    int state = cachedKlass.load(std::memory_order_acquire) == klass
+        ? cachedState.load(std::memory_order_relaxed) : 0;
+    if (state == 0) {
+        const bool hasField = g_api.class_get_field_from_name &&
+            g_api.class_get_field_from_name(klass, "m_CachedPtr") != nullptr;
+        state = hasField ? 1 : -1;
+        cachedKlass.store(klass, std::memory_order_release);
+        cachedState.store(state, std::memory_order_relaxed);
+    }
+    if (state < 0) return true;
+    void* native = nullptr;
+    if (!SafeReadPtr(reinterpret_cast<const uint8_t*>(object) + 0x10, &native)) return false;
+    return native != nullptr;
 }
 
 bool SetMethodPointer(const MethodInfo* method, void* newPtr, void** outOrigPtr) {
@@ -886,7 +923,7 @@ void UpdateGamePointersOnMainThread(void* unityEntryHint) {
 
     ReadInstancePointer(entitiesModel, "_physicsSceneModel", &physicsSceneModel);
     if (!RequiredModelPointer(entitiesModel, "<Player>k__BackingField", &playerEntity,
-            "Waiting for local player entity field.")) {
+            "Waiting for local actor entity field.")) {
         clearFailed();
         return;
     }
@@ -1243,6 +1280,7 @@ bool SetMainCameraFov(float fovDeg) {
 bool SetCameraFov(void* camera, float fovDeg) {
     if (!g_api.initialized || !g_api.base || !camera) return false;
     if (!std::isfinite(fovDeg) || fovDeg <= 0.0f || fovDeg >= 180.0f) return false;
+    if (!UnityObjectAlive(camera)) return false;
     using fnSetFov = void (*)(void*, float, const void*);
     static uintptr_t s_base = 0;
     static const MethodInfo* setter = nullptr;
@@ -1262,6 +1300,7 @@ bool GetMainCameraFov(float& outFov) {
 bool GetCameraFov(void* camera, float& outFov) {
     outFov = 0.0f;
     if (!g_api.initialized || !g_api.base || !camera) return false;
+    if (!UnityObjectAlive(camera)) return false;
     static uintptr_t s_base = 0;
     static const MethodInfo* getter = nullptr;
     if (s_base != g_api.base) { s_base = g_api.base; getter = nullptr; }
@@ -1305,6 +1344,7 @@ const MethodInfo* CameraMethod(const char* name, int args) {
 
 bool ResetCameraProjectionMatrix(void* camera) {
     if (!g_api.initialized || !g_api.base || !camera) return false;
+    if (!UnityObjectAlive(camera)) return false;
     const MethodInfo* method = CameraMethod("ResetProjectionMatrix", 0);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;
@@ -1314,6 +1354,7 @@ bool ResetCameraProjectionMatrix(void* camera) {
 bool GetCameraProjectionMatrix(void* camera, Matrix4x4f& outMatrix) {
     outMatrix = {};
     if (!g_api.initialized || !g_api.base || !camera) return false;
+    if (!UnityObjectAlive(camera)) return false;
     const MethodInfo* method = CameraMethod("get_projectionMatrix", 0);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;
@@ -1330,6 +1371,7 @@ bool GetCameraProjectionMatrix(void* camera, Matrix4x4f& outMatrix) {
 
 bool SetCameraProjectionMatrix(void* camera, const Matrix4x4f& matrix) {
     if (!g_api.initialized || !g_api.base || !camera) return false;
+    if (!UnityObjectAlive(camera)) return false;
     const MethodInfo* method = CameraMethod("set_projectionMatrix", 1);
     void* fn = GetMethodPointer(method);
     if (!fn) return false;

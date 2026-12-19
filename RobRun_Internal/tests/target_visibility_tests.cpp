@@ -231,7 +231,7 @@ int main() {
     ExpectDiagnostic(Stage::MethodBinding,".ctor",3);
     g_status.hasLocalPlayer=false;
     unavailableWithoutQuery("temporary player loss supersedes the cached binding failure");
-    ExpectDiagnostic(Stage::Player,"local player unavailable");
+    ExpectDiagnostic(Stage::Player,"local actor unavailable");
     g_status.hasLocalPlayer=true;
     missingMethod=false;
     unavailableWithoutQuery("recovering player restores cached binding cause before resolve retry");

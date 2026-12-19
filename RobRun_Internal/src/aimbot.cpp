@@ -525,16 +525,19 @@ void UpdateCameraFov() {
     if (!g_status.mainCamera) return;
     if (g_fovCamera != g_status.mainCamera) {
         if (g_fovOverridden && g_fovCamera) {
-            // Drop the custom projection before switching cameras, then restore
-            // the old camera's native FOV/projection.
-            il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
-            if (g_originalFovCaptured) il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
+            // The old camera may already be destroyed by the scene swap; its
+            // managed wrapper throws NullReferenceException once m_CachedPtr is
+            // cleared, so only restore projection/FOV while it is still alive.
+            if (il2cpp::UnityObjectAlive(g_fovCamera)) {
+                il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
+                if (g_originalFovCaptured) il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
+            }
         }
         g_fovCamera = g_status.mainCamera;
         g_fovOverridden = false;
         g_originalFovCaptured = false;
     }
-    if (!g_fovCamera || !il2cpp::g_api.initialized) return;
+    if (!g_fovCamera || !il2cpp::g_api.initialized || !il2cpp::UnityObjectAlive(g_fovCamera)) return;
     if (g_cfg.customFovEnabled) {
         if (!g_originalFovCaptured && il2cpp::GetCameraFov(g_fovCamera, g_originalFov))
             g_originalFovCaptured = true;
@@ -2442,7 +2445,7 @@ void OnCameraRender(void* camera) {
 void ShutdownOnMainThread() {
     {
         std::lock_guard<std::mutex> lock(g_fovMutex);
-        if (g_fovOverridden && g_fovCamera) {
+        if (g_fovOverridden && g_fovCamera && il2cpp::UnityObjectAlive(g_fovCamera)) {
             il2cpp::ResetCameraProjectionMatrix(g_fovCamera);
             il2cpp::SetCameraFov(g_fovCamera, g_originalFov);
         }

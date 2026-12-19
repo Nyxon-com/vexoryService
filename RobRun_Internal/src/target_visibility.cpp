@@ -175,7 +175,7 @@ Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     auto& r = g_runtime;
     if (!il2cpp::g_api.initialized || !il2cpp::g_api.base) return Unavailable(Stage::Runtime,"IL2CPP runtime unavailable");
     if (g_unloadRequested.load()) return Unavailable(Stage::Runtime,"unloading");
-    if (!g_status.hasLocalPlayer) return Unavailable(Stage::Player,"local player unavailable");
+    if (!g_status.hasLocalPlayer) return Unavailable(Stage::Player,"local actor unavailable");
     if (!g_status.battleEntities) return Unavailable(Stage::Player,"battle entities unavailable");
     if (!g_status.physicsSceneModel) return Unavailable(Stage::Player,"physics scene unavailable");
     if (!g_status.battleCharacter) return Unavailable(Stage::Player,"battle character unavailable");
@@ -331,7 +331,7 @@ const char* StateName(Result result) {
 const char* StageName(Stage stage) {
     switch (stage) {
         case Stage::Idle:return "idle"; case Stage::Runtime:return "runtime";
-        case Stage::Player:return "player binding"; case Stage::Input:return "input validation";
+        case Stage::Player:return "actor binding"; case Stage::Input:return "input validation";
         case Stage::Thread:return "owner thread"; case Stage::ClassBinding:return "class binding";
         case Stage::ExportBinding:return "export binding"; case Stage::ValueLayout:return "value size";
         case Stage::FieldLayout:return "field layout"; case Stage::MethodBinding:return "method binding";

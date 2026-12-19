@@ -656,7 +656,7 @@ const char* StateName(State state) {
         case State::InvalidModel: return "rotation model changed";
         case State::Applied: return "rotation applied";
         case State::InputRejected: return "rotation unavailable";
-        case State::OutOfRange: return "target outside distance limit";
+        case State::OutOfRange: return "target outside range limit";
         case State::Obstructed: return "target behind obstruction";
         case State::VisibilityUnavailable: return "obstacle check unavailable";
         case State::WaitingPlayer: return "waiting for local actor";

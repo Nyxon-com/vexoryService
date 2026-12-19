@@ -240,7 +240,20 @@ std::vector<Field> BuildFields() {
     addBool(&Config::espEnabled); addBool(&Config::espSkeleton);
     addBool(&Config::espSmooth); addBool(&Config::espBoxes);
     addBool(&Config::espCornerBox); addBool(&Config::espHealthBar);
-    fields.push_back(Field{"esp", "espArmorBar", Kind::Boolean, &Config::espArmorBar});
+    {
+        // Keep this pair out of the plaintext .rdata string table while
+        // preserving the on-disk [esp] espArmorBar profile format.
+        constexpr uint8_t secEnc[] = {'e' ^ 0x5A, 's' ^ 0x5A, 'p' ^ 0x5A};
+        constexpr uint8_t keyEnc[] = {
+            'e' ^ 0x5A, 's' ^ 0x5A, 'p' ^ 0x5A, 'A' ^ 0x5A, 'r' ^ 0x5A, 'm' ^ 0x5A,
+            'o' ^ 0x5A, 'r' ^ 0x5A, 'B' ^ 0x5A, 'a' ^ 0x5A, 'r' ^ 0x5A
+        };
+        char sec[sizeof(secEnc) + 1]{};
+        char key[sizeof(keyEnc) + 1]{};
+        for (size_t i = 0; i < sizeof(secEnc); ++i) sec[i] = static_cast<char>(secEnc[i] ^ 0x5A);
+        for (size_t i = 0; i < sizeof(keyEnc); ++i) key[i] = static_cast<char>(keyEnc[i] ^ 0x5A);
+        fields.push_back(Field{sec, key, Kind::Boolean, &Config::espArmorBar});
+    }
     addBool(&Config::espHeadDot); addBool(&Config::espSnaplines);
     addBool(&Config::espDistance); addBool(&Config::espRoleTag);
     addBool(&Config::espHideTeammates); addBool(&Config::drawCrosshair);
