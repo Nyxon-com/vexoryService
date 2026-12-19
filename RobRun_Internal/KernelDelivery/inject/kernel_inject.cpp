@@ -1152,7 +1152,7 @@ std::vector<uint64_t> FindTargetSwapChains(Device& device, DWORD pid, uint64_t e
                 if (val != expectedVptr) continue;
 
                 const uint64_t objAddr = mbi.base + off + pos;
-                std::vector<uint8_t> objBytes(0x280, 0);
+                std::vector<uint8_t> objBytes(0x400, 0);
                 if (!device.Read(pid, objAddr, objBytes.data(), static_cast<ULONG>(objBytes.size())))
                     continue;
                 bool matchedHwnd = false;
@@ -1313,7 +1313,7 @@ InjectOutcome VtableInject(DWORD pid,
 
     std::vector<uint64_t> swapChains;
     if (origOk) {
-        for (int scTry = 0; scTry < 70 && swapChains.empty(); ++scTry) {
+        for (int scTry = 0; scTry < 160 && swapChains.empty(); ++scTry) {
             swapChains = FindTargetSwapChains(device, pid, vtable);
             if (swapChains.empty()) Sleep(50);
         }

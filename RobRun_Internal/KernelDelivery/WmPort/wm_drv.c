@@ -926,6 +926,8 @@ static NTSTATUS WmDispatch(PDEVICE_OBJECT deviceObject, PIRP irp) {
                 if (InterlockedCompareExchange(&g_unloadArmed, 1, 0) == 0) {
                     if (deviceObject && deviceObject->DriverObject) {
                         deviceObject->DriverObject->DriverUnload = NULL;
+                        deviceObject->DriverObject->MajorFunction[IRP_MJ_CREATE] = NULL;
+                        deviceObject->DriverObject->MajorFunction[IRP_MJ_DEVICE_CONTROL] = NULL;
                         ObMakeTemporaryObject(deviceObject->DriverObject);
                     }
                     if (deviceObject) {

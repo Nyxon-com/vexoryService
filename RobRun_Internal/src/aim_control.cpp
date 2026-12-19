@@ -371,12 +371,18 @@ bool SendMouse(const Pending& target, float alpha) {
         g_mouseCarryY = y;
         return false;
     }
+    if (g_cfg.protectedLaunch) return false;
     INPUT input{};
     input.type = INPUT_MOUSE;
     input.mi.dx = mx;
     input.mi.dy = my;
     input.mi.dwFlags = MOUSEEVENTF_MOVE;
-    if (SendInput(1, &input, sizeof(input)) != 1) return false;
+    using SendInputFn = UINT(WINAPI*)(UINT, LPINPUT, int);
+    static SendInputFn s_sendInput = []() -> SendInputFn {
+        HMODULE u32 = GetModuleHandleW(RR_WS(L"user32.dll"));
+        return u32 ? reinterpret_cast<SendInputFn>(GetProcAddress(u32, RR_S("SendInput"))) : nullptr;
+    }();
+    if (!s_sendInput || s_sendInput(1, &input, sizeof(input)) != 1) return false;
     g_mouseCarryX = x - static_cast<float>(mx);
     g_mouseCarryY = y - static_cast<float>(my);
     ++g_mouseInputs;

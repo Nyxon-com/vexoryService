@@ -5,8 +5,5 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
-// Keep stb_image state in plain statics: thread_local storage emits a .tls
-// directory, which the manual mapper would wire into the TEB TLS slot array.
-#define STBI_NO_THREAD_LOCALS
 #include "third_party/stb_image.h"
 #pragma warning(pop)

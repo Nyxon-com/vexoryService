@@ -737,6 +737,33 @@ void FlushDrawList() {
     for (UINT i = 0; i < numDsInst; ++i) if (oldDsInst[i]) oldDsInst[i]->Release();
 }
 
+LRESULT ForwardWndProc(WNDPROC original, HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    using CallWndProcFn = LRESULT(WINAPI*)(WNDPROC, HWND, UINT, WPARAM, LPARAM);
+    using DefWndProcFn = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
+    HMODULE u32 = GetModuleHandleW(RR_WS(L"user32.dll"));
+    if (original && u32) {
+        if (auto fn = reinterpret_cast<CallWndProcFn>(GetProcAddress(u32, RR_S("CallWindowProcW"))))
+            return fn(original, hWnd, msg, wParam, lParam);
+    }
+    if (u32) {
+        if (auto fn = reinterpret_cast<DefWndProcFn>(GetProcAddress(u32, RR_S("DefWindowProcW"))))
+            return fn(hWnd, msg, wParam, lParam);
+    }
+    return 0;
+}
+
+LONG_PTR SwapWindowProc(HWND window, LONG_PTR nextProc, bool onlyIfCurrentEquals, WNDPROC expected) {
+    using GetPtrFn = LONG_PTR(WINAPI*)(HWND, int);
+    using SetPtrFn = LONG_PTR(WINAPI*)(HWND, int, LONG_PTR);
+    HMODULE u32 = GetModuleHandleW(RR_WS(L"user32.dll"));
+    if (!u32) return 0;
+    auto getPtr = reinterpret_cast<GetPtrFn>(GetProcAddress(u32, RR_S("GetWindowLongPtrW")));
+    auto setPtr = reinterpret_cast<SetPtrFn>(GetProcAddress(u32, RR_S("SetWindowLongPtrW")));
+    if (onlyIfCurrentEquals && (!getPtr || reinterpret_cast<WNDPROC>(getPtr(window, GWLP_WNDPROC)) != expected))
+        return 0;
+    return setPtr ? setPtr(window, GWLP_WNDPROC, nextProc) : 0;
+}
+
 LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     // Keep the original procedure by window, including callbacks already in flight
     // while a replacement swap chain changes the active render window.
@@ -751,12 +778,10 @@ LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
     }
     if (g_unloadRequested.load())
-        return original ? CallWindowProcW(original, hWnd, msg, wParam, lParam)
-                        : DefWindowProcW(hWnd, msg, wParam, lParam);
+        return ForwardWndProc(original, hWnd, msg, wParam, lParam);
     if (menu::HandleWindowMessage(hWnd, msg, wParam, lParam)) return 0;
 
-    return original ? CallWindowProcW(original, hWnd, msg, wParam, lParam)
-                    : DefWindowProcW(hWnd, msg, wParam, lParam);
+    return ForwardWndProc(original, hWnd, msg, wParam, lParam);
 }
 
 HRESULT STDMETHODCALLTYPE Hook_Present(IDXGISwapChain* pSwapChain, UINT syncInterval, UINT flags) {
@@ -807,8 +832,8 @@ HRESULT STDMETHODCALLTYPE Hook_Present(IDXGISwapChain* pSwapChain, UINT syncInte
                     }
                     if (available) {
                         SetLastError(0);
-                        const auto previous = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
-                            window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&Hook_WndProc)));
+                        const auto previous = reinterpret_cast<WNDPROC>(SwapWindowProc(
+                            window, reinterpret_cast<LONG_PTR>(&Hook_WndProc), false, nullptr));
                         if (previous) {
                             oWndProc = previous == &Hook_WndProc ? available->original : previous;
                             *available = {window, oWndProc};
@@ -1371,7 +1396,12 @@ bool Initialize() {
     std::lock_guard<std::recursive_mutex> lock(g_renderMutex);
     if (g_status.dxgiHookActive) return true;
     HMODULE d3d11 = GetModuleHandleW(RR_WS(L"d3d11.dll"));
-    if (!d3d11) d3d11 = LoadLibraryW(RR_WS(L"d3d11.dll"));
+    if (!d3d11 && !g_cfg.protectedLaunch) {
+        using LoadLibFn = HMODULE(WINAPI*)(LPCWSTR);
+        HMODULE k32 = GetModuleHandleW(RR_WS(L"kernel32.dll"));
+        auto loadLib = k32 ? reinterpret_cast<LoadLibFn>(GetProcAddress(k32, RR_S("LoadLibraryW"))) : nullptr;
+        if (loadLib) d3d11 = loadLib(RR_WS(L"d3d11.dll"));
+    }
     if (!d3d11) return false;
 
     auto pCreate = reinterpret_cast<fnD3D11CreateDeviceAndSwapChain>(
@@ -1455,8 +1485,7 @@ void Shutdown() {
     menu::ResetInput(window);
     if (window && oWndProc) {
         // Preserve a newer subclass that may still forward through our procedure.
-        if (reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC)) == &Hook_WndProc)
-            SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(oWndProc));
+        SwapWindowProc(window, reinterpret_cast<LONG_PTR>(oWndProc), true, &Hook_WndProc);
         oWndProc = nullptr;
     }
     ReleaseRenderTarget();
