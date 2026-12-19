@@ -56,6 +56,9 @@ target_link_options(RobRunInternal PRIVATE
 # compiler emits a plain flag byte and the runtime works as intended (all
 # statics here are touched from the single render thread anyway).
 target_compile_options(RobRunInternal PRIVATE /Zc:threadSafeInit- "$<$<CONFIG:Release>:/Brepro>")
+# Keep diagnostic format strings and feature chatter out of the production
+# image; unit test targets still compile the full logging implementation.
+target_compile_definitions(RobRunInternal PRIVATE RR_QUIET_DIAGNOSTICS)
 set_target_properties(RobRunInternal PROPERTIES
     OUTPUT_NAME "RobRunInternal"
     PREFIX ""

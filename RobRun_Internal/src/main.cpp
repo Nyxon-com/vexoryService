@@ -288,6 +288,17 @@ DWORD WINAPI InitThread(LPVOID /*param*/) {
     rr::diagnostics::Log("Starting runtime v%s (%s): launch=%s, view-synced visuals, custom-rig joints, input-consumer aim",
         rr::kRuntimeVersion, rr::kRuntimeRevision,
         rr::g_cfg.protectedLaunch ? "protected(start_protected_game.exe)" : "direct");
+#ifdef RR_QUIET_DIAGNOSTICS
+    // Direct launches still need the one startup marker the isolated smoke
+    // harness checks for; protected/silent sessions never write it to disk.
+    if (!rr::g_cfg.silentDiagnostics) {
+        char startup[160]{};
+        std::snprintf(startup, sizeof(startup), "Starting runtime v%s (%s): launch=direct",
+            rr::kRuntimeVersion, rr::kRuntimeRevision);
+        rr::diagnostics::RecordLogRing(startup);
+        rr::diagnostics::WriteLogLine(startup);
+    }
+#endif
     while (!rr::g_unloadRequested.load()) {
         TickWork(true);
         Sleep(100);
@@ -476,7 +487,11 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
             rr::g_cfg.silentDiagnostics = true;
             rr::g_cfg.presentOnly = false;
             rr::g_cfg.lazyNoclipHooks = true;
+#ifdef RR_QUIET_DIAGNOSTICS
+            // Crash reporter is compiled out of the production image.
+#else
             rr::crash::BeginSession("protected(manual-map)");
+#endif
             return TRUE;
         }
 

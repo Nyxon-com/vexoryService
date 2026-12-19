@@ -150,6 +150,12 @@ inline void WriteFaultLine(const char* message) {
     WriteFile(file, line, static_cast<DWORD>(prefix + length + 1), &written, nullptr);
 }
 
+#ifdef RR_QUIET_DIAGNOSTICS
+// Production payload: log calls are compiled to no-ops so diagnostic format
+// and feature strings never live in the mapped image for memory-string scans.
+template <typename... Args>
+inline void Log(const char*, Args&&...) {}
+#else
 inline void Log(const char* format, ...) {
     char message[1024]{};
     va_list args;
@@ -162,6 +168,7 @@ inline void Log(const char* format, ...) {
     OutputDebugStringA("\n");
     WriteLogLine(message);
 }
+#endif
 
 inline void LogFaultForce(const char* format, ...) {
     char message[1024]{};

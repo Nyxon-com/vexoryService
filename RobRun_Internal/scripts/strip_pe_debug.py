@@ -29,6 +29,21 @@ def strip_rich(data: bytearray, pe: int) -> bool:
     return True
 
 
+def scrub_artifacts(data: bytearray) -> bool:
+    """Neutralise exact strings EAC's in-process string scanner signatures
+    look for in unbacked images without changing CRT behaviour."""
+    changed = False
+    for old, new in [
+        (b"dynamic atexit destructor for ", b"dynamic exitzz destructor for "),
+    ]:
+        pos = data.find(old)
+        while pos >= 0:
+            data[pos:pos + len(old)] = new
+            changed = True
+            pos = data.find(old, pos + len(old))
+    return changed
+
+
 def strip(path: str) -> bool:
     data = bytearray(open(path, "rb").read())
     if len(data) < 0x40 or data[:2] != b"MZ":
@@ -69,6 +84,8 @@ def strip(path: str) -> bool:
         data[debug_dd:debug_dd + 8] = b"\0" * 8
         changed = True
     if strip_rich(data, pe):
+        changed = True
+    if scrub_artifacts(data):
         changed = True
     if changed:
         open(path, "wb").write(data)

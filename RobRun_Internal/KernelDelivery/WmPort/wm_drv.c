@@ -925,6 +925,43 @@ static NTSTATUS WmInit(PDRIVER_OBJECT driverObject, PUNICODE_STRING registryPath
     return STATUS_SUCCESS;
 }
 
+NTSTATUS DriverEntry(PVOID parameterOne, PVOID parameterTwo);
+
+// Wipe this mapped image's own PE header after IoCreateDriver has copied the
+// dispatch table. A pool scanner that looks for manual-mapped drivers by MZ/PE
+// headers or unresolved import-name directories finds nothing. The candidate
+// page is only accepted when its PE AddressOfEntryPoint resolves back to this
+// build's DriverEntry, so unrelated pool pages can never be selected.
+static VOID WmScrubOwnHeaders(VOID) {
+    const ULONG_PTR entry = (ULONG_PTR)&DriverEntry;
+    const ULONG_PTR entryPage = entry & ~(ULONG_PTR)0xFFF;
+    for (ULONG step = 1; step <= 32; ++step) {
+        const ULONG_PTR page = entryPage - (ULONG_PTR)step * 0x1000;
+        if (entryPage <= (ULONG_PTR)step * 0x1000) break;
+        __try {
+            if (*(volatile USHORT*)page != 0x5A4D) continue;
+            const ULONG lfanew = *(volatile ULONG*)(page + 0x3C);
+            if (lfanew < 0x40 || lfanew > 0x400) continue;
+            const ULONG_PTR pe = page + lfanew;
+            if (*(volatile ULONG*)pe != 0x00004550) continue;
+            if (*(volatile USHORT*)(pe + 4) != 0x8664) continue;
+            const ULONG_PTR optional = pe + 0x18;
+            if (*(volatile USHORT*)optional != 0x20B) continue;
+            const ULONG entryRva = *(volatile ULONG*)(optional + 0x10);
+            if (entryRva == 0 || entryRva >= 0x100000) continue;
+            if (page + entryRva != entry) continue;
+            const ULONG sizeOfHeaders = *(volatile ULONG*)(optional + 0x3C);
+            if (sizeOfHeaders < 0x40 || sizeOfHeaders > 0x10000) continue;
+            ULONG wipe = (sizeOfHeaders + 0xFFF) & ~0xFFF;
+            if (wipe > entryRva) wipe = entryRva;
+            if (wipe > 0) RtlZeroMemory((PVOID)page, wipe);
+            return;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return;
+        }
+    }
+}
+
 static VOID WmStartup(PVOID context) {
     static const USHORT kDrvPrefix[] = {
         XW('\\'), XW('D'), XW('r'), XW('i'), XW('v'), XW('e'), XW('r'), XW('\\')
@@ -963,6 +1000,7 @@ static VOID WmStartup(PVOID context) {
     }
     RtlSecureZeroMemory(nameBuf, sizeof(nameBuf));
 
+    if (NT_SUCCESS(status)) WmScrubOwnHeaders();
     PsTerminateSystemThread(STATUS_SUCCESS);
 }
 

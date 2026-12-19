@@ -5,6 +5,18 @@
 #include <cstdio>
 #include <cstring>
 
+#ifdef RR_QUIET_DIAGNOSTICS
+// Production DLL: no crash-report strings, VEH or unhandled-exception filter
+// are compiled into the mapped image. Diagnostic test builds keep the full
+// implementation below.
+namespace rr::crash {
+inline void EnsureFilter() {}
+inline void Install() {}
+inline void BeginSession(const char*) {}
+inline void EndSession(LPVOID) {}
+} // namespace rr::crash
+#else
+
 // Crash diagnostics that survive manual mapping (no CRT/TLS, no dbghelp).
 // Everything is raw Win32 + ntdll unwind helpers and writes to the same log
 // file as diagnostics::Log, bypassing silentDiagnostics.
@@ -630,3 +642,5 @@ inline void EndSession(LPVOID reserved) {
 }
 
 } // namespace rr::crash
+
+#endif // RR_QUIET_DIAGNOSTICS
