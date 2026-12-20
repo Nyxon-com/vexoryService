@@ -705,3 +705,122 @@
 2026-12-20 15:14:09 Frame sync: installed metadata BeginCameraRendering hook
 2026-12-20 15:14:09 Frame sync: observed BeginCameraRendering callback
 2026-12-20 15:14:09 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 17:03:29 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:04:15 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:05:06 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:05:37 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:06:36 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:06:36 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:06:37 Silent aim: connected shot-only BattleInputModel.TryGetInputData consumer
+2026-12-20 17:13:21 IL2CPP init: domain_get returned null
+2026-12-20 17:13:21 Player binding: Local actor and view resolved.
+2026-12-20 17:13:21 Player binding: Waiting for local character transform field. [instance field is null; object=00007FFC7EF9CFC0 field=<Transform>k__BackingField]
+2026-12-20 17:13:21 Player binding: Waiting for UnityEntry game field. [instance field metadata unavailable; object=00007FFC7EF9E900 field=_game]
+2026-12-20 17:13:21 Player binding: Local actor and view resolved.
+2026-12-20 17:13:21 Player binding: Waiting for UnityEntry game field. [instance field unreadable; object=000001F31A9B0000 field=_game]
+2026-12-20 17:13:21 Player binding: Waiting for local character transform field. [instance field metadata unavailable; object=00007FFC7EFA6380 field=<Transform>k__BackingField]
+2026-12-20 17:13:21 Player binding: Local actor and view resolved.
+2026-12-20 17:13:21 Player binding: Waiting for UnityEntry.
+2026-12-20 17:13:21 Interface slot left unchanged: expected implementation metadata was not supplied
+2026-12-20 17:13:21 Startup guard initialized (EOS startup + integrity callbacks; security disconnect surfacing active)
+2026-12-20 17:13:21 EOS startup guard cleared HasAntiCheat before initialization
+2026-12-20 17:13:22 Renderer ready: 800x600
+2026-12-20 17:13:22 Renderer ready: 1600x900
+2026-12-20 17:13:22 Renderer ready: 1600x900
+2026-12-20 17:13:23 Renderer ready: 1024x768
+2026-12-20 17:13:23 Renderer ready: 640x480
+2026-12-20 17:13:23 Renderer ready: 1024x768
+2026-12-20 17:13:23 Renderer ready: 1024x768
+2026-12-20 17:13:23 Unity update native fallback: installed
+2026-12-20 17:13:23 Player binding: Local actor and view resolved.
+2026-12-20 17:13:23 Teleport failed: local position could not be updated
+2026-12-20 17:13:23 Aim input consumer connected (inline): LookInputUpdater.Update
+2026-12-20 17:13:23 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 17:13:23 Aim input consumer connected (vtable): LookInputUpdater.Update
+2026-12-20 17:13:23 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 17:13:23 Silent aim: connected shot-only BattleInputModel.TryGetInputData consumer
+2026-12-20 17:13:23 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:13:23 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 17:13:23 Noclip disabled: physics movement raised an exception
+2026-12-20 17:13:23 Noclip disabled: physics scene is unavailable
+2026-12-20 17:13:23 Main-thread updater connected (vtable): BuiltInUpdater.Update
+2026-12-20 17:13:23 Noclip disabled: exit the vehicle before using noclip
+2026-12-20 17:13:23 Tools: connected native inventory reveal-model opening path
+2026-12-20 17:13:23 Tools: connected inventory reveal-container vtable path
+2026-12-20 17:13:23 Frame sync: installed native BeginCameraRendering hook
+2026-12-20 17:13:23 Frame sync: observed BeginCameraRendering callback
+2026-12-20 17:13:23 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 17:13:23 Frame sync: installed metadata BeginCameraRendering hook
+2026-12-20 17:13:23 Frame sync: observed BeginCameraRendering callback
+2026-12-20 17:13:23 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 17:13:24 Frame sync: installed metadata BeginCameraRendering hook
+2026-12-20 17:13:24 Frame sync: observed BeginCameraRendering callback
+2026-12-20 17:13:24 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 18:03:46 Unity update native fallback: installed
+2026-12-20 18:03:46 Player binding: Local actor and view resolved.
+2026-12-20 18:03:46 Teleport failed: local position could not be updated
+2026-12-20 18:03:47 Aim input consumer connected (inline): LookInputUpdater.Update
+2026-12-20 18:03:47 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:03:47 IL2CPP init: domain_get returned null
+2026-12-20 18:03:47 Player binding: Local actor and view resolved.
+2026-12-20 18:03:47 Player binding: Waiting for local character transform field. [instance field is null; object=00007FFCA4D5CFC0 field=<Transform>k__BackingField]
+2026-12-20 18:03:47 Player binding: Waiting for UnityEntry game field. [instance field metadata unavailable; object=00007FFCA4D5E900 field=_game]
+2026-12-20 18:03:47 Player binding: Local actor and view resolved.
+2026-12-20 18:03:47 Player binding: Waiting for UnityEntry game field. [instance field unreadable; object=00000218268C0000 field=_game]
+2026-12-20 18:03:47 Player binding: Waiting for local character transform field. [instance field metadata unavailable; object=00007FFCA4D66380 field=<Transform>k__BackingField]
+2026-12-20 18:03:47 Player binding: Local actor and view resolved.
+2026-12-20 18:03:47 Player binding: Waiting for UnityEntry.
+2026-12-20 18:03:47 Interface slot left unchanged: expected implementation metadata was not supplied
+2026-12-20 18:04:19 Unity update native fallback: installed
+2026-12-20 18:04:19 Player binding: Local actor and view resolved.
+2026-12-20 18:04:19 Teleport failed: local position could not be updated
+2026-12-20 18:04:39 Aim input consumer connected (inline): LookInputUpdater.Update
+2026-12-20 18:04:39 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:04:39 Aim input consumer connected (vtable): LookInputUpdater.Update
+2026-12-20 18:04:39 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:04:54 Aim input consumer connected (inline): LookInputUpdater.Update
+2026-12-20 18:04:54 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:06:12 IL2CPP init: domain_get returned null
+2026-12-20 18:06:12 Player binding: Local actor and view resolved.
+2026-12-20 18:06:12 Player binding: Waiting for local character transform field. [instance field is null; object=00007FFCA4D5CFC0 field=<Transform>k__BackingField]
+2026-12-20 18:06:12 Player binding: Waiting for UnityEntry game field. [instance field metadata unavailable; object=00007FFCA4D5E900 field=_game]
+2026-12-20 18:06:12 Player binding: Local actor and view resolved.
+2026-12-20 18:06:12 Player binding: Waiting for UnityEntry game field. [instance field unreadable; object=0000019887070000 field=_game]
+2026-12-20 18:06:12 Player binding: Waiting for local character transform field. [instance field metadata unavailable; object=00007FFCA4D66380 field=<Transform>k__BackingField]
+2026-12-20 18:06:12 Player binding: Local actor and view resolved.
+2026-12-20 18:06:12 Player binding: Waiting for UnityEntry.
+2026-12-20 18:06:12 Interface slot left unchanged: expected implementation metadata was not supplied
+2026-12-20 18:06:12 Startup guard initialized (EOS startup + integrity callbacks; security disconnect surfacing active)
+2026-12-20 18:06:12 EOS startup guard cleared HasAntiCheat before initialization
+2026-12-20 18:06:12 Renderer ready: 800x600
+2026-12-20 18:06:13 Renderer ready: 1600x900
+2026-12-20 18:06:13 Renderer ready: 1600x900
+2026-12-20 18:06:13 Renderer ready: 1024x768
+2026-12-20 18:06:13 Renderer ready: 640x480
+2026-12-20 18:06:13 Renderer ready: 1024x768
+2026-12-20 18:06:13 Renderer ready: 1024x768
+2026-12-20 18:06:13 Unity update native fallback: installed
+2026-12-20 18:06:13 Player binding: Local actor and view resolved.
+2026-12-20 18:06:13 Teleport failed: local position could not be updated
+2026-12-20 18:06:14 Aim input consumer connected (inline): LookInputUpdater.Update
+2026-12-20 18:06:14 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:06:14 Aim input consumer connected (vtable): LookInputUpdater.Update
+2026-12-20 18:06:14 Aim correction (radians): input yaw=0.17453 pitch=0.34907; output yaw=0.95993 pitch=-0.26641; offset yaw=-0.17453 pitch=-0.34907
+2026-12-20 18:06:14 Silent aim: connected shot-only BattleInputModel.TryGetInputData consumer
+2026-12-20 18:06:14 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 18:06:14 Silent aim: connected shot-only BattleInputUpdater.Update consumer (vtable)
+2026-12-20 18:06:14 Noclip disabled: physics movement raised an exception
+2026-12-20 18:06:14 Noclip disabled: physics scene is unavailable
+2026-12-20 18:06:14 Main-thread updater connected (vtable): BuiltInUpdater.Update
+2026-12-20 18:06:14 Noclip disabled: exit the vehicle before using noclip
+2026-12-20 18:06:14 Tools: connected native inventory reveal-model opening path
+2026-12-20 18:06:14 Tools: connected inventory reveal-container vtable path
+2026-12-20 18:06:14 Frame sync: installed native BeginCameraRendering hook
+2026-12-20 18:06:14 Frame sync: observed BeginCameraRendering callback
+2026-12-20 18:06:14 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 18:06:14 Frame sync: installed metadata BeginCameraRendering hook
+2026-12-20 18:06:14 Frame sync: observed BeginCameraRendering callback
+2026-12-20 18:06:14 Frame sync: observed main-camera callback after render subscribers
+2026-12-20 18:06:14 Frame sync: installed metadata BeginCameraRendering hook
+2026-12-20 18:06:14 Frame sync: observed BeginCameraRendering callback
+2026-12-20 18:06:14 Frame sync: observed main-camera callback after render subscribers

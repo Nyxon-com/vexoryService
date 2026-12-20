@@ -223,6 +223,7 @@ std::vector<Field> BuildFields() {
     addFloat(&Config::aimMaxDistance, 10, 500); addInt(&Config::aimBone, 0, 2);
     addFloat(&Config::aimFovPx, 30, 1200); addFloat(&Config::aimSmooth, 1, 20);
     addBool(&Config::noRecoil); addBool(&Config::noSpread);
+    fields.push_back(Field{RR_S("weapon").c_str(), RR_S("rapidFire").c_str(), Kind::Boolean, &Config::rapidFire});
     addBool(&Config::customFovEnabled); addFloat(&Config::customFov, 60, 120);
 
     addBool(&Config::silentAimEnabled); addBool(&Config::silentAimUseFov);

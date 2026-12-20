@@ -95,6 +95,7 @@ struct Config {
     bool aimPredictAcceleration = true;    // Adds the 0.5*a*t^2 term on top of linear velocity lead
     bool noRecoil = false;
     bool noSpread = false;
+    bool rapidFire = false;
     bool customFovEnabled = false;
     float customFov = 90.0f;
 
@@ -229,6 +230,7 @@ struct RuntimeStatus {
     std::atomic<uint32_t> espRenderedCount{0};
     std::atomic<uint32_t> espSkeletonCount{0};
     std::atomic<bool> espCameraSynchronized{false};
+    std::atomic<float> lastLocalSpread{0.0f};
     bool running = true;
 };
 

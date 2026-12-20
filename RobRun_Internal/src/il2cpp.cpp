@@ -246,7 +246,6 @@ constexpr uint32_t kMaxModelFieldOffset = 1024 * 1024;
 constexpr size_t kFieldCacheSlots = 1024; // power of 2
 struct FieldCacheEntry {
     Il2CppClass* klass = nullptr;
-    const char* namePtr = nullptr;
     char name[96]{};
     uint32_t offset = 0;
 };
@@ -420,8 +419,7 @@ bool ResolveInstanceFieldOffset(void* object, const char* fieldName, uint32_t* o
             for (size_t probe = 0; probe < 8; ++probe) {
                 const auto& slot = g_fieldCache[(baseHash + probe) & (kFieldCacheSlots - 1)];
                 if (!slot.klass) break;
-                if (slot.klass == klass &&
-                    (slot.namePtr == fieldName || std::strcmp(slot.name, fieldName) == 0)) {
+                if (slot.klass == klass && std::strcmp(slot.name, fieldName) == 0) {
                     *outOffset = slot.offset;
                     ReleaseSRWLockShared(&g_fieldLock);
                     return true;
@@ -451,7 +449,6 @@ bool ResolveInstanceFieldOffset(void* object, const char* fieldName, uint32_t* o
         }
         auto& dst = g_fieldCache[targetIdx];
         dst.klass = klass;
-        dst.namePtr = fieldName;
         std::memcpy(dst.name, fieldName, nameLen + 1);
         dst.offset = offset;
         ReleaseSRWLockExclusive(&g_fieldLock);

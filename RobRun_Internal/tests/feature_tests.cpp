@@ -923,17 +923,17 @@ void TestRenderedPoseIntegration(World& world) {
     root.Set(0x10, Vec3{0.0f, 0.0f, 10.0f});
     scheduled = aim_control::GetDiagnostics().scheduled;
     aimbot::OnCameraRender(g_status.mainCamera);
-    Check(aim_control::GetDiagnostics().scheduled == scheduled &&
-        aim_control::GetDiagnostics().state == aim_control::State::HeadUnavailable &&
-        aimbot::GetAcquisitionDiagnostics().missingHead == 1 && g_status.espEntityCount == 1,
-        "a missing head clears the pending correction while the root remains visible");
+    Check(aim_control::GetDiagnostics().scheduled == scheduled + 1 &&
+        aimbot::GetAcquisitionDiagnostics().missingHead == 0 && g_status.espEntityCount == 1,
+        "missing head and neck joints fall back to a root-anchored synthetic head estimate");
 
     humanoidBones[11] = bones[0].ptr();
     humanoidBones[10] = bones[1].ptr();
     root.Set(0x10, Vec3{8.0f, 0.0f, 10.0f});
+    scheduled = aim_control::GetDiagnostics().scheduled;
     aimbot::OnCameraRender(g_status.mainCamera);
     Check(aim_control::GetDiagnostics().scheduled == scheduled + 1,
-        "head acquisition resumes when the joint returns");
+        "head acquisition uses real joints again when the rig returns");
 
     Object<0x20> deadModel;
     deadModel.Set(0, classes[22].ptr());
@@ -943,10 +943,10 @@ void TestRenderedPoseIntegration(World& world) {
     world.SetActorCount(2);
     scheduled = aim_control::GetDiagnostics().scheduled;
     aimbot::OnCameraRender(g_status.mainCamera);
-    Check(aim_control::GetDiagnostics().scheduled == scheduled &&
+    Check(aim_control::GetDiagnostics().scheduled == scheduled + 1 &&
         aimbot::GetAcquisitionDiagnostics().dead == 1 &&
-        aimbot::GetAcquisitionDiagnostics().missingHead == 1,
-        "auto-switch skips a living actor whose head pose is missing");
+        aimbot::GetAcquisitionDiagnostics().missingHead == 0,
+        "auto-switch skips the dead actor and locks the living rig-less actor through its synthetic head");
     world.SetActorCount(1);
     world.remoteCharacter.Set(offsets::field::BattleChar_IsDead, savedDead);
     g_cfg.aimbotEnabled = false;

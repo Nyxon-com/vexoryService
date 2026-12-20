@@ -62,7 +62,7 @@ constexpr float kMaxVerticalLeadSpeed = 12.0f;
 constexpr float kPipelineLeadSeconds = 0.025f;
 constexpr float kMaxAimLeadSeconds = 0.060f;
 constexpr float kMaxAimLeadMeters = 0.65f;
-constexpr float kSilentLeadSeconds = 0.020f;
+constexpr float kSilentLeadSeconds = 0.0f;
 constexpr float kMaxSilentLeadMeters = 0.40f;
 constexpr size_t kMaxAimCandidates = 32;
 
@@ -276,18 +276,25 @@ Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
     }
 
     const size_t base = ((source >> 4) ^ (static_cast<size_t>(entityId) * 0x9E3779B9u)) & (kMetaBuckets - 1);
+    size_t insertSlot = kMetaBuckets;
     for (size_t probe = 0; probe < 8; ++probe) {
-        const uint16_t idx = s_metaBuckets[(base + probe) & (kMetaBuckets - 1)];
+        const size_t slotIndex = (base + probe) & (kMetaBuckets - 1);
+        const uint16_t idx = s_metaBuckets[slotIndex];
+        if (idx == 0xFFFFu) {
+            if (insertSlot == kMetaBuckets) insertSlot = slotIndex;
+            break;
+        }
         if (idx < g_metadata.size() &&
             g_metadata[idx].source == source &&
             g_metadata[idx].entityId == entityId) {
             return g_metadata[idx];
         }
     }
+    if (insertSlot == kMetaBuckets) insertSlot = base;
 
     for (size_t i = 0; i < g_metadata.size(); ++i) {
         if (g_metadata[i].source == source && g_metadata[i].entityId == entityId) {
-            s_metaBuckets[base] = static_cast<uint16_t>(i);
+            s_metaBuckets[insertSlot] = static_cast<uint16_t>(i);
             return g_metadata[i];
         }
     }
@@ -296,7 +303,7 @@ Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
         g_metadata.push_back({});
         g_metadata.back().source = source;
         g_metadata.back().entityId = entityId;
-        s_metaBuckets[base] = newIdx;
+        s_metaBuckets[insertSlot] = newIdx;
         return g_metadata.back();
     }
     auto oldest = std::min_element(g_metadata.begin(), g_metadata.end(),
@@ -304,7 +311,7 @@ Metadata& MetadataFor(uintptr_t source, int32_t entityId) {
     *oldest = {};
     oldest->source = source;
     oldest->entityId = entityId;
-    s_metaBuckets[base] = static_cast<uint16_t>(oldest - g_metadata.begin());
+    s_metaBuckets[insertSlot] = static_cast<uint16_t>(oldest - g_metadata.begin());
     return *oldest;
 }
 
@@ -373,6 +380,7 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
         char name[48]{};
         uint32_t offset = 0;
         bool found = false;
+        ULONGLONG nextRetry = 0;
     };
     constexpr size_t kFieldBuckets = 256; // power of 2
     static std::array<CachedField, kFieldBuckets> cache{};
@@ -389,7 +397,12 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
         const auto& item = cache[idx];
         if (!item.klass) { insertSlot = idx; break; }
         if (item.klass == cls && std::strcmp(item.name, name) == 0) {
-            return item.found && il2cpp::SafeRead<void*>(obj, item.offset, outValue);
+            if (item.found) return il2cpp::SafeRead<void*>(obj, item.offset, outValue);
+            // A transient metadata failure must not permanently hide an
+            // optional field (e.g. StateModel/PrivateModel on plot actors).
+            if (GetTickCount64() < item.nextRetry) return false;
+            insertSlot = idx;
+            break;
         }
     }
     uint32_t offset = 0;
@@ -399,6 +412,7 @@ bool ReadOptionalInstancePointer(void* obj, const char* name, void** outValue) {
     std::snprintf(dst.name, sizeof(dst.name), "%s", name);
     dst.offset = offset;
     dst.found = found;
+    dst.nextRetry = found ? 0 : GetTickCount64() + 1000;
     return found && il2cpp::SafeRead<void*>(obj, offset, outValue);
 }
 
@@ -1321,19 +1335,23 @@ AimPointList ResolveAimPoints(const pose::Pose& p, float baseY, bool crouching, 
 
     const Vec3 syntheticChest{p.root.x, baseY + (crouching ? 0.78f : 1.18f), p.root.z};
     const Vec3 syntheticPelvis{p.root.x, baseY + (crouching ? 0.56f : 0.88f), p.root.z};
+    const Vec3 syntheticHead{p.root.x, baseY + (crouching ? 1.06f : 1.56f), p.root.z};
 
     if (boneSelection == 0) {
         // Head primary. When the head joint is missing, fall back to the real
-        // neck joint (never a point fabricated above it) so head mode still
-        // corrects on rigs that omit the head bone. Nothing is scheduled only
-        // when neither joint resolves.
+        // neck joint so head mode still corrects on rigs that omit the head
+        // bone. Actors without a readable rig/view (hidden, plot props, LOD
+        // swaps) still get a root-anchored head estimate when synthetic body
+        // points are permitted, matching chest/pelvis modes.
         if (headOk) {
             list.Add(ComputeHeadCenter(p, JointWorld(p, pose::Joint::Head), pose::Joint::Neck));
             if (neckOk) list.Add(JointWorld(p, pose::Joint::Neck));
         } else if (neckOk) {
             list.Add(JointWorld(p, pose::Joint::Neck));
+        } else if (allowSyntheticBody) {
+            list.Add(syntheticHead);
         } else {
-            return list; // No head or neck joint -> caller records HeadUnavailable
+            return list; // No head or neck joint and synthetic points disallowed
         }
         if (chestOk) list.Add(JointWorld(p, pose::Joint::Chest));
         else if (allowSyntheticBody) list.Add(syntheticChest);
@@ -1426,7 +1444,7 @@ void SyncProtectedHooks() {
         (g_cfg.noRecoil ? 1u : 0u) |
         (g_cfg.noSpread ? 2u : 0u) |
         (g_cfg.aimbotEnabled ? 4u : 0u) |
-        (g_cfg.silentAimEnabled ? 8u : 0u) |
+        ((g_cfg.silentAimEnabled || g_cfg.rapidFire) ? 8u : 0u) |
         (g_cfg.tracerEnabled ? 16u : 0u);
     const ULONGLONG nowMs = GetTickCount64();
     const bool newlyEnabled = (mask & ~s_lastMask) != 0;
@@ -1468,7 +1486,7 @@ void SyncProtectedHooks() {
     if (!g_cfg.aimbotEnabled && aim_control::GetDiagnostics().hooked) {
         aim_control::Unhook();
     }
-    if (!g_cfg.silentAimEnabled && silent_aim::GetDiagnostics().hooked) {
+    if (!g_cfg.silentAimEnabled && !g_cfg.rapidFire && silent_aim::GetDiagnostics().hooked) {
         silent_aim::Unhook();
     }
 
@@ -1477,7 +1495,7 @@ void SyncProtectedHooks() {
         (g_cfg.noSpread && (!g_spreadHooked || !g_weaponSpreadHooked)) ||
         (g_cfg.tracerEnabled && !g_tracerHooked) ||
         (g_cfg.aimbotEnabled && !aim_control::GetDiagnostics().hooked) ||
-        (g_cfg.silentAimEnabled && !silent_aim::GetDiagnostics().hooked);
+        ((g_cfg.silentAimEnabled || g_cfg.rapidFire) && !silent_aim::GetDiagnostics().hooked);
     if (needInstall && (newlyEnabled || s_lastRetryMs == 0 || nowMs - s_lastRetryMs >= 500)) {
         s_lastRetryMs = nowMs;
         auto* iUpdater = (g_cfg.noRecoil || g_cfg.noSpread || g_cfg.tracerEnabled)
@@ -1522,7 +1540,7 @@ void SyncProtectedHooks() {
         if (g_cfg.aimbotEnabled && !aim_control::GetDiagnostics().hooked) {
             aim_control::Initialize();
         }
-        if (g_cfg.silentAimEnabled && !silent_aim::GetDiagnostics().hooked) {
+        if ((g_cfg.silentAimEnabled || g_cfg.rapidFire) && !silent_aim::GetDiagnostics().hooked) {
             silent_aim::Initialize();
         }
     }
@@ -2271,17 +2289,27 @@ static void CollectTargets(bool renderAligned) {
         (g_cfg.silentAimEnabled && g_cfg.silentAimIgnoreBehindWalls);
     const bool haveTraceOrigin = !needTrace ||
         il2cpp::GetMainCameraBasis(traceForward, traceRight, traceUp, traceOrigin);
-    Vec3 silentTraceOrigin = traceOrigin;
-    const bool haveSilentTraceOrigin = haveTraceOrigin;
-    if (g_cfg.silentAimEnabled && g_cfg.silentAimIgnoreBehindWalls && allowMainThreadApis && haveTraceOrigin &&
+    // Wall visibility traces start at the shooter's eye, not the third-person
+    // camera. The camera regularly sits behind or outside plot walls/glass, so
+    // a camera-origin segment reported plot actors as obstructed.
+    Vec3 shotTraceOrigin = traceOrigin;
+    const bool haveShotTraceOrigin = haveTraceOrigin;
+    if (needTrace && allowMainThreadApis && haveTraceOrigin &&
         std::isfinite(g_status.playerPos.x) && std::isfinite(g_status.playerPos.y) &&
         std::isfinite(g_status.playerPos.z)) {
-        float silentEye = 1.55f;
-        if (g_status.battleCharacter && ReadCharacterIsCrouching(g_status.battleCharacter)) {
-            silentEye = 1.08f;
+        Vec3 estimatedOrigin{};
+        if (silent_aim::TryEstimateShotOrigin(estimatedOrigin)) {
+            shotTraceOrigin = estimatedOrigin;
+        } else {
+            float eye = 1.55f;
+            if (g_status.battleCharacter && ReadCharacterIsCrouching(g_status.battleCharacter)) {
+                eye = 1.08f;
+            }
+            shotTraceOrigin = {g_status.playerPos.x, g_status.playerPos.y + eye, g_status.playerPos.z};
         }
-        silentTraceOrigin = {g_status.playerPos.x, g_status.playerPos.y + silentEye, g_status.playerPos.z};
     }
+    Vec3 silentTraceOrigin = shotTraceOrigin;
+    const bool haveSilentTraceOrigin = haveShotTraceOrigin;
     acquisition.traceRequired = needTrace;
     acquisition.traceOriginAvailable = haveTraceOrigin;
 
@@ -2794,7 +2822,7 @@ item.passId = passId;
                 : size_t{1};
             if (probeVisiblePoint(cand.points, cand.motion, aimLeadSeconds, kMaxAimLeadMeters,
                                   g_cfg.aimPredictionStrength, g_cfg.aimPredictAcceleration,
-                                  cand.entityId, g_cfg.aimIgnoreBehindWalls, traceOrigin, haveTraceOrigin,
+                                  cand.entityId, g_cfg.aimIgnoreBehindWalls, shotTraceOrigin, haveShotTraceOrigin,
                                   chosenWorld, vis, boneLimit)) {
                 if (!acceptPoint(chosenWorld, cand.sampleTime, cand.passId, g_cfg.aimMaxDistance, true)) continue;
                 esp::Point chosenScreen = cand.primaryScreen;
@@ -2837,7 +2865,7 @@ item.passId = passId;
                 target_visibility::Result vis = target_visibility::Result::Clear;
                 if (probeVisiblePoint(sw.points, sw.motion, aimLeadSeconds, kMaxAimLeadMeters,
                                       g_cfg.aimPredictionStrength, g_cfg.aimPredictAcceleration,
-                                      sw.entityId, g_cfg.aimIgnoreBehindWalls, traceOrigin, haveTraceOrigin,
+                                      sw.entityId, g_cfg.aimIgnoreBehindWalls, shotTraceOrigin, haveShotTraceOrigin,
                                       chosenWorld, vis, size_t{2})) {
                     if (!acceptPoint(chosenWorld, sw.sampleTime, sw.passId, g_cfg.aimMaxDistance, true)) continue;
                     esp::Point chosenScreen = sw.primaryScreen;
@@ -2897,7 +2925,8 @@ item.passId = passId;
     // pass runs per frame in both direct and protected sessions.
     if (allowMainThreadApis) {
         if (g_cfg.aimbotEnabled && haveAimTarget) {
-            aim_control::Schedule(bestWorld, bestScreen.x - centerX, bestScreen.y - centerY, bestEntityId);
+            aim_control::Schedule(bestWorld, bestScreen.x - centerX, bestScreen.y - centerY, bestEntityId,
+                                  (needTrace && haveShotTraceOrigin) ? &shotTraceOrigin : nullptr);
         } else {
             aim_control::Clear(g_cfg.aimbotEnabled ? aimFailure : aim_control::State::Disabled);
         }

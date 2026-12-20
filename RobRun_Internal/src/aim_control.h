@@ -20,7 +20,10 @@ struct Diagnostics {
     State state = State::NoTarget;
 };
 bool Initialize();
-void Schedule(const Vec3& worldTarget, float screenDx, float screenDy, int32_t targetEntityId = 0);
+// visibilityOrigin, when given, is the same shooter-eye point the acquisition
+// trace used, so the consumption recheck cannot disagree with it.
+void Schedule(const Vec3& worldTarget, float screenDx, float screenDy, int32_t targetEntityId = 0,
+              const Vec3* visibilityOrigin = nullptr);
 void Clear(State reason = State::NoTarget);
 // Uses the verified consumer while live and recovers when its callbacks stop.
 bool ApplyPendingOnMainThread();

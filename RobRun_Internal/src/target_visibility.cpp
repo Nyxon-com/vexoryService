@@ -27,6 +27,7 @@ using FreeHandle = void (*)(ManagedHandle);
 using ValueSize = int32_t (*)(Il2CppClass*, uint32_t*);
 using Ctor = void (*)(void*, void*, void*, bool, const MethodInfo*);
 using ShotQuery = void (*)(void*, void*, void*, const Vec3*, const Vec3*, float, float, uint64_t, void*, const MethodInfo*);
+using RemoveTransparent = void (*)(void*, void*, const MethodInfo*);
 using Closest = bool (*)(void*, Vec3*, Vec3*, uint64_t*, float*, int32_t*, uint8_t*, const MethodInfo*);
 using EntityId = bool (*)(void*, uint64_t, int32_t*, const MethodInfo*);
 struct FailureDetails {
@@ -41,9 +42,11 @@ struct Runtime {
     Il2CppClass *worldClass = nullptr, *sceneClass = nullptr, *bodiesClass = nullptr, *dataClass = nullptr;
     Il2CppClass *rayClass = nullptr, *resultClass = nullptr;
     Il2CppClass *characterClass = nullptr, *bodyModelClass = nullptr;
-    const MethodInfo *ctorMethod = nullptr, *shotMethod = nullptr, *closestMethod = nullptr, *entityMethod = nullptr;
+    const MethodInfo *ctorMethod = nullptr, *shotMethod = nullptr, *removeTransparentMethod = nullptr,
+                   *closestMethod = nullptr, *entityMethod = nullptr;
     NewObject objectNew = nullptr; NewHandle handleNew = nullptr; GetHandle handleGet = nullptr; FreeHandle handleFree = nullptr;
-    Ctor ctor = nullptr; ShotQuery shot = nullptr; Closest closest = nullptr; EntityId entityId = nullptr;
+    Ctor ctor = nullptr; ShotQuery shot = nullptr; RemoveTransparent removeTransparent = nullptr;
+    Closest closest = nullptr; EntityId entityId = nullptr;
     ManagedHandle handle = 0;
     void *scene = nullptr, *bodies = nullptr;
     ULONGLONG retryAt = 0;
@@ -181,6 +184,7 @@ bool Resolve() {
     return r.objectNew && r.handleNew && r.handleGet && r.handleFree &&
         Method(r.rayClass,RR_S(".ctor"),3,r.ctorMethod,r.ctor) &&
         Method(r.rayClass,RR_S("ShotDirectionRaycast"),8,r.shotMethod,r.shot) &&
+        Method(utils,RR_S("RemoveTransparentViewColliders"),2,r.removeTransparentMethod,r.removeTransparent) &&
         Method(utils,RR_S("GetClosestContactFromResult"),7,r.closestMethod,r.closest) &&
         Method(r.bodiesClass,RR_S("TryGetEntityId"),2,r.entityMethod,r.entityId);
 }
@@ -274,10 +278,14 @@ Result Run(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     const Vec3 direction{delta.x/length,delta.y/length,delta.z/length};
     const uint64_t ignoreBody = static_cast<uint32_t>(g_status.playerBodyValue) | (uint64_t{g_status.playerBodyType} << 32);
     // Verified native path 0x48da120: shot filters, then RemoveBrokenColliders,
-    // RemoveTakenLootObjects, RemoveAccessEntitiesDisabledColliders. Unlike TargetRaycast,
-    // this does not remove intact transparent-view colliders. No render layer/name guesses.
+    // RemoveTakenLootObjects, RemoveAccessEntitiesDisabledColliders. A plain
+    // ShotDirectionRaycast still keeps intact transparent-view colliders (faded
+    // plot walls, window glass); TargetRaycast strips them afterwards through
+    // RemoveTransparentViewColliders, so mirror that before reading the closest
+    // contact or every shot through faded plot geometry reports Blocked.
     Mark(Stage::ShotQuery,RR_S("RaycastModel.ShotDirectionRaycast"));
     r.shot(instance,data,nullptr,&origin,&direction,length,0.0f,ignoreBody,result,r.shotMethod);
+    r.removeTransparent(result,bodies,r.removeTransparentMethod);
     ++g_queries;
     int32_t count = -1; void* hits = nullptr; uintptr_t capacity = 0;
     Mark(Stage::ResultBuffer,RR_S("RaycastResult.HitCount"),kMaximumHits);

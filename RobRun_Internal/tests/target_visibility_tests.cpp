@@ -105,6 +105,13 @@ void Query(void* self,void* physics,void* hitbox,const rr::Vec3* origin,const rr
     result.Set(0x10,response==Response::CorruptCount ? int32_t{10000} : clear ? int32_t{0} : int32_t{1});
     hits.Set(0x18,response==Response::CorruptCapacity ? uintptr_t{0} : uintptr_t{8});
 }
+int transparentRemovals = 0;
+void RemoveTransparent(void* input,void* physicsBodies,const rr::il2cpp::MethodInfo*) {
+    ++transparentRemovals;
+    Check(input==result.ptr() && physicsBodies==bodies.ptr(),
+        "strip transparent-view colliders from the private result with current physics bodies");
+    if(response==Response::IntactGlass) result.Set(0x10,int32_t{0});
+}
 bool Closest(void* input,rr::Vec3* position,rr::Vec3* normal,uint64_t* body,float* distance,int32_t* hit,uint8_t* surface,const rr::il2cpp::MethodInfo*) {
     Check(input==result.ptr(),"read only the private query result");
     *position={0,0,5}; *normal={0,0,-1}; *body=response==Response::Target ? 100 : 999;
@@ -116,6 +123,7 @@ bool Entity(void* self,uint64_t body,int32_t* entity,const rr::il2cpp::MethodInf
     *entity=body==100 ? 42 : 0; return body==100;
 }
 Method ctorMethod{reinterpret_cast<void*>(&Constructor)}, queryMethod{reinterpret_cast<void*>(&Query)},
+    removeTransparentMethod{reinterpret_cast<void*>(&RemoveTransparent)},
     closestMethod{reinterpret_cast<void*>(&Closest)}, entityMethod{reinterpret_cast<void*>(&Entity)};
 struct Field { Class* klass; const char* name; size_t offset; };
 Field fields[]{
@@ -167,6 +175,7 @@ const MethodInfo* FindMethod(Il2CppClass* klass,const char* name,int count) {
     if(missingMethod) return nullptr;
     if(klass==rayClass.ptr() && !std::strcmp(name,".ctor") && count==3) return ctorMethod.ptr();
     if(klass==rayClass.ptr() && !std::strcmp(name,"ShotDirectionRaycast") && count==8) return queryMethod.ptr();
+    if(klass==utilsClass.ptr() && !std::strcmp(name,"RemoveTransparentViewColliders") && count==2) return removeTransparentMethod.ptr();
     if(klass==utilsClass.ptr() && !std::strcmp(name,"GetClosestContactFromResult") && count==7) return closestMethod.ptr();
     if(klass==bodiesClass.ptr() && !std::strcmp(name,"TryGetEntityId") && count==2) return entityMethod.ptr();
     return nullptr;
@@ -198,14 +207,17 @@ int main() {
         "normalize segment and preserve packed local-body exclusion without camera-offset hole");
     const int allocationCount=allocations;
     response=Response::Wall; ::Check(Check(from,to,42)==Result::Blocked,"opaque collision blocks target");
-    response=Response::IntactGlass; ::Check(Check(from,to,42)==Result::Blocked,"native intact-glass collision remains blocking");
+    const int removalsBeforeGlass=transparentRemovals;
+    response=Response::IntactGlass; ::Check(Check(from,to,42)==Result::Clear &&
+        transparentRemovals==removalsBeforeGlass+1,
+        "intact transparent-view collider is stripped before the closest contact is read");
     response=Response::BrokenGlass; ::Check(Check(from,to,42)==Result::Clear,"accept native query after broken collider removal");
     response=Response::Bush; ::Check(Check(from,to,42)==Result::Clear,"accept native shot-transparent foliage result");
     response=Response::BushThenWall; ::Check(Check(from,to,42)==Result::Blocked,"a solid obstacle beyond shot-transparent foliage still blocks");
     response=Response::Target; ::Check(Check(from,to,42)==Result::Clear,"target-owned capsule is not treated as an obstruction");
     ::Check(Check(from,to,43)==Result::Blocked,"another character's collider does not grant target visibility");
     ::Check(allocations==allocationCount,"reuse private rooted scratch between queries");
-    auto diagnostics=GetDiagnostics(); ::Check(diagnostics.ready && diagnostics.queries>=8 && diagnostics.blocked>=4,"expose query readiness and blocked counts");
+    auto diagnostics=GetDiagnostics(); ::Check(diagnostics.ready && diagnostics.queries>=8 && diagnostics.blocked>=3,"expose query readiness and blocked counts");
     response=Response::CorruptCount; ::Check(Check(from,to,42)==Result::Unavailable,"reject corrupt result count");
     response=Response::CorruptCapacity; ::Check(Check(from,to,42)==Result::Unavailable,"reject result count exceeding actual array capacity");
     response=Response::InvalidDistance; ::Check(Check(from,to,42)==Result::Unavailable,"reject nonfinite collision distance");

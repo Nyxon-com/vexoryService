@@ -466,6 +466,16 @@ int main(int argc, char** argv) {
             "camera consumer rechecks the pending target identity and current camera-to-target segment");
     }
     Clear(); ResetModel(); visibilityResult = target_visibility::Result::Clear;
+    {
+        const int beforeShooter = setterCalls;
+        const rr::Vec3 shooterOrigin{2.0f, 3.0f, 4.0f};
+        Schedule({10,0,10},10,0,76,&shooterOrigin);
+        update(updater.data(),nullptr);
+        Check(setterCalls == beforeShooter + 1 && g_status.aimLocked &&
+            Near(visibilityOrigin.x,2.0f) && Near(visibilityOrigin.y,3.0f) && Near(visibilityOrigin.z,4.0f),
+            "consumer rechecks visibility from the shooter-eye origin supplied at scheduling");
+    }
+    Clear(); ResetModel(); visibilityResult = target_visibility::Result::Clear;
     const int beforeVisible = setterCalls, beforeVisibleQueries = visibilityCalls;
     Schedule({10,0,10},10,0,74); update(updater.data(),nullptr);
     Check(setterCalls == beforeVisible + 1 && g_status.aimLocked && GetDiagnostics().state == State::Applied &&

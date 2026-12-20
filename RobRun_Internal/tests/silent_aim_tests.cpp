@@ -21,13 +21,26 @@ int checks = 0, originalCalls = 0, inputClassToken = 0;
 int updaterClassToken = 0, updaterInterfaceToken = 0, dataModelClassToken = 0, dataStructClassToken = 0;
 int privateClassToken = 0, camClassToken = 0, aimingClassToken = 0, crouchClassToken = 0, cfgClassToken = 0, tripodClassToken = 0;
 int aimModeModelClassToken = 0, aimModeDescClassToken = 0, aimCamDescClassToken = 0, weaponModelClassToken = 0;
-bool vtableMode = false, exposeTripod = false, exposeAdsTripod = false, tripodIsAimed = false, tripodIsLeft = false, crouchActive = false;
+int timeModelClassToken = 0, battleCharClassToken = 0, privRandomClassToken = 0, seedBoxClassToken = 0;
+int fireClassToken = 0, magClassToken = 0, reloadClassToken = 0, weaponDescClassToken = 0, cursorClassToken = 0;
+int shotPosRangeClassToken = 0;
+bool vtableMode = false, exposeTripod = false, exposeAdsTripod = false, exposeExtended = false;
+bool tripodIsAimed = false, tripodIsLeft = false, crouchActive = false;
+float mockCrouchBlend = 0.0f;
+int32_t mockTickPeriod = 50;
+int64_t mockPlayerTickIdx = 20, mockSimTickIdx = 20, mockShotEndTs = 980, mockShotCooldown = 120;
+float mockWeaponRange = 100.0f, mockWeaponSpread = 0.04f;
+bool mockIsAutomatic = false, mockFireBusy = false, mockMagEmpty = false, mockReloadBusy = false;
+int mockCursorLockState = 1;
+uint64_t mockRandomSeed = 0x123456789ABCDEF0ULL;
+bool mockBlockHandRay = false;
+rr::Vec3 mockLastHandRayOrigin{};
 void* updaterVtableSlot = nullptr;
 void* updaterInterfaceSlot = nullptr;
-std::array<unsigned char, 0x30> battleInputUpdaterObj{};
+std::array<unsigned char, 0x40> battleInputUpdaterObj{};
 std::array<unsigned char, 0x120> battleInputDataModelObj{};
 std::array<unsigned char, 0x300> localBattleCharObj{};
-std::array<unsigned char, 0x30> localPrivateObj{};
+std::array<unsigned char, 0x240> localPrivateObj{};
 std::array<unsigned char, 0x48> camModelObj{};
 std::array<unsigned char, 0x18> aimingModelObj{};
 std::array<unsigned char, 0x18> crouchModelObj{};
@@ -36,6 +49,16 @@ std::array<unsigned char, 0x18> weaponModelObj{};
 std::array<unsigned char, 0x18> weaponDescObj{};
 std::array<unsigned char, 0x30> aimModeDescObj{};
 std::array<unsigned char, 0x60> aimCamDescObj{};
+std::array<unsigned char, 0x60> shotPosRangeObj{};
+std::array<unsigned char, 0x40> timeModelObj{};
+std::array<unsigned char, 0x20> charTransformObj{};
+std::array<unsigned char, 0x40> shotInterpObj{};
+std::array<unsigned char, 0x20> fireModelObj{};
+std::array<unsigned char, 0x18> reloadModelObj{};
+std::array<unsigned char, 0x18> magModelObj{};
+std::array<unsigned char, 0x20> randomModelObj{};
+std::array<unsigned char, 0x18> seedBoxObj{};
+std::array<unsigned char, 0x30> weaponSpreadArgsObj{};
 void* fakeCamFuncToken = &aimCamDescObj;
 void* lastGetModeWeaponArg = nullptr;
 std::array<unsigned char, 0x80> charCfgObj{};
@@ -53,14 +76,17 @@ void* inputStorage = nullptr;
 unsigned char* input = nullptr;
 size_t pageSize = 0;
 Capture capture = nullptr;
-struct Method { void* pointer = nullptr; const MethodInfo* ptr() const { return reinterpret_cast<const MethodInfo*>(this); } } captureMethod, updaterUpdateMethod, crouchGetMethod, camLeftMethod, aimedGetMethod, getModeMethod, getCamMethod, weaponHasMethod, weaponValMethod;
+struct Method { void* pointer = nullptr; const MethodInfo* ptr() const { return reinterpret_cast<const MethodInfo*>(this); } } captureMethod, updaterUpdateMethod, crouchGetMethod, crouchGetValMethod, camLeftMethod, aimedGetMethod, getModeMethod, getCamMethod, getShotPosMethod, weaponHasMethod, weaponValMethod, timePlayerIdxMethod, timeSimIdxMethod, timeStartTsMethod, charTransformMethod, charShotInterpMethod, charFireMethod, charWeaponMethod, charReloadMethod, privRandomMethod, privMagMethod, seedValMethod, fireBusyMethod, fireEndTsMethod, magEmptyMethod, relBusyMethod, descAutoMethod, descCooldownMethod, descRangeMethod, descSpreadMethod, cursorLockMethod;
 struct Field { const char* name; size_t offset; };
 Field fields[]{
     {"_lookDirection", 0x18}, {"<IsLookDirectionChanged>k__BackingField", 0x32},
-    {"<IsShot>k__BackingField", 0x34}, {"<ShotLookOffset>k__BackingField", 0x38}
+    {"<IsShot>k__BackingField", 0x34}, {"<IsFirstShotInQueue>k__BackingField", 0x35},
+    {"<ShotLookOffset>k__BackingField", 0x38},
+    {"<ShotPlayerTimeOffset>k__BackingField", 0x3C},
+    {"<ShotSimulatedTimeOffset>k__BackingField", 0x40}
 };
 Field updaterFields[]{
-    {"_battleInputModel", 0x10}, {"_battleInputDataModel", 0x18}
+    {"_battleInputModel", 0x10}, {"_battleInputDataModel", 0x18}, {"_timeModel", 0x20}
 };
 Field dataModelFields[]{
     {"<HasNewInputData>k__BackingField", 0x10}, {"<InputData>k__BackingField", 0x18}
@@ -75,10 +101,19 @@ Field camFields[]{ {"_battleCharacterConfig", 0x10}, {"_aimingModel", 0x18}, {"_
 Field cfgFields[]{ {"<CameraStand>k__BackingField", 0x30}, {"<CameraCrouch>k__BackingField", 0x48} };
 Field aimModeDescFields[]{ {"<CameraFunc>k__BackingField", 0x20} };
 Field aimCamDescFields[]{ {"<Stand>k__BackingField", 0x20}, {"<Crouch>k__BackingField", 0x38} };
+Field timeFields[]{ {"_serverTickPeriod", 0x10} };
+Field rndFields[]{ {"_seed", 0x10} };
 Field tripodFields[]{
     {"<Height>k__BackingField", 0x10}, {"<ShoulderOffset>k__BackingField", 0x14}, {"<Hand>k__BackingField", 0x20}
 };
+template<typename T> void Store(void* object, size_t offset, T value) {
+    std::memcpy(static_cast<unsigned char*>(object) + offset, &value, sizeof(value));
+}
+template<typename T> T Load(void* object, size_t offset) {
+    T result{}; std::memcpy(&result, static_cast<unsigned char*>(object) + offset, sizeof(result)); return result;
+}
 bool MockGetCrouching(void*, const void*) { return crouchActive; }
+float MockGetCrouchValue(void*, int64_t, const void*) { return mockCrouchBlend; }
 bool MockGetLeftShoulder(void*, const void*) { return tripodIsLeft; }
 bool MockGetIsAimed(void*, const void*) { return tripodIsAimed; }
 bool MockWeaponHasValue(void*, const void*) { return true; }
@@ -89,8 +124,32 @@ void* MockGetAimMode(void* aimModeModel, void* weaponArg, const void*) {
     return aimModeModel ? aimModeDescObj.data() : nullptr;
 }
 void* MockGetAimCamera(void* aimModeDesc, const void*) {
-    return aimModeDesc == aimModeDescObj.data() ? aimCamDescObj.data() : nullptr;
+    if (aimModeDesc != aimModeDescObj.data()) return nullptr;
+    return Load<void*>(aimModeDesc, 0x20) ? aimCamDescObj.data() : nullptr;
 }
+void* MockGetShotPosition(void* aimModeDesc, const void*) {
+    return (exposeExtended && aimModeDesc == aimModeDescObj.data()) ? shotPosRangeObj.data() : nullptr;
+}
+int64_t MockGetPlayerTickIdx(void*, const void*) { return mockPlayerTickIdx; }
+int64_t MockGetSimTickIdx(void*, const void*) { return mockSimTickIdx; }
+int64_t MockGetTickStartTs(void*, int64_t tickIdx, const void*) { return tickIdx * mockTickPeriod; }
+void* MockGetCharTransform(void*, const void*) { return charTransformObj.data(); }
+void* MockGetShotInterp(void*, const void*) { return shotInterpObj.data(); }
+void* MockGetFireModel(void*, const void*) { return fireModelObj.data(); }
+void* MockGetWeaponModel(void*, const void*) { return weaponModelObj.data(); }
+void* MockGetReloadModel(void*, const void*) { return reloadModelObj.data(); }
+void* MockGetPrivRandom(void*, const void*) { return randomModelObj.data(); }
+void* MockGetPrivMag(void*, const void*) { return magModelObj.data(); }
+uint64_t MockGetSeedVal(void*, const void*) { return mockRandomSeed; }
+bool MockGetFireBusy(void*, const void*) { return mockFireBusy; }
+int64_t MockGetShotEndTs(void*, const void*) { return mockShotEndTs; }
+bool MockGetMagEmpty(void*, const void*) { return mockMagEmpty; }
+bool MockGetRelBusy(void*, const void*) { return mockReloadBusy; }
+bool MockGetIsAuto(void*, const void*) { return mockIsAutomatic; }
+int64_t MockGetShotCooldown(void*, const void*) { return mockShotCooldown; }
+float MockGetWeaponRange(void*, const void*) { return mockWeaponRange; }
+float MockGetWeaponSpread(void*, const void*) { return mockWeaponSpread; }
+int MockGetCursorLockState(const void*) { return mockCursorLockState; }
 struct Observation {
     float yaw = 0.0f, pitch = 0.0f;
     bool shot = false, changed = false;
@@ -103,12 +162,6 @@ void Check(bool value, const char* label) {
     if (!value) { std::fprintf(stderr, "FAIL: %s\n", label); std::exit(1); }
 }
 bool Near(float a, float b) { return std::fabs(a - b) < 0.00001f; }
-template<typename T> void Store(void* object, size_t offset, T value) {
-    std::memcpy(static_cast<unsigned char*>(object) + offset, &value, sizeof(value));
-}
-template<typename T> T Load(void* object, size_t offset) {
-    T result{}; std::memcpy(&result, static_cast<unsigned char*>(object) + offset, sizeof(result)); return result;
-}
 std::array<unsigned char, kInputSize> Snapshot() {
     std::array<unsigned char, kInputSize> result{};
     std::memcpy(result.data(), input, result.size());
@@ -186,8 +239,19 @@ FieldInfo* FindField(Il2CppClass* klass, const char* name) {
                     for (auto& field : aimModeDescFields)
                         if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
                 }
-                if (klass == reinterpret_cast<Il2CppClass*>(&aimCamDescClassToken)) {
+                if (klass == reinterpret_cast<Il2CppClass*>(&aimCamDescClassToken) ||
+                    (exposeExtended && klass == reinterpret_cast<Il2CppClass*>(&shotPosRangeClassToken))) {
                     for (auto& field : aimCamDescFields)
+                        if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+                }
+            }
+            if (exposeExtended) {
+                if (klass == reinterpret_cast<Il2CppClass*>(&timeModelClassToken)) {
+                    for (auto& field : timeFields)
+                        if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+                }
+                if (klass == reinterpret_cast<Il2CppClass*>(&privRandomClassToken)) {
+                    for (auto& field : rndFields)
                         if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
                 }
             }
@@ -205,11 +269,15 @@ void OriginalUpdaterUpdate(void* updaterObj, const void*) {
     Store(dstDataModel, 0x18 + 0x18, Load<float>(srcInput, 0x18));   // Lx
     Store(dstDataModel, 0x18 + 0x1C, Load<float>(srcInput, 0x1C));   // Ly
     Store(dstDataModel, 0x18 + 0x2C, Load<uint8_t>(srcInput, 0x34)); // IsShotInput
+    Store(dstDataModel, 0x18 + 0x2D, Load<uint8_t>(srcInput, 0x35)); // IsFirstShotInQueue test shadow
     Store(dstDataModel, 0x18 + 0x38, Load<int32_t>(srcInput, 0x38)); // ShotLookOffset
+    Store(dstDataModel, 0x18 + 0x40, Load<int32_t>(srcInput, 0x3C)); // ShotPlayerTimeOffset test shadow
     // Real BattleInputUpdater resets BattleInputModel after copying into BattleInputDataModel.
     Store(srcInput, 0x32, uint8_t{0});
     Store(srcInput, 0x34, uint8_t{0});
+    Store(srcInput, 0x35, uint8_t{0});
     Store(srcInput, 0x38, int32_t{0});
+    Store(srcInput, 0x3C, int32_t{0});
 }
 size_t FieldOffset(FieldInfo* field) { return reinterpret_cast<Field*>(field)->offset; }
 void Unchanged(const std::array<unsigned char, kInputSize>& before, const char* label) {
@@ -275,6 +343,39 @@ Il2CppClass* FindClass(const char* image, const char* ns, const char* name) {
                     std::strcmp(name, "WeaponModel") == 0)
                     return reinterpret_cast<Il2CppClass*>(&weaponModelClassToken);
             }
+            if (exposeExtended) {
+                if (std::strcmp(image, "Client.dll") == 0 &&
+                    std::strcmp(ns, "ClientCore.Time") == 0 && std::strcmp(name, "TimeModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&timeModelClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.Crouch") == 0 && std::strcmp(name, "CrouchModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&crouchClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.BattleCharacter") == 0 && std::strcmp(name, "BattleCharacterModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&battleCharClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.BattleCharacterPrivate") == 0 &&
+                    std::strcmp(name, "BattleCharacterPrivateModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&privateClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.Fire") == 0 && std::strcmp(name, "FireModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&fireClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.WeaponMagazine") == 0 && std::strcmp(name, "WeaponMagazineModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&magClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.WeaponReload") == 0 && std::strcmp(name, "WeaponReloadModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&reloadClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.References.Weapon") == 0 && std::strcmp(name, "WeaponDescription") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&weaponDescClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.Random") == 0 && std::strcmp(name, "RandomModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&privRandomClassToken);
+                if (std::strcmp(image, "UnityEngine.CoreModule.dll") == 0 &&
+                    std::strcmp(ns, "UnityEngine") == 0 && std::strcmp(name, "Cursor") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&cursorClassToken);
+            }
         }
     }
     return nullptr;
@@ -296,10 +397,50 @@ const MethodInfo* FindMethod(Il2CppClass* klass, const char* name, int args) {
                 std::strcmp(name, "GetMode") == 0) return getModeMethod.ptr();
             if (klass == reinterpret_cast<Il2CppClass*>(&aimModeDescClassToken) && args == 0 &&
                 std::strcmp(name, "get_Camera") == 0) return getCamMethod.ptr();
+            if (exposeExtended && klass == reinterpret_cast<Il2CppClass*>(&aimModeDescClassToken) && args == 0 &&
+                std::strcmp(name, "get_ShotPosition") == 0) return getShotPosMethod.ptr();
             if (klass == reinterpret_cast<Il2CppClass*>(&weaponModelClassToken) && args == 0 &&
                 std::strcmp(name, "get_HasValue") == 0) return weaponHasMethod.ptr();
             if (klass == reinterpret_cast<Il2CppClass*>(&weaponModelClassToken) && args == 0 &&
                 std::strcmp(name, "get_Value") == 0) return weaponValMethod.ptr();
+        }
+        if (exposeExtended) {
+            if (klass == reinterpret_cast<Il2CppClass*>(&crouchClassToken) && args == 1 &&
+                std::strcmp(name, "GetValue") == 0) return crouchGetValMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&timeModelClassToken)) {
+                if (args == 0 && std::strcmp(name, "get_PlayerTickIndex") == 0) return timePlayerIdxMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_SimulatedTickIndex") == 0) return timeSimIdxMethod.ptr();
+                if (args == 1 && std::strcmp(name, "GetTickStartTs") == 0) return timeStartTsMethod.ptr();
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&battleCharClassToken)) {
+                if (args == 0 && std::strcmp(name, "get_Transform") == 0) return charTransformMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_ShotInterpolationModel") == 0) return charShotInterpMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_FireModel") == 0) return charFireMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_Weapon") == 0) return charWeaponMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_WeaponReload") == 0) return charReloadMethod.ptr();
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&privateClassToken)) {
+                if (args == 0 && std::strcmp(name, "get_Random") == 0) return privRandomMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_Magazine") == 0) return privMagMethod.ptr();
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&seedBoxClassToken) && args == 0 &&
+                std::strcmp(name, "get_Value") == 0) return seedValMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&fireClassToken)) {
+                if (args == 0 && std::strcmp(name, "get_IsInProcess") == 0) return fireBusyMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_ShotEndTs") == 0) return fireEndTsMethod.ptr();
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&magClassToken) && args == 0 &&
+                std::strcmp(name, "IsEmpty") == 0) return magEmptyMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&reloadClassToken) && args == 0 &&
+                std::strcmp(name, "get_IsInProcess") == 0) return relBusyMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&weaponDescClassToken)) {
+                if (args == 0 && std::strcmp(name, "get_IsAutomatic") == 0) return descAutoMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_ShotCooldown") == 0) return descCooldownMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_Range") == 0) return descRangeMethod.ptr();
+                if (args == 0 && std::strcmp(name, "get_Spread") == 0) return descSpreadMethod.ptr();
+            }
+            if (klass == reinterpret_cast<Il2CppClass*>(&cursorClassToken) && args == 0 &&
+                std::strcmp(name, "get_lockState") == 0) return cursorLockMethod.ptr();
         }
     }
     return nullptr;
@@ -338,6 +479,10 @@ namespace rr::target_visibility {
 Result Check(const Vec3& origin, const Vec3& target, int32_t targetEntityId) {
     ++visibilityCalls;
     visibilityOrigin = origin; visibilityTarget = target; visibilityTargetEntityId = targetEntityId;
+    if (mockBlockHandRay && std::fabs(origin.x - 0.15f) < 0.05f && std::fabs(origin.y - (-0.30f)) < 0.05f) {
+        mockLastHandRayOrigin = origin;
+        return Result::Blocked;
+    }
     return visibilityResult;
 }
 } // namespace rr::target_visibility
@@ -471,6 +616,277 @@ int main(int argc, char** argv) {
               Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f),
             "ADS tripod passes WeaponDescription from get_Value to GetMode and solves zero yaw");
         il2cpp::g_api.base -= 0x1000;
+        exposeAdsTripod = false;
+
+        // Extended accuracy & rapid-fire tests: PCG32 spread inverse, continuous crouch lerp,
+        // ADS null-Camera fallback, ShotInterpolationModel sub-tick pos, dual-tripod hand
+        // obstruction, and semi-auto rapid fire with optimal ShotPlayerTimeOffset.
+        {
+            const Vec3 pivot = testing::ComputeTripodPivot(
+                {1.0f, 2.0f, 3.0f}, 1.55f, {0.5f, 0.1f, 0.2f}, 0.25f, true, 0.0f, kPi / 4.0f);
+            const float cp = std::cos(kPi / 4.0f), sp = std::sin(kPi / 4.0f);
+            Check(Near(pivot.x, 1.0f - 0.5f) &&
+                  Near(pivot.y, 2.0f + 0.1f + 1.55f + cp * 0.25f) &&
+                  Near(pivot.z, 3.0f + 0.2f + sp * 0.25f),
+                "ComputeTripodPivot matches TripodDescription::GetOffset shoulder, height, and pitched hand");
+
+            const Vec3 testDirs[] = {
+                {0.0f, 0.0f, 1.0f},
+                {0.6f, 0.2f, 0.77459667f},
+                {-0.45f, 0.55f, 0.70356236f},
+                {0.1f, -0.75f, 0.65383484f}
+            };
+            const uint64_t testSeeds[] = {0x1ULL, 0xCAFEBABE12345678ULL, 0xF00DCAFE99887766ULL};
+            const float testSpreads[] = {0.01f, 0.06f, 0.14f};
+            for (const Vec3& rawTargetDir : testDirs) {
+                const float len = std::sqrt(rawTargetDir.x * rawTargetDir.x + rawTargetDir.y * rawTargetDir.y +
+                                            rawTargetDir.z * rawTargetDir.z);
+                const Vec3 tDir{rawTargetDir.x / len, rawTargetDir.y / len, rawTargetDir.z / len};
+                for (uint64_t seed : testSeeds) {
+                    for (float spVal : testSpreads) {
+                        const Vec3 comp = testing::CompensateSpreadPcg32(tDir, seed, spVal);
+                        uint64_t sCopy = seed;
+                        const Vec3 resulted = testing::ApplyGameSpread(comp, sCopy, spVal);
+                        const float dot = resulted.x * tDir.x + resulted.y * tDir.y + resulted.z * tDir.z;
+                        Check(dot > 0.99999f, "CompensateSpreadPcg32 cancels PCG32 game spread round-trip");
+                    }
+                }
+            }
+        }
+
+        // Initialize extended IL2CPP mocks cleanly.
+        il2cpp::g_api.base += 0x2000;
+        exposeAdsTripod = true;
+        exposeExtended = true;
+        crouchGetValMethod.pointer = reinterpret_cast<void*>(&MockGetCrouchValue);
+        getShotPosMethod.pointer = reinterpret_cast<void*>(&MockGetShotPosition);
+        timePlayerIdxMethod.pointer = reinterpret_cast<void*>(&MockGetPlayerTickIdx);
+        timeSimIdxMethod.pointer = reinterpret_cast<void*>(&MockGetSimTickIdx);
+        timeStartTsMethod.pointer = reinterpret_cast<void*>(&MockGetTickStartTs);
+        charTransformMethod.pointer = reinterpret_cast<void*>(&MockGetCharTransform);
+        charShotInterpMethod.pointer = reinterpret_cast<void*>(&MockGetShotInterp);
+        charFireMethod.pointer = reinterpret_cast<void*>(&MockGetFireModel);
+        charWeaponMethod.pointer = reinterpret_cast<void*>(&MockGetWeaponModel);
+        charReloadMethod.pointer = reinterpret_cast<void*>(&MockGetReloadModel);
+        privRandomMethod.pointer = reinterpret_cast<void*>(&MockGetPrivRandom);
+        privMagMethod.pointer = reinterpret_cast<void*>(&MockGetPrivMag);
+        seedValMethod.pointer = reinterpret_cast<void*>(&MockGetSeedVal);
+        fireBusyMethod.pointer = reinterpret_cast<void*>(&MockGetFireBusy);
+        fireEndTsMethod.pointer = reinterpret_cast<void*>(&MockGetShotEndTs);
+        magEmptyMethod.pointer = reinterpret_cast<void*>(&MockGetMagEmpty);
+        relBusyMethod.pointer = reinterpret_cast<void*>(&MockGetRelBusy);
+        descAutoMethod.pointer = reinterpret_cast<void*>(&MockGetIsAuto);
+        descCooldownMethod.pointer = reinterpret_cast<void*>(&MockGetShotCooldown);
+        descRangeMethod.pointer = reinterpret_cast<void*>(&MockGetWeaponRange);
+        descSpreadMethod.pointer = reinterpret_cast<void*>(&MockGetWeaponSpread);
+        cursorLockMethod.pointer = reinterpret_cast<void*>(&MockGetCursorLockState);
+
+        Store(battleInputUpdaterObj.data(), 0x20, timeModelObj.data());
+        Store(battleModel.data(), offsets::field::BattleModel_Time, timeModelObj.data());
+        Store(timeModelObj.data(), 0x10, int32_t{50});
+        Store(localBattleCharObj.data(), offsets::field::BattleChar_PrivateModel, localPrivateObj.data());
+        Store(localPrivateObj.data(), offsets::field::PrivateChar_WeaponSpreadArgs, nullptr);
+        Store(randomModelObj.data(), 0x10, seedBoxObj.data());
+        Store(seedBoxObj.data(), 0, &seedBoxClassToken);
+        Store(shotPosRangeObj.data(), 0, &shotPosRangeClassToken);
+        Store(charTransformObj.data(), offsets::field::CharTransform_X, Vec3{0.0f, -1.55f, 0.0f});
+        Store(shotInterpObj.data(), 0x10, Vec3{0.0f, -1.55f, 0.0f});
+        Store(shotInterpObj.data(), 0x28, Vec3{0.0f, -1.55f, 0.0f});
+        g_status.playerPos = {0.0f, -1.55f, 0.0f};
+        mockTickPeriod = 50;
+        mockPlayerTickIdx = 20;
+        mockSimTickIdx = 20;
+        mockCrouchBlend = 0.5f;
+        tripodIsAimed = false;
+        tripodIsLeft = false;
+
+        // 1. Continuous CrouchModel::GetValue(simNow) mid-transition blend + TryEstimateShotOrigin.
+        // Midpoint between Stand (1.55, 0.5) and Crouch (1.08, 0.4) at base y=-1.55 => (0.45, -0.235, 0).
+        Vec3 estOrigin{};
+        Check(TryEstimateShotOrigin(estOrigin) &&
+              Near(estOrigin.x, 0.45f) && Near(estOrigin.y, -0.235f) && Near(estOrigin.z, 0.0f),
+            "TryEstimateShotOrigin uses continuous CrouchModel lerp between stand and crouch");
+        ResetInput();
+        Schedule(Vec3{0.45f, -0.235f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f) &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C), 0.0f),
+            "continuous crouch interpolation solves exact zero yaw/pitch for mid-crouch origin");
+
+        // 2. ADS null CameraFunc fallback uses hip camera tripod instead of raw eye height.
+        mockCrouchBlend = 0.0f;
+        tripodIsAimed = true;
+        Store(aimModeDescObj.data(), 0x20, static_cast<void*>(nullptr));
+        ResetInput();
+        Schedule(Vec3{0.5f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f),
+            "ADS null CameraFunc falls back cleanly to BattleCharacterConfig tripod");
+
+        // 3. Sub-tick ShotInterpolationModel blend: currPos z=2.0, prevPos z=0.0, offset=25 / period=50 => z=1.0.
+        tripodIsAimed = false;
+        Store(charTransformObj.data(), offsets::field::CharTransform_X, Vec3{0.0f, -1.55f, 2.0f});
+        Store(shotInterpObj.data(), 0x10, Vec3{0.0f, -1.55f, 2.0f});
+        Store(shotInterpObj.data(), 0x28, Vec3{0.0f, -1.55f, 0.0f});
+        ResetInput();
+        Store(input, 0x3C, int32_t{25});
+        Schedule(Vec3{0.5f, 1.0f, 11.0f}); // yaw=0 => shoulder fixed at x=0.5, y=0; dy=1.0, dz=11.0-1.0=10.0
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f) &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C), -std::atan2(1.0f, 10.0f)),
+            "ShotInterpolationModel blends sub-tick shooter position using ShotPlayerTimeOffset");
+        Store(charTransformObj.data(), offsets::field::CharTransform_X, Vec3{0.0f, -1.55f, 0.0f});
+        Store(shotInterpObj.data(), 0x10, Vec3{0.0f, -1.55f, 0.0f});
+        Store(shotInterpObj.data(), 0x28, Vec3{0.0f, -1.55f, 0.0f});
+
+        // 4. Dual-tripod hand obstruction check: camera clear at (0.5, 0, 0), hand blocked at (0.15, -0.30, 0).
+        Store(aimModeDescObj.data(), 0x20, fakeCamFuncToken);
+        Store(shotPosRangeObj.data(), 0x20 + 0x00, 1.25f); // Stand height => -1.55 + 1.25 = -0.30
+        Store(shotPosRangeObj.data(), 0x20 + 0x04, Vec3{0.15f, 0.0f, 0.0f});
+        Store(shotPosRangeObj.data(), 0x20 + 0x10, 0.0f);
+        Store(shotPosRangeObj.data(), 0x38 + 0x00, 0.90f);
+        Store(shotPosRangeObj.data(), 0x38 + 0x04, Vec3{0.15f, 0.0f, 0.0f});
+        Store(shotPosRangeObj.data(), 0x38 + 0x10, 0.0f);
+        g_cfg.silentAimIgnoreBehindWalls = true;
+        visibilityResult = target_visibility::Result::Clear;
+        mockBlockHandRay = true;
+        const int visBefore = visibilityCalls;
+        ResetInput();
+        Schedule(Vec3{0.5f, 0.0f, 10.0f}, 777);
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(visibilityCalls == visBefore + 2 && GetDiagnostics().state == State::Obstructed &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), -0.4f),
+            "dual-tripod obstruction rejects shot when gun-hand ray is blocked despite clear camera");
+        mockBlockHandRay = false;
+        g_cfg.silentAimIgnoreBehindWalls = false;
+
+        // 5. Live deterministic PCG32 spread inverse compensation inside HookUpdaterUpdate.
+        mockRandomSeed = 0x123456789ABCDEF0ULL;
+        g_cfg.noSpread = false;
+        Store(localPrivateObj.data(), offsets::field::PrivateChar_WeaponSpreadArgs, weaponSpreadArgsObj.data());
+        Store(weaponSpreadArgsObj.data(), offsets::field::WeaponSpreadArgs_HasSpread, uint8_t{1});
+        Store(weaponSpreadArgsObj.data(), offsets::field::WeaponSpreadArgs_Spread, 0.06f);
+        ResetInput();
+        const Vec3 spreadTarget{1.2f, 0.6f, 10.0f};
+        Schedule(spreadTarget);
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        {
+            const float outYaw = Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18);
+            const float outPitch = Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C);
+            const Vec3 sentDir{std::sin(outYaw) * std::cos(outPitch), -std::sin(outPitch),
+                               std::cos(outYaw) * std::cos(outPitch)};
+            uint64_t sCopy = mockRandomSeed;
+            const Vec3 landedDir = testing::ApplyGameSpread(sentDir, sCopy, 0.06f);
+            // Expected direction from cam pivot (0.5, 0, 0) to spreadTarget:
+            const Vec3 expRaw{spreadTarget.x - 0.5f, spreadTarget.y, spreadTarget.z};
+            const float expLen = std::sqrt(expRaw.x * expRaw.x + expRaw.y * expRaw.y + expRaw.z * expRaw.z);
+            const Vec3 expDir{expRaw.x / expLen, expRaw.y / expLen, expRaw.z / expLen};
+            const float dot = landedDir.x * expDir.x + landedDir.y * expDir.y + landedDir.z * expDir.z;
+            Check(dot > 0.99999f, "live HookUpdaterUpdate compensates deterministic PCG32 weapon spread onto target");
+        }
+        Store(localPrivateObj.data(), offsets::field::PrivateChar_WeaponSpreadArgs, nullptr);
+
+        // 6. Auto-fire semi-auto (rapidFire) + optimal ShotPlayerTimeOffset + silent aim combination.
+        g_cfg.rapidFire = true;
+        mockIsAutomatic = false;
+        mockShotCooldown = 120;
+        mockWeaponRange = 100.0f;
+        mockFireBusy = false;
+        mockMagEmpty = false;
+        mockReloadBusy = false;
+        mockCursorLockState = 1;
+        mockPlayerTickIdx = 20; // playerStartTs = 1000
+        mockShotEndTs = 980;    // optimalOffset = 1000 - 980 = 20ms
+        testing::SetFireKeyDown(true);
+
+        // Cooldown ready & holding LMB -> injects IsShot=1, IsFirstShotInQueue=1, ShotPlayerTimeOffset=20 + redirects aim!
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        Store(input, 0x35, uint8_t{0});
+        Store(input, 0x3C, int32_t{0});
+        Schedule(Vec3{1.5f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        {
+            const float outYaw = Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18);
+            const float outPitch = Load<float>(battleInputDataModelObj.data(), 0x18 + 0x1C);
+            const Vec3 pivot = testing::ComputeTripodPivot(
+                {0.0f, -1.55f, 0.0f}, 1.55f, {0.5f, 0.0f, 0.0f}, 0.0f, false, outYaw, outPitch);
+            const Vec3 ray{1.5f - pivot.x, 0.0f - pivot.y, 10.0f - pivot.z};
+            const float rLen = std::sqrt(ray.x * ray.x + ray.y * ray.y + ray.z * ray.z);
+            const float dot = (ray.x / rLen) * (std::sin(outYaw) * std::cos(outPitch)) +
+                              (ray.y / rLen) * (-std::sin(outPitch)) +
+                              (ray.z / rLen) * (std::cos(outYaw) * std::cos(outPitch));
+            Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 1 &&
+                  Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2D) == 1 &&
+                  Load<int32_t>(battleInputDataModelObj.data(), 0x18 + 0x40) == 20 &&
+                  dot > 0.999999f,
+                "rapidFire injects semi-auto shot with optimal ShotPlayerTimeOffset and combines with silent aim");
+        }
+
+        // Cooldown not elapsed -> must not inject shot.
+        mockShotEndTs = 1010;
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 0,
+            "rapidFire waits cleanly until playerStartTs >= ShotEndTs");
+        mockShotEndTs = 980;
+
+        // Automatic weapon -> must not inject (engine AutomaticShotInputUpdater handles it).
+        mockIsAutomatic = true;
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 0,
+            "rapidFire does not interfere with automatic weapons");
+        mockIsAutomatic = false;
+
+        // Unlocked cursor (inventory/UI) -> must not inject.
+        mockCursorLockState = 0;
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 0,
+            "rapidFire is suppressed while Cursor.lockState != Locked");
+        mockCursorLockState = 1;
+
+        // Empty magazine -> must not inject.
+        mockMagEmpty = true;
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 0,
+            "rapidFire is suppressed when weapon magazine is empty");
+        mockMagEmpty = false;
+
+        // Manual click with zero offset -> tightens ShotPlayerTimeOffset to optimalOffset.
+        ResetInput();
+        Store(input, 0x34, uint8_t{1});
+        Store(input, 0x35, uint8_t{1});
+        Store(input, 0x3C, int32_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<int32_t>(battleInputDataModelObj.data(), 0x18 + 0x40) == 20,
+            "rapidFire maximizes ShotPlayerTimeOffset on manual first-in-queue shots");
+
+        // Rapid fire standalone with silent aim disabled still injects shots.
+        g_cfg.silentAimEnabled = false;
+        ResetInput();
+        Store(input, 0x34, uint8_t{0});
+        Store(input, 0x35, uint8_t{0});
+        Store(input, 0x3C, int32_t{0});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2C) == 1 &&
+              Load<uint8_t>(battleInputDataModelObj.data(), 0x18 + 0x2D) == 1 &&
+              Load<int32_t>(battleInputDataModelObj.data(), 0x18 + 0x40) == 20 &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), -0.4f),
+            "rapidFire operates cleanly when silentAimEnabled is false");
+        g_cfg.silentAimEnabled = true;
+
+        testing::ClearFireKeyOverride();
+        g_cfg.rapidFire = false;
+        Store(battleModel.data(), offsets::field::BattleModel_Time, static_cast<void*>(nullptr));
+        il2cpp::g_api.base -= 0x2000;
+        exposeExtended = false;
         exposeAdsTripod = false;
         g_status.battleCharacter = nullptr;
         exposeTripod = false;

@@ -37,6 +37,7 @@ constexpr float kCalibrationConvergeGain = 0.75f;
 
 struct Pending {
     Vec3 world{};
+    Vec3 visibilityOrigin{};
     float dx = 0.0f;
     float dy = 0.0f;
     void* model = nullptr;
@@ -45,6 +46,7 @@ struct Pending {
     uint64_t generation = 0;
     Clock::time_point sampled{};
     bool valid = false;
+    bool hasVisibilityOrigin = false;
     int32_t targetEntityId = 0;
     DWORD ownerThread = 0;
     float cameraYawOffset = 0.0f;
@@ -432,9 +434,15 @@ bool Apply(void* model, bool allowMouse) {
     if (target.generation == g_consumedGeneration) return g_status.aimLocked;
 
     if (g_cfg.aimIgnoreBehindWalls) {
-        Vec3 forward{}, right{}, up{}, origin{};
-        if (!il2cpp::GetMainCameraBasis(forward, right, up, origin)) {
-            return Block(State::VisibilityUnavailable);
+        Vec3 origin{};
+        bool haveOrigin = target.hasVisibilityOrigin && Finite(target.visibilityOrigin);
+        if (haveOrigin) {
+            origin = target.visibilityOrigin;
+        } else {
+            Vec3 forward{}, right{}, up{};
+            if (!il2cpp::GetMainCameraBasis(forward, right, up, origin) || !Finite(origin)) {
+                return Block(State::VisibilityUnavailable);
+            }
         }
         const auto visibility = target_visibility::Check(origin, target.world, target.targetEntityId);
         if (visibility != target_visibility::Result::Clear) {
@@ -543,7 +551,8 @@ bool Initialize() {
     return true;
 }
 
-void Schedule(const Vec3& worldTarget, float screenDx, float screenDy, int32_t targetEntityId) {
+void Schedule(const Vec3& worldTarget, float screenDx, float screenDy, int32_t targetEntityId,
+              const Vec3* visibilityOrigin) {
     if (!Gates()) {
         std::lock_guard<std::mutex> lock(g_pendingMutex);
         g_pending.valid = false;
@@ -567,6 +576,10 @@ void Schedule(const Vec3& worldTarget, float screenDx, float screenDy, int32_t t
     next.worldModel = g_status.battleEntities;
     next.camera = g_status.mainCamera;
     next.targetEntityId = targetEntityId;
+    if (visibilityOrigin && Finite(*visibilityOrigin)) {
+        next.visibilityOrigin = *visibilityOrigin;
+        next.hasVisibilityOrigin = true;
+    }
     next.ownerThread = GetCurrentThreadId();
     next.sampled = Now();
 

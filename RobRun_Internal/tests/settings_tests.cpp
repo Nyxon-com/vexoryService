@@ -123,6 +123,7 @@ int main() {
     g_cfg.silentAimEnabled = true;
     g_cfg.silentAimUseFov = true;
     g_cfg.silentAimFovPx = 610.0f;
+    g_cfg.rapidFire = true;
     g_cfg.instantLootReveal = true;
     g_cfg.characterModelSpin = true;
     g_cfg.characterModelSpinSpeed = 2.5f;
@@ -167,6 +168,8 @@ int main() {
     const auto saved = Read(0);
     Check(saved.find("version=1") != std::string::npos && saved.find("silentAimUseFov=1") != std::string::npos &&
         saved.find("uiAccentHue=312.25") != std::string::npos, "profile stores version and new customization fields");
+    Check(saved.find("[weapon]") != std::string::npos && saved.find("rapidFire=1") != std::string::npos,
+        "profile stores the rapid fire toggle in its own weapon section");
     Check(saved.find("[tools]") != std::string::npos && saved.find("instantLootReveal=1") != std::string::npos,
         "profile stores the instant reveal switch in its own tools section");
     Check(saved.find("characterModel=2") != std::string::npos,
@@ -193,7 +196,7 @@ int main() {
     g_cfg.guardIntegrityCallbacks = true;
     g_cfg.allowInlineFallbacks = true;
     Check(Load(0) && g_cfg.aimbotEnabled && g_cfg.aimKey == VK_XBUTTON1 && Near(g_cfg.aimSmooth, 2.75f) &&
-        g_cfg.silentAimEnabled && g_cfg.silentAimUseFov && Near(g_cfg.silentAimFovPx, 610.0f),
+        g_cfg.silentAimEnabled && g_cfg.silentAimUseFov && Near(g_cfg.silentAimFovPx, 610.0f) && g_cfg.rapidFire,
         "load restores aim booleans, enums, keys and finite numeric values");
     Check(g_cfg.instantLootReveal, "load restores an enabled instant container reveal preference");
     Check(g_cfg.characterModel == 2, "load restores the selected character model tab");
@@ -243,6 +246,8 @@ int main() {
         "reset uses rainbow with playback and repeat off");
     Check(!defaults.guardSecurityViolation,
         "security disconnect updater defaults to unguarded so SecurityViolationError surfaces instead of looping");
+    Check(!g_cfg.rapidFire && !defaults.rapidFire,
+        "reset returns rapid fire toggle to its disabled default");
     Check(!g_cfg.instantLootReveal && !defaults.instantLootReveal,
         "reset returns instant container reveal to its disabled default");
     Check(g_cfg.characterModel == 0 && defaults.characterModel == 0,

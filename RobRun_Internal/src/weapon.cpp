@@ -4,6 +4,7 @@
 #include "hook_engine.h"
 #include "obf_str.h"
 #include <atomic>
+#include <cmath>
 
 namespace rr::weapon {
 namespace {
@@ -20,14 +21,28 @@ struct TickHook {
 TickHook g_argsTick;
 TickHook g_spreadTick;
 
-void ClearLocalSpread() {
-    if (!g_cfg.noSpread || !g_status.hasLocalPlayer || !g_status.battleCharacter) return;
+void CaptureAndClearLocalSpread(bool clearIfEnabled) {
+    if (!g_status.hasLocalPlayer || !g_status.battleCharacter) {
+        g_status.lastLocalSpread.store(0.0f, std::memory_order_relaxed);
+        return;
+    }
     void* privateModel = nullptr;
     void* spreadArgs = nullptr;
     if (!il2cpp::SafeReadPtr(static_cast<const uint8_t*>(g_status.battleCharacter) +
             offsets::field::BattleChar_PrivateModel, &privateModel) || !privateModel ||
         !il2cpp::SafeReadPtr(static_cast<const uint8_t*>(privateModel) +
             offsets::field::PrivateChar_WeaponSpreadArgs, &spreadArgs) || !spreadArgs) return;
+
+    uint8_t hasSpread = 0;
+    float spread = 0.0f;
+    if (il2cpp::SafeRead<uint8_t>(spreadArgs, offsets::field::WeaponSpreadArgs_HasSpread, &hasSpread) &&
+        hasSpread &&
+        il2cpp::SafeRead<float>(spreadArgs, offsets::field::WeaponSpreadArgs_Spread, &spread) &&
+        std::isfinite(spread) && spread >= 0.0f && spread <= 1.0f) {
+        g_status.lastLocalSpread.store(spread, std::memory_order_relaxed);
+    }
+
+    if (!clearIfEnabled || !g_cfg.noSpread) return;
 
     il2cpp::SafeWrite<uint8_t>(spreadArgs, offsets::field::WeaponSpreadArgs_HasSpread, 0);
     il2cpp::SafeWrite<float>(spreadArgs, offsets::field::WeaponSpreadArgs_Spread, 0.0f);
@@ -38,14 +53,14 @@ void ClearLocalSpread() {
 void HookArgsTick(void* object, void* tick, const void* method) {
     if (!il2cpp::GuardEnter()) return;
     if (g_argsTick.original) g_argsTick.original(object, tick, method);
-    ClearLocalSpread();
+    CaptureAndClearLocalSpread(true);
     il2cpp::GuardLeave();
 }
 
 void HookSpreadTick(void* object, void* tick, const void* method) {
     if (!il2cpp::GuardEnter()) return;
     if (g_spreadTick.original) g_spreadTick.original(object, tick, method);
-    ClearLocalSpread();
+    CaptureAndClearLocalSpread(true);
     il2cpp::GuardLeave();
 }
 
@@ -84,7 +99,7 @@ bool Initialize() {
 }
 
 void OnMainThreadTick() {
-    ClearLocalSpread();
+    CaptureAndClearLocalSpread(true);
 }
 
 void ShutdownOnMainThread() {

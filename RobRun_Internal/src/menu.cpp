@@ -484,12 +484,13 @@ void AimPage() {
         Card(kRight, 164.0f, kCardWidth, 396.0f, RR_S("View optics"));
         Toggle(kLeft + 10.0f, 210.0f, cw, RR_S("Suppress kick"), g_cfg.noRecoil);
         Toggle(kLeft + 10.0f, 250.0f, cw, RR_S("Suppress weapon spread"), g_cfg.noSpread);
-        Wrapped(kLeft + 20.0f, 308.0f, cw - 20.0f, RR_S("Kick and spread controls operate independently of your active targeting mode and save with your profile."), Muted(), 0.78f);
+        Toggle(kLeft + 10.0f, 290.0f, cw, RR_S("Auto-fire semi-auto"), g_cfg.rapidFire);
+        Wrapped(kLeft + 20.0f, 342.0f, cw - 20.0f, RR_S("Converts semi-auto weapons to continuous fire at their exact server cooldown ceiling while holding fire."), Muted(), 0.78f);
 
         Toggle(kRight + 10.0f, 210.0f, cw, RR_S("Override field of view"), g_cfg.customFovEnabled);
         Slider(kRight + 10.0f, 272.0f, cw, RR_S("View field of view"), g_cfg.customFov, 60.0f, 120.0f, RR_S(" deg"), 0);
         Wrapped(kRight + 20.0f, 354.0f, cw - 20.0f, RR_S("Disabling the override restores the active viewpoint's live native field of view automatically."), Muted(), 0.78f);
-        Banner(RR_S("Weapon controls"), RR_S("Kick, spread, and FOV overrides apply immediately."));
+        Banner(RR_S("Weapon controls"), RR_S("Kick, spread, rapid fire, and FOV overrides apply immediately."));
     }
 }
 
