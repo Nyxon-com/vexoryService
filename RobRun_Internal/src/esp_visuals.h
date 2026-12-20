@@ -13,7 +13,7 @@ namespace rr::esp_visuals {
 struct Character {
     int32_t entityId = 0, role = -1, health = -1, maxHealth = -1;
     int32_t armor = -1, maxArmor = -1;
-    bool isPlayer = false, isTeammate = false, isDead = false;
+    bool isPlayer = false, isTeammate = false, isDead = false, isHidden = false;
     float distanceM = 0, footX = 0, footY = 0, headX = 0, headY = 0;
     float boxLeft = 0, boxTop = 0, boxRight = 0, boxBottom = 0;
     std::array<esp::Point, pose::kJointCount> joints{};

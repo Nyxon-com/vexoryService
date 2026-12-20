@@ -261,9 +261,9 @@ void CheckPageMemoryAndChoices(Surface& surface) {
     ClickControl(surface,&g_cfg.characterModelSpinSpeed,0.75f);
     Check(g_cfg.characterModelSpinSpeed > speedBefore && g_cfg.characterModelSpin == spinBefore,
         "360 spin speed slider adjusts speed independently from the toggle");
-    float panel[4]{}, navigation[8][4]{};
+    float panel[4]{}, navigation[9][4]{};
     menu::testing::PanelBounds(panel);
-    for (int page = 0; page < 8; ++page) {
+    for (int page = 0; page < 9; ++page) {
         Check(menu::testing::NavigationBounds(page,navigation[page]), "every page is reachable from the navigation row");
         const auto& item = navigation[page];
         Check(item[0] >= panel[0] && item[1] >= panel[1] &&
@@ -276,6 +276,11 @@ void CheckPageMemoryAndChoices(Surface& surface) {
                 navigation[previous][1] >= item[1] + item[3],
                 "page hit targets do not overlap");
     }
+    SelectPage(surface,8);
+    Check(menu::testing::ControlBounds(&g_cfg.skinChangerEnabled,bounds),
+        "Skins page exposes the skinchanger master toggle");
+    ClickControl(surface,&g_cfg.skinChangerEnabled);
+    Check(g_cfg.skinChangerEnabled == true, "Skins toggle enables skinchanger from UI click");
     SelectPage(surface,0);
     Check(menu::testing::ControlBounds(&g_cfg.silentAimEnabled,bounds) &&
         !menu::testing::ControlBounds(&g_cfg.instantLootReveal,bounds),
@@ -912,6 +917,12 @@ void CheckVisualPreviews(Surface& surface) {
         CaptureUi(surface, directory, theme == 0 ? L"models-garam-midnight.bmp" : L"models-garam-light.bmp");
         SelectSubpage(surface, 2);
         CaptureUi(surface, directory, theme == 0 ? L"models-sahur-midnight.bmp" : L"models-sahur-light.bmp");
+        g_cfg.skinChangerEnabled = true;
+        g_cfg.skinMaskIndex = 3;
+        SelectPage(surface, 8); SelectSubpage(surface, 0);
+        CaptureUi(surface, directory, theme == 0 ? L"skins-midnight.bmp" : L"skins-light.bmp");
+        g_cfg.skinChangerEnabled = false;
+        g_cfg.skinMaskIndex = -1;
     }
     g_cfg.uiTheme = 1;
     SelectPage(surface, 0); SelectSubpage(surface, 0); CaptureUi(surface, directory, L"aim-graphite.bmp");
@@ -1223,6 +1234,72 @@ void CheckHostPipeline(Surface& surface) {
     geometry->Release();
     for (auto* target : targets) target->Release();
 }
+
+void CheckSkinThumbnailsPreserveAspect(Surface& surface) {
+    using namespace rr;
+    const Config saved = g_cfg;
+    g_cfg.menuOpen = true;
+    g_cfg.uiScale = 1.0f;
+    g_cfg.skinMaskIndex = 0;
+    g_cfg.skinBodyIndex = 0;
+    g_cfg.skinFBodyIndex = 0;
+    g_cfg.skinBagIndex = 0;
+    SelectPage(surface, 8);
+    SelectSubpage(surface, 2); // Costumes F (38x60 portrait thumbnails inside 84x84 showcase)
+    menu::testing::SetFrameDelta(80.0f);
+    for (int f = 0; f < 5; ++f) surface.swap->Present(0, 0);
+    menu::testing::SetFrameDelta(-1.0f);
+
+    ClearSurface(surface);
+    captureRequested = true;
+    surface.swap->Present(0, 0);
+    Check(!captureRequested && !captured.pixels.empty(), "capture Skins Costumes F page");
+
+    float enableRect[4]{};
+    Check(menu::testing::ControlBounds(&g_cfg.skinChangerEnabled, enableRect),
+          "locate Skins enable toggle bounds");
+    // Showcase card is 220x116 positioned 42px below Enable skins; 88x88 tile box starts at (+10, +17).
+    const int boxX = static_cast<int>(std::lround(enableRect[0] + 10.0f));
+    const int boxY = static_cast<int>(std::lround(enableRect[1] + 59.0f));
+    const int boxW = 88;
+    const int boxH = 88;
+    Check(boxX >= 0 && boxY >= 0 &&
+              boxX + boxW < static_cast<int>(captured.width) &&
+              boxY + boxH < static_cast<int>(captured.height),
+          "showcase thumbnail box fits inside captured viewport");
+
+    const auto pixelAt = [&](int x, int y) {
+        return captured.pixels[static_cast<size_t>(y) * captured.width + static_cast<size_t>(x)];
+    };
+    const auto colorDiff = [](uint32_t a, uint32_t b) {
+        const int d0 = std::abs(static_cast<int>(a & 0xFFu) - static_cast<int>(b & 0xFFu));
+        const int d1 = std::abs(static_cast<int>((a >> 8) & 0xFFu) - static_cast<int>((b >> 8) & 0xFFu));
+        const int d2 = std::abs(static_cast<int>((a >> 16) & 0xFFu) - static_cast<int>((b >> 16) & 0xFFu));
+        return (std::max)({d0, d1, d2});
+    };
+
+    const uint32_t bg = pixelAt(boxX + 4, boxY + 4);
+    const int midY = boxY + boxH / 2;
+    bool leftGutterClean = true;
+    bool rightGutterClean = true;
+    for (int dx = 4; dx <= 12; ++dx) {
+        if (colorDiff(pixelAt(boxX + dx, midY), bg) > 6) leftGutterClean = false;
+        if (colorDiff(pixelAt(boxX + boxW - 1 - dx, midY), bg) > 6) rightGutterClean = false;
+    }
+    bool centerHasSprite = false;
+    for (int x = boxX + 26; x <= boxX + boxW - 27; ++x) {
+        for (int y = boxY + 20; y <= boxY + boxH - 21; y += 2) {
+            if (colorDiff(pixelAt(x, y), bg) > 12) { centerHasSprite = true; break; }
+        }
+        if (centerHasSprite) break;
+    }
+    Check(leftGutterClean && rightGutterClean && centerHasSprite,
+          "portrait costume thumbnail preserves aspect with symmetric dark margins");
+
+    g_cfg = saved;
+    SelectPage(surface, 0);
+    SelectSubpage(surface, 0);
+}
 }
 int main() {
     Check(SetEnvironmentVariableW(L"RR_WNDPROC", L"1") != FALSE,
@@ -1249,6 +1326,7 @@ int main() {
     CheckHostPipeline(first);
     CheckDenseFrame(first);
     CheckImagePipeline(first);
+    CheckSkinThumbnailsPreserveAspect(first);
     const rr::Config defaults{};
     Check(defaults.espSkeleton && defaults.espSmooth, "skeleton and smooth ESP default to enabled");
     CheckVisualPreviews(first);

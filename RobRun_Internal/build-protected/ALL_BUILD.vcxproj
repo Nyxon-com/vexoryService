@@ -246,6 +246,10 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <Project>{3E931C71-99D3-33FC-9AA6-16AAF6E75DBE}</Project>
       <Name>RRSilentAimTests</Name>
     </ProjectReference>
+    <ProjectReference Include="C:\Users\space\Documents\lo\RobRunInternal\build-protected\RRSkinChangerTests.vcxproj">
+      <Project>{48579D80-32DC-30ED-951C-0F3B3142D3E1}</Project>
+      <Name>RRSkinChangerTests</Name>
+    </ProjectReference>
     <ProjectReference Include="C:\Users\space\Documents\lo\RobRunInternal\build-protected\RRTargetVisibilityTests.vcxproj">
       <Project>{750D3B07-19B9-3042-A233-BF42A6106419}</Project>
       <Name>RRTargetVisibilityTests</Name>

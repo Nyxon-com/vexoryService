@@ -20,16 +20,24 @@ constexpr DWORD kTestException = 0xE0120011;
 int checks = 0, originalCalls = 0, inputClassToken = 0;
 int updaterClassToken = 0, updaterInterfaceToken = 0, dataModelClassToken = 0, dataStructClassToken = 0;
 int privateClassToken = 0, camClassToken = 0, aimingClassToken = 0, crouchClassToken = 0, cfgClassToken = 0, tripodClassToken = 0;
-bool vtableMode = false, exposeTripod = false, tripodIsAimed = false, tripodIsLeft = false, crouchActive = false;
+int aimModeModelClassToken = 0, aimModeDescClassToken = 0, aimCamDescClassToken = 0, weaponModelClassToken = 0;
+bool vtableMode = false, exposeTripod = false, exposeAdsTripod = false, tripodIsAimed = false, tripodIsLeft = false, crouchActive = false;
 void* updaterVtableSlot = nullptr;
 void* updaterInterfaceSlot = nullptr;
 std::array<unsigned char, 0x30> battleInputUpdaterObj{};
 std::array<unsigned char, 0x120> battleInputDataModelObj{};
 std::array<unsigned char, 0x300> localBattleCharObj{};
 std::array<unsigned char, 0x30> localPrivateObj{};
-std::array<unsigned char, 0x30> camModelObj{};
+std::array<unsigned char, 0x48> camModelObj{};
 std::array<unsigned char, 0x18> aimingModelObj{};
 std::array<unsigned char, 0x18> crouchModelObj{};
+std::array<unsigned char, 0x18> aimModeModelObj{};
+std::array<unsigned char, 0x18> weaponModelObj{};
+std::array<unsigned char, 0x18> weaponDescObj{};
+std::array<unsigned char, 0x30> aimModeDescObj{};
+std::array<unsigned char, 0x60> aimCamDescObj{};
+void* fakeCamFuncToken = &aimCamDescObj;
+void* lastGetModeWeaponArg = nullptr;
 std::array<unsigned char, 0x80> charCfgObj{};
 int visibilityCalls = 0;
 int32_t visibilityTargetEntityId = 0;
@@ -45,7 +53,7 @@ void* inputStorage = nullptr;
 unsigned char* input = nullptr;
 size_t pageSize = 0;
 Capture capture = nullptr;
-struct Method { void* pointer = nullptr; const MethodInfo* ptr() const { return reinterpret_cast<const MethodInfo*>(this); } } captureMethod, updaterUpdateMethod, crouchGetMethod, camLeftMethod, aimedGetMethod;
+struct Method { void* pointer = nullptr; const MethodInfo* ptr() const { return reinterpret_cast<const MethodInfo*>(this); } } captureMethod, updaterUpdateMethod, crouchGetMethod, camLeftMethod, aimedGetMethod, getModeMethod, getCamMethod, weaponHasMethod, weaponValMethod;
 struct Field { const char* name; size_t offset; };
 Field fields[]{
     {"_lookDirection", 0x18}, {"<IsLookDirectionChanged>k__BackingField", 0x32},
@@ -63,14 +71,26 @@ Field dataStructFields[]{
     {"<ShotLookOffset>k__BackingField", 0x48}
 };
 Field privateFields[]{ {"<CameraModel>k__BackingField", 0x10} };
-Field camFields[]{ {"_battleCharacterConfig", 0x10}, {"_aimingModel", 0x18} };
+Field camFields[]{ {"_battleCharacterConfig", 0x10}, {"_aimingModel", 0x18}, {"_weaponModel", 0x28}, {"_aimModeModel", 0x38} };
 Field cfgFields[]{ {"<CameraStand>k__BackingField", 0x30}, {"<CameraCrouch>k__BackingField", 0x48} };
+Field aimModeDescFields[]{ {"<CameraFunc>k__BackingField", 0x20} };
+Field aimCamDescFields[]{ {"<Stand>k__BackingField", 0x20}, {"<Crouch>k__BackingField", 0x38} };
 Field tripodFields[]{
     {"<Height>k__BackingField", 0x10}, {"<ShoulderOffset>k__BackingField", 0x14}, {"<Hand>k__BackingField", 0x20}
 };
 bool MockGetCrouching(void*, const void*) { return crouchActive; }
 bool MockGetLeftShoulder(void*, const void*) { return tripodIsLeft; }
 bool MockGetIsAimed(void*, const void*) { return tripodIsAimed; }
+bool MockWeaponHasValue(void*, const void*) { return true; }
+void* MockWeaponValue(void*, const void*) { return weaponDescObj.data(); }
+void* MockGetAimMode(void* aimModeModel, void* weaponArg, const void*) {
+    lastGetModeWeaponArg = weaponArg;
+    if (weaponArg != weaponDescObj.data()) return nullptr;
+    return aimModeModel ? aimModeDescObj.data() : nullptr;
+}
+void* MockGetAimCamera(void* aimModeDesc, const void*) {
+    return aimModeDesc == aimModeDescObj.data() ? aimCamDescObj.data() : nullptr;
+}
 struct Observation {
     float yaw = 0.0f, pitch = 0.0f;
     bool shot = false, changed = false;
@@ -161,6 +181,16 @@ FieldInfo* FindField(Il2CppClass* klass, const char* name) {
                 for (auto& field : tripodFields)
                     if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
             }
+            if (exposeAdsTripod) {
+                if (klass == reinterpret_cast<Il2CppClass*>(&aimModeDescClassToken)) {
+                    for (auto& field : aimModeDescFields)
+                        if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+                }
+                if (klass == reinterpret_cast<Il2CppClass*>(&aimCamDescClassToken)) {
+                    for (auto& field : aimCamDescFields)
+                        if (std::strcmp(field.name, name) == 0) return reinterpret_cast<FieldInfo*>(&field);
+                }
+            }
         }
     }
     return nullptr;
@@ -227,6 +257,24 @@ Il2CppClass* FindClass(const char* image, const char* ns, const char* name) {
                 std::strcmp(ns, "Models.References") == 0 &&
                 std::strcmp(name, "TripodDescription") == 0)
                 return reinterpret_cast<Il2CppClass*>(&tripodClassToken);
+            if (exposeAdsTripod) {
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.WeaponAimModeModel") == 0 &&
+                    std::strcmp(name, "WeaponAimModeModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&aimModeModelClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.References.Weapon") == 0 &&
+                    std::strcmp(name, "WeaponAimModeDescription") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&aimModeDescClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.References.Weapon") == 0 &&
+                    std::strcmp(name, "WeaponAimCameraDescription") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&aimCamDescClassToken);
+                if (std::strcmp(image, "Models.dll") == 0 &&
+                    std::strcmp(ns, "Models.Models.WeaponModel") == 0 &&
+                    std::strcmp(name, "WeaponModel") == 0)
+                    return reinterpret_cast<Il2CppClass*>(&weaponModelClassToken);
+            }
         }
     }
     return nullptr;
@@ -243,6 +291,16 @@ const MethodInfo* FindMethod(Il2CppClass* klass, const char* name, int args) {
             std::strcmp(name, "get_IsLeftShoulder") == 0) return camLeftMethod.ptr();
         if (klass == reinterpret_cast<Il2CppClass*>(&aimingClassToken) && args == 0 &&
             std::strcmp(name, "get_IsAimed") == 0) return aimedGetMethod.ptr();
+        if (exposeAdsTripod) {
+            if (klass == reinterpret_cast<Il2CppClass*>(&aimModeModelClassToken) && args == 2 &&
+                std::strcmp(name, "GetMode") == 0) return getModeMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&aimModeDescClassToken) && args == 0 &&
+                std::strcmp(name, "get_Camera") == 0) return getCamMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&weaponModelClassToken) && args == 0 &&
+                std::strcmp(name, "get_HasValue") == 0) return weaponHasMethod.ptr();
+            if (klass == reinterpret_cast<Il2CppClass*>(&weaponModelClassToken) && args == 0 &&
+                std::strcmp(name, "get_Value") == 0) return weaponValMethod.ptr();
+        }
     }
     return nullptr;
 }
@@ -388,6 +446,32 @@ int main(int argc, char** argv) {
         reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
         Check(Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), std::atan2(0.5f, 10.0f)),
             "aimed state falls back to shooter eye origin");
+
+        // ADS WeaponAimModeModel.GetMode must receive WeaponDescription from WeaponModel.get_Value(),
+        // never raw WeaponModel* (previous bug crashed in-game on ADS fire).
+        il2cpp::g_api.base += 0x1000; // reset TryReadTripodData static layout cache cleanly
+        exposeAdsTripod = true;
+        getModeMethod.pointer = reinterpret_cast<void*>(&MockGetAimMode);
+        getCamMethod.pointer = reinterpret_cast<void*>(&MockGetAimCamera);
+        weaponHasMethod.pointer = reinterpret_cast<void*>(&MockWeaponHasValue);
+        weaponValMethod.pointer = reinterpret_cast<void*>(&MockWeaponValue);
+        Store(weaponModelObj.data(), 0, &weaponModelClassToken);
+        Store(camModelObj.data(), 0x28, weaponModelObj.data());
+        Store(camModelObj.data(), 0x38, aimModeModelObj.data());
+        Store(aimModeDescObj.data(), 0x20, fakeCamFuncToken);
+        Store(aimCamDescObj.data(), 0x20 + 0x00, 1.55f);
+        Store(aimCamDescObj.data(), 0x20 + 0x04, Vec3{0.35f, 0.0f, 0.0f});
+        Store(aimCamDescObj.data(), 0x20 + 0x10, 0.0f);
+        ResetInput();
+        lastGetModeWeaponArg = nullptr;
+        tripodIsLeft = false; tripodIsAimed = true; crouchActive = false;
+        Schedule(Vec3{0.35f, 0.0f, 10.0f});
+        reinterpret_cast<UpdaterFn>(updaterInterfaceSlot)(battleInputUpdaterObj.data(), updaterUpdateMethod.ptr());
+        Check(lastGetModeWeaponArg == weaponDescObj.data() &&
+              Near(Load<float>(battleInputDataModelObj.data(), 0x18 + 0x18), 0.0f),
+            "ADS tripod passes WeaponDescription from get_Value to GetMode and solves zero yaw");
+        il2cpp::g_api.base -= 0x1000;
+        exposeAdsTripod = false;
         g_status.battleCharacter = nullptr;
         exposeTripod = false;
 

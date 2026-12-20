@@ -237,6 +237,17 @@ std::vector<Field> BuildFields() {
     fields.push_back(Field{RR_S("tools").c_str(), RR_S("characterModelSpin").c_str(), Kind::Boolean, &Config::characterModelSpin});
     fields.push_back({RR_S("tools").c_str(), RR_S("characterModelSpinSpeed").c_str(), Kind::Number, nullptr, nullptr, &Config::characterModelSpinSpeed, 0.1, 5.0});
     fields.push_back({RR_S("appearance").c_str(), RR_S("characterModel").c_str(), Kind::Integer, nullptr, &Config::characterModel, nullptr, 0, 2});
+    {
+        const auto scSec = RR_S("skinchanger");
+        fields.push_back({scSec.c_str(), RR_S("enabled").c_str(), Kind::Boolean, &Config::skinChangerEnabled});
+        fields.push_back({scSec.c_str(), RR_S("maskIndex").c_str(), Kind::Integer, nullptr, &Config::skinMaskIndex, nullptr, -1, 1024});
+        fields.push_back({scSec.c_str(), RR_S("bodyIndex").c_str(), Kind::Integer, nullptr, &Config::skinBodyIndex, nullptr, -1, 1024});
+        fields.push_back({scSec.c_str(), RR_S("fBodyIndex").c_str(), Kind::Integer, nullptr, &Config::skinFBodyIndex, nullptr, -1, 1024});
+        fields.push_back({scSec.c_str(), RR_S("bagIndex").c_str(), Kind::Integer, nullptr, &Config::skinBagIndex, nullptr, -1, 1024});
+        fields.push_back({scSec.c_str(), RR_S("forceShowMask").c_str(), Kind::Boolean, &Config::skinForceShowMask});
+        fields.push_back({scSec.c_str(), RR_S("forceShowBag").c_str(), Kind::Boolean, &Config::skinForceShowBag});
+        fields.push_back({scSec.c_str(), RR_S("pairCostumes").c_str(), Kind::Boolean, &Config::skinPairCostumes});
+    }
 
     addBool(&Config::espEnabled); addBool(&Config::espSkeleton);
     addBool(&Config::espSmooth); addBool(&Config::espBoxes);

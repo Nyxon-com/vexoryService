@@ -16,6 +16,7 @@
 #include "settings.h"
 #include "tools.h"
 #include "character_models.h"
+#include "skin_changer.h"
 #include "obf_str.h"
 #include <windows.h>
 #include <cstdlib>
@@ -85,9 +86,10 @@ inline void PublishStatus(HandoffView* view, unsigned long result) {
 // Unity main-thread work chained behind the BuiltInUpdater.Update hook. Both
 // features run on the game's own thread, in order with its updaters.
 void MainThreadFeatureTick() {
-    rr::il2cpp::detail::BeginMemoryAccessEpoch();
+    // (Memory-access epoch is refreshed once per tick in noclip::OnMainThreadTick.)
     rr::tools::OnMainThreadTick();
     rr::models::OnMainThreadTick();
+    rr::skinchanger::OnMainThreadTick();
 }
 
 // 0 = loaded/no profile, 1 = Initialize reported failure, 2 = faulted.
@@ -103,11 +105,11 @@ int TryLoadProfile() {
 // and from Present on a protected launch; both paths share it so they cannot
 // drift apart.
 void TickWork(bool allowRendererInit) {
-    rr::il2cpp::detail::BeginMemoryAccessEpoch();
     if (g_tickWorkActive.test_and_set(std::memory_order_acquire)) return;
     struct TickWorkRelease {
         ~TickWorkRelease() { g_tickWorkActive.clear(std::memory_order_release); }
     } release;
+    rr::il2cpp::detail::BeginMemoryAccessEpoch();
 
     // Re-arm the unhandled-exception filter in case the game/anticheat
     // replaced it after our install; throttled internally to every 3 s.
@@ -122,23 +124,24 @@ void TickWork(bool allowRendererInit) {
     static ULONGLONG lastAimReport = 0;
     static ULONGLONG lastFallbackAttempt = 0;
 
-    const bool aimSubsystemReady =
-        rr::g_status.aimHooksActive &&
-        rr::aim_control::GetDiagnostics().hooked &&
-        rr::silent_aim::GetDiagnostics().hooked &&
-        (rr::g_cfg.protectedLaunch || rr::frame_sync::IsActive());
-
     // Minimal protected runtime: only the BuiltInUpdater.Update vtable slots
     // (class vtable + IUpdater interface) are patched as the main-thread
     // anchor. All world reads, physics raycasts and aim writes run there, in
     // order with the game's own updaters; no other IL2CPP hooks are installed.
-    const bool allFeaturesReady = (rr::g_cfg.presentOnly || rr::g_cfg.protectedLaunch)
-        ? (runtimeStarted && rr::g_status.unityUpdateHookActive)
-        : (runtimeStarted &&
-           rr::g_status.unityUpdateHookActive &&
-           aimSubsystemReady &&
-           (!rr::g_cfg.instantLootReveal || rr::tools::GetDiagnostics().hooked) &&
-           (!rr::g_cfg.guardEosAntiCheatStartup || rr::g_status.eacGuardHooksActive));
+    const bool minimalReady = runtimeStarted && rr::g_status.unityUpdateHookActive;
+    bool allFeaturesReady = minimalReady;
+    bool aimSubsystemReady = true;
+    if (!rr::g_cfg.presentOnly && !rr::g_cfg.protectedLaunch) {
+        aimSubsystemReady =
+            rr::g_status.aimHooksActive &&
+            rr::aim_control::GetDiagnostics().hooked &&
+            rr::silent_aim::GetDiagnostics().hooked &&
+            rr::frame_sync::IsActive();
+        allFeaturesReady = minimalReady &&
+            aimSubsystemReady &&
+            (!rr::g_cfg.instantLootReveal || rr::tools::GetDiagnostics().hooked) &&
+            (!rr::g_cfg.guardEosAntiCheatStartup || rr::g_status.eacGuardHooksActive);
+    }
 
     // Stamp the attempt BEFORE Initialize: pre-success retries must obey the
     // same 2 s gate (previously every ~100 ms pass re-ran the full module
@@ -258,6 +261,7 @@ void TickWork(bool allowRendererInit) {
                 rr::g_status.espCameraSynchronized.load());
         }
     }
+#ifndef RR_QUIET_DIAGNOSTICS
     if (rr::g_cfg.aimbotEnabled && now - lastAimReport >= 1000) {
         lastAimReport = now;
         const auto aim = rr::aim_control::GetDiagnostics();
@@ -280,6 +284,7 @@ void TickWork(bool allowRendererInit) {
             static_cast<long long>(visibility.expected), static_cast<long long>(visibility.actual),
             static_cast<unsigned int>(visibility.exceptionCode), visibility.queries, visibility.blocked, visibility.failures);
     }
+#endif
 }
 
 DWORD WINAPI InitThread(LPVOID /*param*/) {
@@ -317,9 +322,11 @@ DWORD WINAPI InitThread(LPVOID /*param*/) {
         rr::diagnostics::Log("Main-thread cleanup timed out; Unity callback is not advancing");
     rr::tools::ShutdownOnMainThread();
     rr::models::ShutdownOnMainThread();
+    rr::skinchanger::ShutdownOnMainThread();
     rr::noclip::SetMainThreadExtraCallback(nullptr);
     rr::g_status.running = false;
     rr::renderer::Shutdown();
+    rr::skinchanger::ReleasePreviewAtlas();
     // Other game threads may still be returning through an original trampoline.
     // Restore the entry points, but keep their code and this DLL mapped until exit.
     rr::hooks::RemoveAllHooks(false);
@@ -334,13 +341,13 @@ DWORD WINAPI InitThread(LPVOID /*param*/) {
 namespace rr::runtime {
 
 void Tick() {
-    if (g_inTick.exchange(true)) return;
-
     const unsigned long long now = GetTickCount64();
     // Present-only protected mode runs one world/aim pass per rendered frame;
     // the direct-launch path stays throttled to its original 100 ms cadence.
-    if (g_cfg.presentOnly || now - g_lastTick.load() >= 100) {
-        g_lastTick.store(now);
+    if (!g_cfg.presentOnly && now - g_lastTick.load(std::memory_order_relaxed) < 100) return;
+    if (g_inTick.exchange(true)) return;
+    if (g_cfg.presentOnly || now - g_lastTick.load(std::memory_order_relaxed) >= 100) {
+        g_lastTick.store(GetTickCount64(), std::memory_order_relaxed);
         TickWork(false);
     }
     g_inTick.store(false);
@@ -355,9 +362,6 @@ extern "C" DWORD WINAPI RobRunBootstrap(LPVOID param) {
 namespace rr::runtime {
 
 void Mark(unsigned long value) {
-    // Keep an in-memory breadcrumb ring (invisible to scanners) so a crash
-    // report can show which phase/thread was running even after adoption.
-    rr::diagnostics::RecordMarker(value);
     // Steady-state per-frame marks stop after adoption: delivery is already
     // confirmed by the loader at that point, and eight volatile stores per
     // frame into a lone RW page are pure observability overhead (and a
@@ -365,6 +369,11 @@ void Mark(unsigned long value) {
     // still lands before the latch suppresses further writes.
     static std::atomic<bool> s_adoptedMarksDone{false};
     if (s_adoptedMarksDone.load(std::memory_order_acquire)) return;
+#ifndef RR_QUIET_DIAGNOSTICS
+    // Keep an in-memory breadcrumb ring (invisible to scanners) so a crash
+    // report can show which phase/thread was running even after adoption.
+    rr::diagnostics::RecordMarker(value);
+#endif
     if (!g_statusBlock) return;
     *reinterpret_cast<volatile unsigned long*>(g_statusBlock + 36) = value;
     auto* counter = reinterpret_cast<volatile unsigned long*>(g_statusBlock + 40);

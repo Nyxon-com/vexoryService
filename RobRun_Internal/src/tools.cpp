@@ -226,13 +226,22 @@ void OnMainThreadTick() {
     if (g_cfg.protectedLaunch && !g_stopped.load(std::memory_order_acquire) &&
         !g_unloadRequested.load(std::memory_order_acquire)) {
         if (g_cfg.instantLootReveal && !g_hooked.load(std::memory_order_acquire)) {
-            Initialize();
+            static ULONGLONG s_lastInitAttempt = 0;
+            const ULONGLONG now = GetTickCount64();
+            if (s_lastInitAttempt == 0 || now - s_lastInitAttempt >= 1500) {
+                s_lastInitAttempt = now;
+                Initialize();
+            }
         } else if (!g_cfg.instantLootReveal && g_hooked.load(std::memory_order_acquire)) {
             Unhook();
         }
     }
     if (!Enabled() || !il2cpp::g_api.initialized || !g_status.battleModel) return;
     if (!g_revealContainerClass) {
+        static ULONGLONG s_lastClassAttempt = 0;
+        const ULONGLONG now = GetTickCount64();
+        if (s_lastClassAttempt != 0 && now - s_lastClassAttempt < 2000) return;
+        s_lastClassAttempt = now;
         g_revealContainerClass = il2cpp::FindClass(RR_S("Global.dll"), RR_S("Game.Global.Inventory.Reveal.Models"), RR_S("RevealContainerModel"));
         if (g_revealContainerClass) {
             g_clearMethod = il2cpp::FindMethod(g_revealContainerClass, RR_S("Clear"), 0);

@@ -901,8 +901,8 @@ bool LaunchProtectedAndInject(const std::wstring& dllPath, const std::wstring& e
     {
         PrintBadge("STEP", CCyan(), "Patching Present vtable (threadless manual map).");
         rr::kernel::InjectOutcome kernel = rr::kernel::VtableInject(gamePid, mapperPath, fullPath);
-        // Release the transport device so \Device and \Driver objects tear down before play.
-        rr::kernel::ReleaseDevice();
+        // Close our handle so the game runs cleanly while keeping WmPort resident until reboot.
+        rr::kernel::CloseDevice();
         if (kernel.success) {
             PrintBadge("OK", CGreen(), "Present vtable delivery committed (stub 0x%llX).",
                        static_cast<unsigned long long>(kernel.remoteBase));
@@ -1147,8 +1147,8 @@ bool LaunchEmulatorAndInject(const std::wstring& dllPath, const std::wstring& ex
     {
         PrintBadge("STEP", CCyan(), "Patching Present vtable (threadless manual map).");
         rr::kernel::InjectOutcome kernel = rr::kernel::VtableInject(gamePid, mapperPath, fullPath);
-        // Release the transport device so \Device and \Driver objects tear down before play.
-        rr::kernel::ReleaseDevice();
+        // Close our handle so the game runs cleanly while keeping WmPort resident until reboot.
+        rr::kernel::CloseDevice();
         if (kernel.success) {
             PrintBadge("OK", CGreen(), "Present vtable delivery committed (stub 0x%llX).",
                        static_cast<unsigned long long>(kernel.remoteBase));
@@ -1375,6 +1375,8 @@ void PrintUsage() {
         "  RobRunLoader.exe --dll <path>    Override RobRunInternal.dll path\n"
         "  RobRunLoader.exe --exe <path>    Override the ROB RUN.exe path\n"
         "  RobRunLoader.exe --launcher <path>  Override start_protected_game.exe path\n"
+        "  RobRunLoader.exe --bootstrap-only Map kernel transport once without launching\n"
+        "  RobRunLoader.exe --unload-driver Unload the resident kernel transport driver\n"
         "  RobRunLoader.exe --no-pause      Exit immediately without ENTER prompt\n"
         "  RobRunLoader.exe -h | --help     Show this help\n");
 }
@@ -1424,6 +1426,7 @@ int wmain(int argc, wchar_t** argv) {
     bool doEmulator = false;
     bool skipBootstrap = false;
     bool bootstrapOnly = false;
+    bool unloadDriver = false;
     bool doLaunch = false;
     bool doSteamLaunch = false;
     bool doLaunchAttach = false;
@@ -1462,6 +1465,8 @@ int wmain(int argc, wchar_t** argv) {
             g_skipBootstrap = true;
         } else if (std::wcscmp(argv[i], L"--bootstrap-only") == 0) {
             bootstrapOnly = true;
+        } else if (std::wcscmp(argv[i], L"--unload-driver") == 0) {
+            unloadDriver = true;
         } else if (std::wcscmp(argv[i], L"--pid") == 0) {
             if (++i >= argc || !*argv[i]) {
                 PrintBadge("ERR", CRed(), "--pid requires a positive decimal process ID.");
@@ -1508,6 +1513,11 @@ int wmain(int argc, wchar_t** argv) {
         return 2;
     }
     if (launcherPath.empty()) launcherPath = ResolveDefaultLauncherPath(exePath);
+    if (unloadDriver) {
+        rr::kernel::ReleaseDevice();
+        PrintBadge("OK", CGreen(), "Kernel transport unload requested.");
+        return 0;
+    }
     if (bootstrapOnly) {
         if (!skipBootstrap) BootstrapKernelDriver();
         WaitBeforeExitIfNeeded(true);
@@ -1546,7 +1556,20 @@ int wmain(int argc, wchar_t** argv) {
     if (hasPid) {
         // An explicit PID identifies the process directly. Runtime initialization
         // remains the DLL worker's responsibility rather than a process-name guess.
-        const bool marked = !FindProcessesByName(kProtectedLauncherName).empty();
+        // Only the actual game process may inherit the protected marker while a
+        // launcher is alive: unrelated hosts injected with --pid stay in direct mode.
+        auto targetIsGame = [&]() {
+            HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, targetPid);
+            if (!process) return false;
+            wchar_t image[MAX_PATH]{};
+            DWORD imageSize = MAX_PATH;
+            const BOOL ok = QueryFullProcessImageNameW(process, 0, image, &imageSize);
+            CloseHandle(process);
+            if (!ok) return false;
+            const wchar_t* base = wcsrchr(image, L'\\');
+            return base && _wcsicmp(base + 1, kGameExeName) == 0;
+        };
+        const bool marked = targetIsGame() && !FindProcessesByName(kProtectedLauncherName).empty();
         if (marked) MarkProtectedLaunch(targetPid, dllPath);
         const InjectOutcome res = InjectByPid(targetPid, dllPath);
         if (marked) RemoveProtectedMarkers(targetPid, dllPath);

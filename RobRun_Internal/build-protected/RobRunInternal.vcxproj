@@ -184,6 +184,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <TreatWChar_tAsBuiltInType></TreatWChar_tAsBuiltInType>
       <UseFullPaths>false</UseFullPaths>
       <WarningLevel>Level4</WarningLevel>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);WIN32;_WINDOWS;NDEBUG;WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS;RR_QUIET_DIAGNOSTICS;CMAKE_INTDIR="Release";RobRunInternal_EXPORTS</PreprocessorDefinitions>
       <ObjectFileName>$(IntDir)</ObjectFileName>
       <DebugInformationFormat>
@@ -225,6 +226,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <ImageHasSafeExceptionHandlers></ImageHasSafeExceptionHandlers>
       <ImportLibrary>C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunInternal.lib</ImportLibrary>
       <LinkErrorReporting></LinkErrorReporting>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <MapExports>true</MapExports>
       <MapFileName>C:/Users/space/Documents/lo/RobRunInternal/build-protected/RobRunInternal.map</MapFileName>
       <ModuleDefinitionFile>C:/Users/space/Documents/lo/RobRunInternal/src/exports.def</ModuleDefinitionFile>
@@ -457,6 +459,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\silent_aim.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\tools.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\weapon_esp.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\esp_visuals.cpp" />

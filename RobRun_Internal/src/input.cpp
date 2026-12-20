@@ -1,4 +1,5 @@
 #include "input.h"
+#include "config.h"
 #include "obf_str.h"
 #include <atomic>
 #include <cstddef>
@@ -31,6 +32,28 @@ bool ReadBit(int vk) {
     if (vk <= 0 || vk >= 255) return false;
     const uint64_t word = g_keyBits[vk >> 6].load(std::memory_order_acquire);
     return (word & (uint64_t{1} << (vk & 63))) != 0;
+}
+
+void ReadBitInto(int vk, std::array<bool, 256>& down) {
+    if (vk > 0 && vk < 255) down[static_cast<size_t>(vk)] = ReadBit(vk);
+}
+
+// Keys the menu/input poller consumes while not capturing a bind. Keeping this
+// list bounded avoids copying 255 keyboard bits on every frame.
+void PopulateHotKeys(const BYTE (&state)[256], std::array<bool, 256>& down) {
+    const int fixedKeys[] = {VK_F4, VK_TAB, VK_LEFT, VK_RIGHT, VK_RETURN, VK_SPACE, VK_ESCAPE,
+        VK_SHIFT, VK_LSHIFT, VK_RSHIFT, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2,
+        g_cfg.toggleMenuKey, g_cfg.unloadKey};
+    for (const int vk : fixedKeys) {
+        if (vk > 0 && vk < 255) down[static_cast<size_t>(vk)] = (state[vk] & 0x80) != 0;
+    }
+}
+
+void PopulateHotKeysFromBits(std::array<bool, 256>& down) {
+    const int fixedKeys[] = {VK_F4, VK_TAB, VK_LEFT, VK_RIGHT, VK_RETURN, VK_SPACE, VK_ESCAPE,
+        VK_SHIFT, VK_LSHIFT, VK_RSHIFT, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2,
+        g_cfg.toggleMenuKey, g_cfg.unloadKey};
+    for (const int vk : fixedKeys) ReadBitInto(vk, down);
 }
 
 GetAsyncKeyStateFn ResolveLegacyFallback(bool protectedMode) {
@@ -92,21 +115,27 @@ void PollWindowThread(HWND window) {
 
 void SnapshotKeys(HWND window, bool captureAllKeys, std::array<bool, 256>& down, bool protectedMode) {
     down.fill(false);
-    const DWORD winTid = ActiveWindowThread(window);
+    DWORD winTid = g_windowThreadId.load(std::memory_order_acquire);
+    if (!winTid || GetCurrentThreadId() == winTid) winTid = ActiveWindowThread(window);
     if (winTid && GetCurrentThreadId() == winTid) {
         BYTE state[256]{};
         if (GetKeyboardState(state)) {
             StoreTable(state);
-            const int end = captureAllKeys ? 255 : 255;
-            for (int vk = 1; vk < end; ++vk) {
-                down[static_cast<size_t>(vk)] = (state[vk] & 0x80) != 0;
+            if (captureAllKeys) {
+                for (int vk = 1; vk < 255; ++vk) {
+                    down[static_cast<size_t>(vk)] = (state[vk] & 0x80) != 0;
+                }
+            } else {
+                PopulateHotKeys(state, down);
             }
             return;
         }
     }
     if (SnapshotFresh(250)) {
-        for (int vk = 1; vk < 255; ++vk) {
-            down[static_cast<size_t>(vk)] = ReadBit(vk);
+        if (captureAllKeys) {
+            for (int vk = 1; vk < 255; ++vk) down[static_cast<size_t>(vk)] = ReadBit(vk);
+        } else {
+            PopulateHotKeysFromBits(down);
         }
         return;
     }
@@ -119,8 +148,14 @@ void SnapshotKeys(HWND window, bool captureAllKeys, std::array<bool, 256>& down,
 
 bool IsKeyDown(int vk, bool protectedMode) {
     if (vk <= 0 || vk >= 255) return false;
-    const DWORD winTid = ActiveWindowThread(nullptr);
-    if (winTid && GetCurrentThreadId() == winTid) {
+    const DWORD selfTid = GetCurrentThreadId();
+    const DWORD winTid = g_windowThreadId.load(std::memory_order_acquire);
+    // PollWindowThread refreshes the bit table once per Unity main tick; reuse
+    // it inside the tick instead of paying Win32 window/keyboard queries per key.
+    if (winTid != 0 && selfTid == winTid && SnapshotFresh(50)) return ReadBit(vk);
+    if (protectedMode && SnapshotFresh(250)) return ReadBit(vk);
+    const DWORD activeTid = (winTid != 0) ? winTid : ActiveWindowThread(nullptr);
+    if (activeTid && selfTid == activeTid) {
         BYTE state[256]{};
         if (GetKeyboardState(state)) {
             StoreTable(state);

@@ -862,7 +862,7 @@ bool BeginFrame(Frame& frame) {
                 static_cast<uint32_t>(lengthNow) == cache.capacity && countNow > 0 &&
                 lengthNow <= kCollectionLimit && cache.viewCount <= cache.views.size() &&
                 CachedSlotsLive(cache, entriesNow, countNow, lengthNow)) {
-                frame.views = cache.views;
+                std::copy_n(cache.views.begin(), cache.viewCount, frame.views.begin());
                 frame.viewCount = cache.viewCount;
                 return true;
             }
@@ -922,7 +922,7 @@ bool BeginFrame(Frame& frame) {
         auto& cache = g_viewCache;
         const ULONGLONG nowMs = GetTickCount64();
         if (frame.viewCount > 0) {
-            cache.views = frame.views;
+            std::copy_n(frame.views.begin(), frame.viewCount, cache.views.begin());
             cache.viewCount = frame.viewCount;
             cache.refreshedMs = nowMs;
             cache.backoffMs = 100;
@@ -1011,10 +1011,51 @@ bool Read(const Frame& frame, void* entity, bool isPlayer, void* characterModel,
             void* animator = PointerField(animation, Field::Animator);
             if (animator) ++frame.diagnostics.animators;
             if (animator && IsHuman(animator)) {
-                for (size_t i = 0; i < kJointCount; ++i) {
-                    if (Position(BoneTransform(animator, kHumanoidBones[i]), out.joints[i])) {
-                        out.validMask |= uint32_t{1} << i;
-                        ++frame.diagnostics.humanoidJoints;
+                const MethodInfo* boneMethod = FindMethod(ClassOf(animator), Method::Bone);
+                auto boneFn = reinterpret_cast<void* (*)(void*, int, const void*)>(
+                    il2cpp::GetMethodPointer(boneMethod));
+                bool batchOk = false;
+                if (boneFn) {
+                    uint32_t batchMask = 0;
+                    std::array<Vec3, kJointCount> batchPos{};
+                    const MethodInfo* cachedPosMethod = nullptr;
+                    Il2CppClass* cachedTrClass = nullptr;
+                    Vec3 (*posFn)(void*, const void*) = nullptr;
+                    if (il2cpp::RunGuarded([&]() {
+                        for (size_t i = 0; i < kJointCount; ++i) {
+                            void* tr = boneFn(animator, kHumanoidBones[i], boneMethod);
+                            if (!tr) continue;
+                            Il2CppClass* trCls = ClassOf(tr);
+                            if (trCls && trCls != cachedTrClass) {
+                                cachedTrClass = trCls;
+                                cachedPosMethod = FindMethod(trCls, Method::Position);
+                                posFn = reinterpret_cast<Vec3 (*)(void*, const void*)>(
+                                    il2cpp::GetMethodPointer(cachedPosMethod));
+                            }
+                            if (!posFn || trCls != cachedTrClass) continue;
+                            const Vec3 val = posFn(tr, cachedPosMethod);
+                            if (std::isfinite(val.x) && std::isfinite(val.y) && std::isfinite(val.z)) {
+                                batchPos[i] = val;
+                                batchMask |= uint32_t{1} << i;
+                            }
+                        }
+                    })) {
+                        batchOk = true;
+                        for (size_t i = 0; i < kJointCount; ++i) {
+                            if (batchMask & (uint32_t{1} << i)) {
+                                out.joints[i] = batchPos[i];
+                                out.validMask |= uint32_t{1} << i;
+                                ++frame.diagnostics.humanoidJoints;
+                            }
+                        }
+                    }
+                }
+                if (!batchOk) {
+                    for (size_t i = 0; i < kJointCount; ++i) {
+                        if (Position(BoneTransform(animator, kHumanoidBones[i]), out.joints[i])) {
+                            out.validMask |= uint32_t{1} << i;
+                            ++frame.diagnostics.humanoidJoints;
+                        }
                     }
                 }
             }

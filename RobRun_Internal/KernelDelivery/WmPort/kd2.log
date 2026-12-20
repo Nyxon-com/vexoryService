@@ -1,0 +1,21 @@
+[Kd Mapper][11:55:22] ( Vulnerable driver loaded )
+[Kd Mapper][11:55:22] ( Cleaning driver traces )
+[Kd Mapper][11:55:22] ( Mapping kernel driver )
+[Kd Mapper][11:55:22] ( DriverEntry STATUS_SUCCESS
+ (0x0) )
+[Kd Mapper][11:55:22] ( Cleaning driver traces )
+[Kd Mapper][11:55:22] ( Vulnerable driver unloaded )
+[Kd Mapper][13:49:40] ( Vulnerable driver loaded )
+[Kd Mapper][13:49:40] ( Cleaning driver traces )
+[Kd Mapper][13:49:40] ( Mapping kernel driver )
+[Kd Mapper][13:49:40] ( DriverEntry STATUS_SUCCESS
+ (0x0) )
+[Kd Mapper][13:49:40] ( Cleaning driver traces )
+[Kd Mapper][13:49:40] ( Vulnerable driver unloaded )
+[Kd Mapper][15:37:56] ( Vulnerable driver loaded )
+[Kd Mapper][15:37:56] ( Cleaning driver traces )
+[Kd Mapper][15:37:56] ( Mapping kernel driver )
+[Kd Mapper][15:37:56] ( DriverEntry STATUS_SUCCESS
+ (0x0) )
+[Kd Mapper][15:37:56] ( Cleaning driver traces )
+[Kd Mapper][15:37:56] ( Vulnerable driver unloaded )

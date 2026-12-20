@@ -223,6 +223,7 @@ void ReleaseRenderTarget() {
 }
 
 void SwitchTexture(ID3D11ShaderResourceView* next) {
+    if (next == g_batchTexture && g_vertices.size() == g_batchFirst) return;
     if (g_vertices.size() > g_batchFirst)
         g_textureBatches.push_back({g_batchFirst, g_vertices.size() - g_batchFirst, g_batchTexture});
     g_batchFirst = g_vertices.size();

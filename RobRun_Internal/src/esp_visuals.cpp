@@ -191,10 +191,11 @@ FrameStats Draw(std::span<const Character> characters, Rect view, const Config& 
         const uint32_t accent = RoleColor(c,cfg);
         const uint32_t background = appearance::Rgb(9,12,17,static_cast<int>(118 * std::clamp(cfg.espLabelOpacity,0.0f,1.0f)));
         char label[128]{};
-        if (cfg.espRoleTag || cfg.espDistance || cfg.espHealthNumbers) {
+        if (cfg.espRoleTag || cfg.espDistance || cfg.espHealthNumbers || c.isHidden) {
             const char* role = cfg.espRoleTag ? Role(c) : "";
-            if (cfg.espDistance) std::snprintf(label,sizeof(label),"%s%s%.0fm",role,*role ? "  " : "",c.distanceM);
-            else std::snprintf(label,sizeof(label),"%s",role);
+            const char* hiddenTag = c.isHidden ? (*role ? " [HIDDEN]" : "HIDDEN") : "";
+            if (cfg.espDistance) std::snprintf(label,sizeof(label),"%s%s%s%.0fm",role,hiddenTag,(*role || *hiddenTag) ? "  " : "",c.distanceM);
+            else std::snprintf(label,sizeof(label),"%s%s",role,hiddenTag);
             if (cfg.espHealthNumbers && c.health >= 0 && c.maxHealth > 0) {
                 const size_t usedLength = std::strlen(label);
                 std::snprintf(label + usedLength,sizeof(label) - usedLength,"%s%d HP",usedLength ? "  " : "",(std::max)(0,c.health));

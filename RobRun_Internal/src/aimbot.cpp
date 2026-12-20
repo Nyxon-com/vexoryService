@@ -33,6 +33,8 @@
 
 namespace rr::aimbot {
 
+void Hook_PlayerBulletTrailUpdate(void* updater, const void* method);
+
 namespace {
 
 using fnUpdaterUpdate = void (*)(void*, const void*);
@@ -40,6 +42,7 @@ fnUpdaterUpdate oSpriteRecoilUpdate = nullptr;
 fnUpdaterUpdate oOpticsRecoilUpdate = nullptr;
 fnUpdaterUpdate oCamShotAnimUpdate = nullptr;
 fnUpdaterUpdate oFakeSpreadUpdate = nullptr;
+fnUpdaterUpdate oPlayerBulletTrailUpdate = nullptr;
 
 uintptr_t g_hookInitBase = 0;
 bool g_recoilHooked = false;
@@ -47,6 +50,7 @@ bool g_opticsHooked = false;
 bool g_camShotHooked = false;
 bool g_spreadHooked = false;
 bool g_weaponSpreadHooked = false;
+bool g_tracerHooked = false;
 
 constexpr double kTargetSwitchWindowSeconds = 0.45;
 constexpr float kLockHysteresisScale = 1.15f;
@@ -71,6 +75,7 @@ struct TargetSnapshot {
     bool isTeammate = false;
     bool isDead = false;
     bool isCrouching = false;
+    bool isHidden = false;
     bool renderAligned = false;
     float distanceM = 0.0f;
     float footX = 0.0f;
@@ -168,6 +173,14 @@ std::vector<TargetSnapshot> g_previousTargets;
 AcquisitionDiagnostics g_acquisition{};
 std::vector<Candidate> g_candidates;
 std::vector<Metadata> g_metadata;
+struct HideObjectEntry {
+    int32_t cabinetId = 0;
+    int32_t occupantId = -1;
+    Vec3 position{};
+    bool hasPosition = false;
+};
+std::vector<HideObjectEntry> g_hideObjects;
+bool g_hideObjectsRefreshed = false;
 void* g_candidateEntries = nullptr;
 void* g_candidateWorld = nullptr;
 int32_t g_candidateCount = 0;
@@ -230,6 +243,8 @@ void ClearTargets(aim_control::State reason) {
     g_previousTargets.clear();
     g_candidates.clear();
     g_metadata.clear();
+    g_hideObjects.clear();
+    g_hideObjectsRefreshed = false;
     g_candidateEntries = nullptr;
     g_candidateWorld = nullptr;
     g_projectionCamera = nullptr;
@@ -557,6 +572,15 @@ void UpdateCameraFov() {
         g_originalFovCaptured = false;
     }
     if (!g_fovCamera || !il2cpp::g_api.initialized || !il2cpp::UnityObjectAlive(g_fovCamera)) return;
+    if (!g_cfg.customFovEnabled && !g_fovOverridden) {
+        if (g_originalFovCaptured) return;
+        float current = 0.0f;
+        if (il2cpp::GetCameraFov(g_fovCamera, current)) {
+            g_originalFov = current;
+            g_originalFovCaptured = true;
+        }
+        return;
+    }
     if (g_cfg.customFovEnabled) {
         if (!g_originalFovCaptured && il2cpp::GetCameraFov(g_fovCamera, g_originalFov))
             g_originalFovCaptured = true;
@@ -687,31 +711,30 @@ bool ReadCharacterIsDead(void* battleChar, bool* outKnocked = nullptr) {
     return false;
 }
 
-// BattleCharacterEntityModel.<IsHiddenModel>k__BackingField (0xb0) is an
-// IsHiddenModel whose IsHidden flag (0x10) is set while the actor is hidden in
-// a hide object. Hidden actors can have a moved/disabled view transform, so
-// callers prefer the server model transform for their world position.
-bool ReadCharacterHidden(void* entity) {
-    if (!entity) return false;
+bool ReadHiddenModelFlag(void* owner, const char* propName) {
+    if (!owner || !propName) return false;
     il2cpp::Il2CppClass* klass = nullptr;
-    if (!il2cpp::SafeReadPtr(entity, reinterpret_cast<void**>(&klass)) || !klass) return false;
-    // Per-class offset cache (misses included) so this adds zero metadata work
-    // to the warmed per-frame path.
-    struct HiddenOffsetCache { il2cpp::Il2CppClass* klass; uint32_t offset; };
-    static std::array<HiddenOffsetCache, 16> cache{};
+    if (!il2cpp::SafeReadPtr(owner, reinterpret_cast<void**>(&klass)) || !klass) return false;
+    uint64_t propHash = 14695981039346656037ULL;
+    for (const char* p = propName; *p; ++p) {
+        propHash ^= static_cast<uint8_t>(*p);
+        propHash *= 1099511628211ULL;
+    }
+    struct HiddenOffsetCache { il2cpp::Il2CppClass* klass; uint64_t propHash; uint32_t offset; };
+    static std::array<HiddenOffsetCache, 24> cache{};
     static size_t cacheCount = 0;
     static uintptr_t cachedBase = 0;
     if (cachedBase != il2cpp::g_api.base) { cachedBase = il2cpp::g_api.base; cacheCount = 0; }
     uint32_t offset = 0;
     bool known = false;
     for (size_t i = 0; i < cacheCount; ++i) {
-        if (cache[i].klass == klass) { offset = cache[i].offset; known = true; break; }
+        if (cache[i].klass == klass && cache[i].propHash == propHash) { offset = cache[i].offset; known = true; break; }
     }
     if (!known) {
         if (il2cpp::g_api.class_get_field_from_name && il2cpp::g_api.field_get_offset) {
             il2cpp::FieldInfo* field = nullptr;
             il2cpp::RunGuarded([&]() {
-                field = il2cpp::g_api.class_get_field_from_name(klass, RR_S("<IsHiddenModel>k__BackingField"));
+                field = il2cpp::g_api.class_get_field_from_name(klass, propName);
             });
             if (field) {
                 size_t size = 0;
@@ -721,19 +744,316 @@ bool ReadCharacterHidden(void* entity) {
                 }
             }
         }
-        if (cacheCount < cache.size()) cache[cacheCount++] = {klass, offset};
+        if (cacheCount < cache.size()) cache[cacheCount++] = {klass, propHash, offset};
     }
     if (offset == 0) return false;
     void* hiddenModel = nullptr;
-    if (!il2cpp::SafeReadPtr(static_cast<const uint8_t*>(entity) + offset, &hiddenModel) || !hiddenModel)
+    if (!il2cpp::SafeReadPtr(static_cast<const uint8_t*>(owner) + offset, &hiddenModel) || !hiddenModel)
         return false;
-    uint8_t hidden = 0;
-    if (il2cpp::SafeRead<uint8_t>(hiddenModel, 0x10, &hidden)) return hidden != 0;
+    il2cpp::Il2CppClass* hmClass = nullptr;
+    if (il2cpp::SafeReadPtr(hiddenModel, reinterpret_cast<void**>(&hmClass)) && hmClass &&
+        il2cpp::g_api.class_get_field_from_name && il2cpp::g_api.field_get_offset) {
+        struct FieldOffsetCache { il2cpp::Il2CppClass* klass; uint32_t offset; bool known; };
+        static std::array<FieldOffsetCache, 16> hmCache{};
+        static size_t hmCount = 0;
+        static uintptr_t hmBase = 0;
+        if (hmBase != il2cpp::g_api.base) { hmBase = il2cpp::g_api.base; hmCount = 0; }
+        uint32_t hmOffset = 0;
+        bool hmKnown = false;
+        for (size_t i = 0; i < hmCount; ++i) {
+            if (hmCache[i].klass == hmClass) { hmOffset = hmCache[i].offset; hmKnown = true; break; }
+        }
+        if (!hmKnown) {
+            il2cpp::FieldInfo* isHiddenField = nullptr;
+            il2cpp::RunGuarded([&]() {
+                isHiddenField = il2cpp::g_api.class_get_field_from_name(hmClass, RR_S("IsHidden"));
+            });
+            if (isHiddenField) {
+                size_t sz = 0;
+                if (il2cpp::RunGuarded([&]() { sz = il2cpp::g_api.field_get_offset(isHiddenField); }) &&
+                    sz >= 0x10 && sz < 0x100) {
+                    hmOffset = static_cast<uint32_t>(sz);
+                }
+            }
+            if (hmCount < hmCache.size()) hmCache[hmCount++] = {hmClass, hmOffset, true};
+        }
+        if (hmOffset >= 0x10) {
+            uint8_t hidden = 0;
+            return il2cpp::SafeRead<uint8_t>(hiddenModel, hmOffset, &hidden) && hidden != 0;
+        }
+    }
     bool flag = false;
     const auto* method = FindObjectMethod(hiddenModel, RR_S("get_IsHidden"), 0);
     using Fn = bool (*)(void*, const void*);
     auto function = reinterpret_cast<Fn>(il2cpp::GetMethodPointer(method));
-    return function && il2cpp::RunGuarded([&]() { flag = function(hiddenModel, method); }) && flag;
+    if (function) {
+        return il2cpp::RunGuarded([&]() { flag = function(hiddenModel, method); }) && flag;
+    }
+    return TryInvokePrimitiveGetter<bool>(hiddenModel, flag) && flag;
+}
+
+// Hidden state lives on CharacterClientModel.<IsHiddenModel>k__BackingField (0xb0)
+// and on server BattleCharacterPrivateModel.<HideObjectStateModel>k__BackingField (0x270).
+// Also check direct <IsHiddenModel> on entity for synthetic runtime doubles.
+bool TryInvokeIntGetter(void* object, const char* methodName, const char* ifaceName,
+                        uint32_t ifaceSlot, int32_t& outVal) {
+    if (!object || !methodName) return false;
+    const auto* method = FindObjectMethod(object, methodName, 0);
+    void* fn = il2cpp::GetMethodPointer(method);
+    if (!fn && ifaceName && *ifaceName) {
+        il2cpp::GetInterfaceMethodSlot(object, ifaceName, ifaceSlot, &fn, &method);
+    }
+    if (!fn) return false;
+    using FnInt = int32_t (*)(void*, const void*);
+    int32_t value = 0;
+    if (!il2cpp::RunGuarded([&]() { value = reinterpret_cast<FnInt>(fn)(object, method); })) {
+        return false;
+    }
+    outVal = value;
+    return true;
+}
+
+bool TryInvokePointerGetter(void* object, const char* methodName, void*& outPtr) {
+    outPtr = nullptr;
+    if (!object || !methodName) return false;
+    const auto* method = FindObjectMethod(object, methodName, 0);
+    void* fn = il2cpp::GetMethodPointer(method);
+    if (!fn) return false;
+    using FnPtr = void* (*)(void*, const void*);
+    void* value = nullptr;
+    if (!il2cpp::RunGuarded([&]() { value = reinterpret_cast<FnPtr>(fn)(object, method); })) {
+        return false;
+    }
+    outPtr = value;
+    return value != nullptr;
+}
+
+void EnsureHideObjectsRefreshed(void* battleEntities) {
+    if (g_hideObjectsRefreshed) return;
+    g_hideObjectsRefreshed = true;
+    g_hideObjects.clear();
+    if (!battleEntities || !il2cpp::g_api.initialized) return;
+
+    void* worldEntities = nullptr;
+    if (!ReadOptionalInstancePointer(battleEntities, RR_S("<WorldEntitiesModel>k__BackingField"), &worldEntities) ||
+        !worldEntities) {
+        TryInvokePointerGetter(battleEntities, RR_S("get_WorldEntitiesModel"), worldEntities);
+    }
+    if (!worldEntities) return;
+
+    void* hideDict = nullptr;
+    if (!ReadOptionalInstancePointer(worldEntities, RR_S("<HideObjects>k__BackingField"), &hideDict) || !hideDict) {
+        TryInvokePointerGetter(worldEntities, RR_S("get_HideObjects"), hideDict);
+    }
+    if (!hideDict) return;
+
+    void* entries = nullptr;
+    int32_t count = 0;
+    if (!il2cpp::SafeReadPtr(static_cast<const uint8_t*>(hideDict) + offsets::field::Dict_Entries, &entries) ||
+        !entries ||
+        !il2cpp::SafeRead<int32_t>(hideDict, offsets::field::Dict_Count, &count) ||
+        count <= 0 || count > 4096) {
+        return;
+    }
+
+    size_t length = 0;
+    if (!il2cpp::SafeRead<size_t>(entries, offsets::field::Array_Length, &length) ||
+        length < static_cast<size_t>(count) || length > 8192) {
+        return;
+    }
+
+    const auto* data = static_cast<const uint8_t*>(entries) + offsets::field::Array_Data;
+    for (size_t i = 0; i < length; ++i) {
+        const auto* entry = data + i * offsets::field::DictIntObj_Stride;
+        int32_t hash = -1;
+        int32_t cabinetId = 0;
+        void* hideObj = nullptr;
+        if (!il2cpp::SafeRead<int32_t>(entry, offsets::field::DictIntObj_EntryHash, &hash) || hash < 0 ||
+            !il2cpp::SafeRead<int32_t>(entry, offsets::field::DictIntObj_EntryKey, &cabinetId) ||
+            !il2cpp::SafeReadPtr(entry + offsets::field::DictIntObj_EntryValue, &hideObj) || !hideObj) {
+            continue;
+        }
+
+        int32_t occupantId = -1;
+        if (!TryInvokeIntGetter(hideObj, RR_S("get_EntityId"), nullptr, 0, occupantId)) {
+            il2cpp::ReadInstanceField<int32_t>(hideObj, RR_S("<EntityId>k__BackingField"), &occupantId);
+        }
+
+        void* desc = nullptr;
+        if (!ReadOptionalInstancePointer(hideObj, RR_S("<Description>k__BackingField"), &desc) || !desc) {
+            TryInvokePointerGetter(hideObj, RR_S("get_Description"), desc);
+        }
+
+        Vec3 pos{};
+        bool hasPos = false;
+        if (desc) {
+            if (il2cpp::ReadInstanceField<Vec3>(desc, RR_S("<Position>k__BackingField"), &pos) &&
+                FiniteVec(pos)) {
+                hasPos = true;
+            } else if (il2cpp::ReadInstanceField<Vec3>(desc, RR_S("<InteractPoint>k__BackingField"), &pos) &&
+                       FiniteVec(pos)) {
+                hasPos = true;
+            }
+        }
+
+        if (hasPos || occupantId > 0) {
+            g_hideObjects.push_back({cabinetId, occupantId, pos, hasPos});
+        }
+    }
+}
+
+void ResetHideObjectsPass() {
+    g_hideObjectsRefreshed = false;
+}
+
+bool FindOccupiedHideObjectByOccupant(int32_t occupantId, int32_t& outCabinetId, Vec3& outPos, bool& outHasPos) {
+    if (occupantId <= 0) return false;
+    for (const auto& entry : g_hideObjects) {
+        if (entry.occupantId == occupantId) {
+            outCabinetId = entry.cabinetId;
+            outPos = entry.position;
+            outHasPos = entry.hasPosition;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool FindHideObjectPosByCabinetId(int32_t cabinetId, Vec3& outPos) {
+    if (cabinetId <= 0) return false;
+    for (const auto& entry : g_hideObjects) {
+        if (entry.cabinetId == cabinetId && entry.hasPosition) {
+            outPos = entry.position;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ReadProlongedHideObject(void* serverChar, int32_t* outHideObjectEntityId) {
+    if (!serverChar) return false;
+    void* prolonged = nullptr;
+    if (!ReadOptionalInstancePointer(serverChar, RR_S("<ProlongedInteractionModel>k__BackingField"), &prolonged) ||
+        !prolonged) {
+        return false;
+    }
+
+    static uintptr_t cachedBase = 0;
+    static const il2cpp::MethodInfo* isUseHideMethod = nullptr;
+    static const il2cpp::MethodInfo* isAnyHideMethod = nullptr;
+    static ULONGLONG lastExtLookupMs = 0;
+    if (cachedBase != il2cpp::g_api.base) {
+        cachedBase = il2cpp::g_api.base;
+        isUseHideMethod = nullptr;
+        isAnyHideMethod = nullptr;
+        lastExtLookupMs = 0;
+    }
+    if (!isUseHideMethod && !isAnyHideMethod) {
+        const ULONGLONG nowMs = GetTickCount64();
+        if (lastExtLookupMs == 0 || nowMs - lastExtLookupMs >= 1000) {
+            lastExtLookupMs = nowMs;
+            if (auto* extCls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"),
+                                                 RR_S("ProlongedInteractionExtensions"))) {
+                isUseHideMethod = il2cpp::FindMethod(extCls, RR_S("IsUseHideObjectInProcess"), 1);
+                isAnyHideMethod = il2cpp::FindMethod(extCls, RR_S("IsAnyHideObjectInProcess"), 1);
+            }
+        }
+    }
+
+    bool active = false;
+    bool checked = false;
+    using FnExtBool = bool (*)(void*, const void*);
+    if (isUseHideMethod) {
+        if (auto fn = reinterpret_cast<FnExtBool>(il2cpp::GetMethodPointer(isUseHideMethod))) {
+            checked = il2cpp::RunGuarded([&]() { active = fn(prolonged, isUseHideMethod); });
+        }
+    } else if (isAnyHideMethod) {
+        if (auto fn = reinterpret_cast<FnExtBool>(il2cpp::GetMethodPointer(isAnyHideMethod))) {
+            checked = il2cpp::RunGuarded([&]() { active = fn(prolonged, isAnyHideMethod); });
+        }
+    }
+
+    if (!checked) {
+        using FnBool = bool (*)(void*, const void*);
+        const auto* mUse = FindObjectMethod(prolonged, RR_S("IsUseHideObjectInProcess"), 0);
+        if (!mUse) mUse = FindObjectMethod(prolonged, RR_S("get_IsUseHideObjectInProcess"), 0);
+        if (mUse) {
+            if (auto fn = reinterpret_cast<FnBool>(il2cpp::GetMethodPointer(mUse))) {
+                checked = il2cpp::RunGuarded([&]() { active = fn(prolonged, mUse); });
+            }
+        }
+    }
+
+    if (!checked) {
+        uint8_t flag = 0;
+        if (il2cpp::ReadInstanceField<uint8_t>(prolonged, RR_S("<IsUseHideObject>k__BackingField"), &flag) &&
+            flag != 0) {
+            active = true;
+        }
+    }
+
+    if (!active) return false;
+    if (outHideObjectEntityId) {
+        int32_t cabId = 0;
+        if (!TryInvokeIntGetter(prolonged, RR_S("get_EntityId"), nullptr, 0, cabId)) {
+            il2cpp::ReadInstanceField<int32_t>(prolonged, RR_S("<EntityId>k__BackingField"), &cabId);
+        }
+        if (cabId > 0) *outHideObjectEntityId = cabId;
+    }
+    return true;
+}
+
+bool ReadCharacterHidden(void* entity, void* serverChar, int32_t* outHideObjectEntityId = nullptr) {
+    if (!entity && !serverChar) return false;
+    void* clientModel = nullptr;
+    if (entity && ReadOptionalInstancePointer(entity, RR_S("<ClientModel>k__BackingField"), &clientModel) &&
+        clientModel && ReadHiddenModelFlag(clientModel, RR_S("<IsHiddenModel>k__BackingField"))) {
+        return true;
+    }
+    if (entity && ReadHiddenModelFlag(entity, RR_S("<IsHiddenModel>k__BackingField"))) {
+        return true;
+    }
+    void* privModel = nullptr;
+    if (serverChar && ReadOptionalInstancePointer(serverChar, RR_S("<PrivateModel>k__BackingField"), &privModel) &&
+        privModel) {
+        void* hideState = nullptr;
+        if (ReadOptionalInstancePointer(privModel, RR_S("<HideObjectStateModel>k__BackingField"), &hideState) && hideState) {
+            bool flag = false;
+            const auto* mHidden = FindObjectMethod(hideState, RR_S("get_IsHidden"), 0);
+            using FnBool = bool (*)(void*, const void*);
+            if (auto fn = reinterpret_cast<FnBool>(il2cpp::GetMethodPointer(mHidden))) {
+                if (il2cpp::RunGuarded([&]() { flag = fn(hideState, mHidden); }) && flag) {
+                    int32_t hideId = 0;
+                    if (outHideObjectEntityId &&
+                        TryInvokeIntGetter(hideState, RR_S("get_HideObjectEntityId"), nullptr, 0, hideId) &&
+                        hideId > 0) {
+                        *outHideObjectEntityId = hideId;
+                    }
+                    return true;
+                }
+            }
+            int32_t hideId = 0;
+            if (TryInvokeIntGetter(hideState, RR_S("get_HideObjectEntityId"), nullptr, 0, hideId) && hideId > 0) {
+                if (outHideObjectEntityId) *outHideObjectEntityId = hideId;
+                return true;
+            }
+        }
+    }
+    if (serverChar) {
+        void* stateModel = nullptr;
+        if (ReadOptionalInstancePointer(serverChar, RR_S("<StateModel>k__BackingField"), &stateModel) && stateModel) {
+            int32_t state = 0;
+            // BattleCharacterState: 3 = Hidden (matches IsHiddenFromPlayer).
+            if (TryInvokeIntGetter(stateModel, RR_S("get_Value"), RR_S("IBattleCharacterStateModel"), 0, state) &&
+                state == 3) {
+                return true;
+            }
+        }
+        if (ReadProlongedHideObject(serverChar, outHideObjectEntityId)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ReadCharacterHealth(void* battleChar, int32_t& outHealth, int32_t& outMaxHealth) {
@@ -775,9 +1095,29 @@ bool ReadCharacterIsCrouching(void* battleChar) {
 
 bool ReadCharacterPos(void* battleChar, Vec3& outPos) {
     void* tr = nullptr;
-    if (!il2cpp::ReadInstancePointer(battleChar, RR_S("<Transform>k__BackingField"), &tr) || !tr)
-        return false;
-    return il2cpp::ReadTransformPos(tr, outPos);
+    if (il2cpp::ReadInstancePointer(battleChar, RR_S("<Transform>k__BackingField"), &tr) && tr &&
+        il2cpp::ReadTransformPos(tr, outPos)) {
+        return true;
+    }
+    void* repTr = nullptr;
+    if (ReadOptionalInstancePointer(battleChar, RR_S("<ReplicatedTransform>k__BackingField"), &repTr) && repTr) {
+        Vec3 pos{};
+        if (il2cpp::SafeRead<Vec3>(repTr, offsets::field::ReplicatedTransform_Position, &pos) &&
+            std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z)) {
+            outPos = pos;
+            return true;
+        }
+    }
+    void* lastPos = nullptr;
+    if (ReadOptionalInstancePointer(battleChar, RR_S("<LastPositionModel>k__BackingField"), &lastPos) && lastPos) {
+        Vec3 pos{};
+        if (il2cpp::SafeRead<Vec3>(lastPos, offsets::field::LastPosition_X, &pos) &&
+            std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z)) {
+            outPos = pos;
+            return true;
+        }
+    }
+    return false;
 }
 
 struct CameraProjection {
@@ -1068,6 +1408,11 @@ void UnhookProtectedFeatures() {
         weapon::ShutdownOnMainThread();
         g_weaponSpreadHooked = false;
     }
+    if (g_tracerHooked) {
+        hooks::RemovePointerHooksForDetour(reinterpret_cast<void*>(&Hook_PlayerBulletTrailUpdate));
+        oPlayerBulletTrailUpdate = nullptr;
+        g_tracerHooked = false;
+    }
     g_status.aimHooksActive = aim_control::GetDiagnostics().hooked || silent_aim::GetDiagnostics().hooked;
 }
 
@@ -1081,7 +1426,8 @@ void SyncProtectedHooks() {
         (g_cfg.noRecoil ? 1u : 0u) |
         (g_cfg.noSpread ? 2u : 0u) |
         (g_cfg.aimbotEnabled ? 4u : 0u) |
-        (g_cfg.silentAimEnabled ? 8u : 0u);
+        (g_cfg.silentAimEnabled ? 8u : 0u) |
+        (g_cfg.tracerEnabled ? 16u : 0u);
     const ULONGLONG nowMs = GetTickCount64();
     const bool newlyEnabled = (mask & ~s_lastMask) != 0;
     s_lastMask = mask;
@@ -1093,6 +1439,7 @@ void SyncProtectedHooks() {
         g_camShotHooked = false;
         g_spreadHooked = false;
         g_weaponSpreadHooked = false;
+        g_tracerHooked = false;
     }
 
     if (!g_cfg.noRecoil && (g_recoilHooked || g_opticsHooked || g_camShotHooked)) {
@@ -1113,6 +1460,11 @@ void SyncProtectedHooks() {
         weapon::ShutdownOnMainThread();
         g_weaponSpreadHooked = false;
     }
+    if (!g_cfg.tracerEnabled && g_tracerHooked) {
+        hooks::RemovePointerHooksForDetour(reinterpret_cast<void*>(&Hook_PlayerBulletTrailUpdate));
+        oPlayerBulletTrailUpdate = nullptr;
+        g_tracerHooked = false;
+    }
     if (!g_cfg.aimbotEnabled && aim_control::GetDiagnostics().hooked) {
         aim_control::Unhook();
     }
@@ -1123,11 +1475,12 @@ void SyncProtectedHooks() {
     const bool needInstall =
         (g_cfg.noRecoil && (!g_recoilHooked || !g_opticsHooked || !g_camShotHooked)) ||
         (g_cfg.noSpread && (!g_spreadHooked || !g_weaponSpreadHooked)) ||
+        (g_cfg.tracerEnabled && !g_tracerHooked) ||
         (g_cfg.aimbotEnabled && !aim_control::GetDiagnostics().hooked) ||
         (g_cfg.silentAimEnabled && !silent_aim::GetDiagnostics().hooked);
     if (needInstall && (newlyEnabled || s_lastRetryMs == 0 || nowMs - s_lastRetryMs >= 500)) {
         s_lastRetryMs = nowMs;
-        auto* iUpdater = (g_cfg.noRecoil || g_cfg.noSpread)
+        auto* iUpdater = (g_cfg.noRecoil || g_cfg.noSpread || g_cfg.tracerEnabled)
             ? il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater")) : nullptr;
         if (g_cfg.noRecoil) {
             if (!g_recoilHooked) {
@@ -1160,6 +1513,12 @@ void SyncProtectedHooks() {
                 g_weaponSpreadHooked = weapon::Initialize();
             }
         }
+        if (g_cfg.tracerEnabled && !g_tracerHooked) {
+            g_tracerHooked = HookUpdaterClass(
+                iUpdater, RR_S("Game.Battle.Entities.BattleCharacter.Shoot"), RR_S("PlayerBulletTrailVfxUpdater"),
+                0, reinterpret_cast<void*>(&Hook_PlayerBulletTrailUpdate),
+                reinterpret_cast<void**>(&oPlayerBulletTrailUpdate));
+        }
         if (g_cfg.aimbotEnabled && !aim_control::GetDiagnostics().hooked) {
             aim_control::Initialize();
         }
@@ -1169,7 +1528,7 @@ void SyncProtectedHooks() {
     }
 
     g_status.aimHooksActive = g_recoilHooked || g_opticsHooked || g_camShotHooked ||
-                              g_spreadHooked || g_weaponSpreadHooked ||
+                              g_spreadHooked || g_weaponSpreadHooked || g_tracerHooked ||
                               aim_control::GetDiagnostics().hooked ||
                               silent_aim::GetDiagnostics().hooked;
 }
@@ -1187,6 +1546,7 @@ bool Initialize() {
         g_camShotHooked = false;
         g_spreadHooked = false;
         g_weaponSpreadHooked = false;
+        g_tracerHooked = false;
     }
 
     auto* iUpdater = il2cpp::FindClassAnyImage(RR_S("Core.Updater"), RR_S("IUpdater"));
@@ -1216,12 +1576,20 @@ bool Initialize() {
             reinterpret_cast<void**>(&oFakeSpreadUpdate));
     }
 
+    if (!g_tracerHooked) {
+        g_tracerHooked = HookUpdaterClass(
+            iUpdater, RR_S("Game.Battle.Entities.BattleCharacter.Shoot"), RR_S("PlayerBulletTrailVfxUpdater"),
+            0, reinterpret_cast<void*>(&Hook_PlayerBulletTrailUpdate),
+            reinterpret_cast<void**>(&oPlayerBulletTrailUpdate));
+    }
+
     g_weaponSpreadHooked = weapon::Initialize() || g_weaponSpreadHooked;
     const bool okAim = aim_control::Initialize();
     const bool okSilent = silent_aim::Initialize();
     const bool okFrame = frame_sync::Initialize();
     g_status.aimHooksActive = g_recoilHooked || g_opticsHooked || g_camShotHooked ||
-                              g_spreadHooked || g_weaponSpreadHooked || okAim || okSilent || okFrame;
+                              g_spreadHooked || g_weaponSpreadHooked || g_tracerHooked ||
+                              okAim || okSilent || okFrame;
     return g_status.aimHooksActive;
 }
 
@@ -1230,19 +1598,15 @@ uint64_t g_collectPass = 0;
 // ---------------------------------------------------------------------------
 // Live bullet traces
 //
-// Every BattleCharacterModel owns the same two replication models the game's
-// own BulletTrailVfxUpdaters read: <ShotArgsModel> (confirmed shot origin and
-// aim direction) and <ShotResultModel> (per-pellet impact results keyed by
-// TargetTickIndex). Polling those models gives real shot -> impact lines
-// without touching any managed event callback or hook.
-//
-// ShotResult is an unboxed struct array in the installed build: stride 0x44,
-// HasContact at +0x00, ContactPosition at +0x18, ShotDirection at +0x30. The
-// field layout is matched to PlayerBulletTrailVfxUpdater.GetEndPosition
-// (GameAssembly RVA 0xBF1D50) which reads the same offsets.
-constexpr size_t kMaxLiveTracers = 128;
+// Captured both right as PlayerBulletTrailVfxUpdater::Update() runs (before
+// ShotResultModel.Clear() can reset HasResult) and via polling in
+// ObserveTracers() as fallback. Segments are stored in 3D world space and
+// projected every frame with the current camera matrix.
+// ---------------------------------------------------------------------------
+constexpr size_t kMaxLiveTracers = 96;
 struct LiveTracer {
-    float x1 = 0.0f, y1 = 0.0f, x2 = 0.0f, y2 = 0.0f;
+    Vec3 start{};
+    Vec3 end{};
     double born = 0.0;
 };
 std::mutex g_tracerMutex;
@@ -1251,6 +1615,8 @@ size_t g_liveTracerCount = 0;
 size_t g_liveTracerNext = 0;
 int g_tracerScreenWidth = 0;
 int g_tracerScreenHeight = 0;
+CameraProjection g_tracerProjection{};
+bool g_hasTracerProjection = false;
 
 struct TracerActor {
     void* entity = nullptr;
@@ -1269,6 +1635,7 @@ void ResetTracerState() {
     std::lock_guard<std::mutex> lock(g_tracerMutex);
     g_liveTracerCount = 0;
     g_liveTracerNext = 0;
+    g_hasTracerProjection = false;
 }
 
 bool EnsureTracerScreen(int width, int height) {
@@ -1284,13 +1651,14 @@ bool EnsureTracerScreen(int width, int height) {
     return true;
 }
 
-void AddLiveTracer(float x1, float y1, float x2, float y2, double born) {
-    if (!std::isfinite(x1) || !std::isfinite(y1) || !std::isfinite(x2) || !std::isfinite(y2)) return;
-    if (std::fabs(x2 - x1) + std::fabs(y2 - y1) < 1.0f) return;
+void AddLiveTracer3D(const Vec3& start, const Vec3& end, double born) {
+    const float dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
+    const float distSq = dx * dx + dy * dy + dz * dz;
+    if (!std::isfinite(distSq) || distSq < 0.25f || distSq > 4'000'000.0f) return;
     std::lock_guard<std::mutex> lock(g_tracerMutex);
     LiveTracer& slot = g_liveTracerNext < kMaxLiveTracers
         ? g_liveTracers[g_liveTracerNext++] : g_liveTracers[(g_liveTracerNext++) % kMaxLiveTracers];
-    slot = {x1, y1, x2, y2, born};
+    slot = {start, end, born};
     if (g_liveTracerCount < kMaxLiveTracers) ++g_liveTracerCount;
 }
 
@@ -1500,12 +1868,9 @@ bool SeedTracerActor(void* characterModel, TracerActor& actor, double now) {
     return true;
 }
 
-void ObserveTracerModel(void* characterModel, const CameraProjection& projection,
-                        TracerActor& actor, double now) {
-    if (!characterModel) return;
-    void* resultModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotResultModel>k__BackingField"), &resultModel) ||
-        !resultModel) return;
+void EmitShotResultTracers(void* resultModel, void* argsModel, void* trailUpdaterOpt,
+                           TracerActor& actor, double now) {
+    if (!resultModel) return;
     bool hasResult = false;
     if (!il2cpp::ReadInstanceField<bool>(resultModel, RR_S("<HasResult>k__BackingField"), &hasResult)) return;
     if (!hasResult) {
@@ -1515,15 +1880,26 @@ void ObserveTracerModel(void* characterModel, const CameraProjection& projection
     int64_t tick = 0;
     if (!il2cpp::ReadInstanceField<int64_t>(resultModel, RR_S("<TargetTickIndex>k__BackingField"), &tick)) return;
     if (actor.hasResult && actor.tick == tick) return;
+    actor.seeded = true;
     actor.hasResult = true;
     actor.tick = tick;
     actor.seen = now;
 
-    void* argsModel = nullptr;
-    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotArgsModel>k__BackingField"), &argsModel) ||
-        !argsModel) return;
     Vec3 origin{};
-    if (!ReadShotArgsPosition(argsModel, origin)) return;
+    bool haveOrigin = argsModel && ReadShotArgsPosition(argsModel, origin);
+    if (!haveOrigin && trailUpdaterOpt) {
+        if (const auto* mStart = FindObjectMethod(trailUpdaterOpt, RR_S("GetStartPosition"), 0)) {
+            if (auto fn = reinterpret_cast<Vec3 (*)(void*, const void*)>(il2cpp::GetMethodPointer(mStart))) {
+                Vec3 pos{};
+                if (il2cpp::RunGuarded([&]() { pos = fn(trailUpdaterOpt, mStart); }) &&
+                    std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z)) {
+                    origin = pos;
+                    haveOrigin = true;
+                }
+            }
+        }
+    }
+    if (!haveOrigin) return;
 
     void* results = nullptr;
     if (!il2cpp::ReadInstancePointer(resultModel, RR_S("<ShotResult>k__BackingField"), &results) || !results) return;
@@ -1552,13 +1928,40 @@ void ObserveTracerModel(void* characterModel, const CameraProjection& projection
             const float range = weaponRange / lengthScale;
             end = {origin.x + direction.x * range, origin.y + direction.y * range, origin.z + direction.z * range};
         }
-        const float dx = end.x - origin.x, dy = end.y - origin.y, dz = end.z - origin.z;
-        const float distanceSq = dx * dx + dy * dy + dz * dz;
-        if (!std::isfinite(distanceSq) || distanceSq < 0.25f || distanceSq > 4'000'000.0f) continue;
-        float x1 = 0.0f, y1 = 0.0f, x2 = 0.0f, y2 = 0.0f;
-        if (!ProjectTracerSegment(projection, origin, end, x1, y1, x2, y2)) continue;
-        AddLiveTracer(x1, y1, x2, y2, now);
+        AddLiveTracer3D(origin, end, now);
     }
+}
+
+void Hook_PlayerBulletTrailUpdate(void* updater, const void* method) {
+    if (g_cfg.tracerEnabled && !g_unloadRequested.load(std::memory_order_acquire) &&
+        updater && g_status.hasLocalPlayer && g_status.playerEntity && g_status.battleCharacter) {
+        void* resultModel = nullptr;
+        void* localResultModel = nullptr;
+        if (ReadOptionalInstancePointer(updater, RR_S("_shotResultModel"), &resultModel) && resultModel &&
+            ReadOptionalInstancePointer(g_status.battleCharacter, RR_S("<ShotResultModel>k__BackingField"), &localResultModel) &&
+            resultModel == localResultModel) {
+            void* argsModel = nullptr;
+            ReadOptionalInstancePointer(updater, RR_S("_shotArgs"), &argsModel);
+            const double now = NowSeconds();
+            if (TracerActor* actor = AcquireLocalTracerActor(g_status.playerEntity, now)) {
+                EmitShotResultTracers(resultModel, argsModel, updater, *actor, now);
+            }
+        }
+    }
+    if (oPlayerBulletTrailUpdate) oPlayerBulletTrailUpdate(updater, method);
+}
+
+void ObserveTracerModel(void* characterModel, const CameraProjection&,
+                        TracerActor& actor, double now) {
+    if (!characterModel) return;
+    void* resultModel = nullptr;
+    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotResultModel>k__BackingField"), &resultModel) ||
+        !resultModel) return;
+    void* argsModel = nullptr;
+    if (!il2cpp::ReadInstancePointer(characterModel, RR_S("<ShotArgsModel>k__BackingField"), &argsModel)) {
+        argsModel = nullptr;
+    }
+    EmitShotResultTracers(resultModel, argsModel, nullptr, actor, now);
 }
 
 void ObserveTracers(const CameraProjection& projection, void* entity, void* localModel) {
@@ -1590,6 +1993,8 @@ void DrawLiveTracers() {
     const int h = renderer::GetScreenHeight();
     std::array<LiveTracer, kMaxLiveTracers> snapshot{};
     size_t snapshotCount = 0;
+    CameraProjection projection{};
+    bool hasProjection = false;
     {
         std::lock_guard<std::mutex> lock(g_tracerMutex);
         if (g_liveTracerCount == 0) return;
@@ -1600,9 +2005,12 @@ void DrawLiveTracers() {
             g_liveTracerNext = 0;
             return;
         }
+        projection = g_tracerProjection;
+        hasProjection = g_hasTracerProjection;
         snapshotCount = (std::min)(g_liveTracerCount, kMaxLiveTracers);
         for (size_t i = 0; i < snapshotCount; ++i) snapshot[i] = g_liveTracers[i];
     }
+    if (!hasProjection || projection.width != w || projection.height != h) return;
     const double now = NowSeconds();
     const float lifetimeMs = (std::clamp)(g_cfg.tracerLifetimeMs, 150.0f, 2000.0f);
     const float glow = (std::clamp)(g_cfg.tracerGlow, 0.0f, 100.0f) * 0.01f;
@@ -1611,6 +2019,9 @@ void DrawLiveTracers() {
         const auto& trail = snapshot[i];
         const float ageMs = static_cast<float>((now - trail.born) * 1000.0);
         if (ageMs < 0.0f || ageMs >= lifetimeMs) continue;
+        float x1 = 0.0f, y1 = 0.0f, x2 = 0.0f, y2 = 0.0f;
+        if (!ProjectTracerSegment(projection, trail.start, trail.end, x1, y1, x2, y2)) continue;
+        if (std::fabs(x2 - x1) + std::fabs(y2 - y1) < 1.0f) continue;
         const float phase = ageMs / lifetimeMs;
         const float travelMs = (std::min)(85.0f, lifetimeMs * 0.25f);
         const float head = TracerSmooth(0.2f + ageMs / travelMs);
@@ -1618,8 +2029,8 @@ void DrawLiveTracers() {
         const float fade = 1.0f - TracerSmooth((phase - 0.35f) / 0.65f);
         const float stop = head;
         if (stop <= tail || fade <= 0.0f) continue;
-        const float dx = trail.x2 - trail.x1;
-        const float dy = trail.y2 - trail.y1;
+        const float dx = x2 - x1;
+        const float dy = y2 - y1;
         const float shift = g_cfg.tracerColorMode == 1 ? 0.0f
             : ageMs * 0.36f * (std::clamp)(g_cfg.tracerColorSpeed, 0.0f, 3.0f);
         const auto tint = [&](float t) {
@@ -1627,25 +2038,25 @@ void DrawLiveTracers() {
             const float alpha = fade * TracerSmooth((t - tail) * 8.0f);
             return appearance::Hsv(hue, 0.82f, 1.0f, static_cast<int>(255.0f * alpha));
         };
-        constexpr int steps = 24;
+        constexpr int steps = 8;
         float previous = tail;
         uint32_t color = tint(previous);
         for (int s = 1; s <= steps; ++s) {
             const float t = tail + (stop - tail) * (static_cast<float>(s) / steps);
             const uint32_t next = tint(t);
-            renderer::DrawGlowLine(trail.x1 + dx * previous, trail.y1 + dy * previous,
-                trail.x1 + dx * t, trail.y1 + dy * t, width, color, next, glow);
+            renderer::DrawGlowLine(x1 + dx * previous, y1 + dy * previous,
+                x1 + dx * t, y1 + dy * t, width, color, next, glow);
             previous = t;
             color = next;
         }
-        const float hx = trail.x1 + dx * stop, hy = trail.y1 + dy * stop;
+        const float hx = x1 + dx * stop, hy = y1 + dy * stop;
         const int alpha = static_cast<int>(color >> 24);
         if (glow > 0.0f) {
             renderer::DrawCircleFilled(hx, hy, width * 1.8f,
-                appearance::WithAlpha(color, static_cast<int>(alpha * glow * 0.4f)), 24);
+                appearance::WithAlpha(color, static_cast<int>(alpha * glow * 0.4f)), 16);
         }
         renderer::DrawCircleFilled(hx, hy, width * 0.72f,
-            renderer::PackColor(248, 249, 255, static_cast<uint8_t>(std::clamp(alpha, 0, 255))), 20);
+            renderer::PackColor(248, 249, 255, static_cast<uint8_t>(std::clamp(alpha, 0, 255))), 12);
     }
 }
 
@@ -1672,14 +2083,33 @@ static void CollectTargets(bool renderAligned) {
     if (!playerClass) playerClass = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.Player"), RR_S("PlayerEntityModel"));
     if (!characterClass) characterClass = il2cpp::FindClass(RR_S("Battle.dll"), RR_S("Game.Battle.EntityModel.BattleCharacter"), RR_S("BattleCharacterEntityModel"));
 
+    const DWORD mainTid = g_status.mainThreadId.load(std::memory_order_acquire);
+    const bool allowMainThreadApis = !g_cfg.protectedLaunch || (mainTid != 0 && mainTid == GetCurrentThreadId());
+
     void* dictionary = nullptr;
     void* entries = nullptr;
     int32_t count = 0;
     uint32_t capacity = 0;
-    if (!il2cpp::ReadInstancePointer(g_status.battleEntities, RR_S("_models"), &dictionary) || !dictionary ||
-        !il2cpp::SafeReadPtr(static_cast<const uint8_t*>(dictionary) + offsets::field::Dict_Entries, &entries) || !entries ||
-        !il2cpp::SafeRead<int32_t>(dictionary, offsets::field::Dict_Count, &count) || count <= 0 ||
-        !il2cpp::SafeRead<uint32_t>(entries, offsets::field::Array_Length, &capacity) || capacity == 0) {
+    const bool hasEntities =
+        il2cpp::ReadInstancePointer(g_status.battleEntities, RR_S("_models"), &dictionary) && dictionary &&
+        il2cpp::SafeReadPtr(static_cast<const uint8_t*>(dictionary) + offsets::field::Dict_Entries, &entries) && entries &&
+        il2cpp::SafeRead<int32_t>(dictionary, offsets::field::Dict_Count, &count) && count > 0 &&
+        il2cpp::SafeRead<uint32_t>(entries, offsets::field::Array_Length, &capacity) && capacity > 0;
+
+    bool hasOccupiedHideObjects = false;
+    if (!hasEntities && allowMainThreadApis && g_cfg.espEnabled) {
+        EnsureHideObjectsRefreshed(g_status.battleEntities);
+        for (const auto& cab : g_hideObjects) {
+            if (cab.occupantId > 0 && cab.occupantId != g_status.playerEntityId &&
+                cab.hasPosition && FiniteVec(cab.position)) {
+                hasOccupiedHideObjects = true;
+                break;
+            }
+        }
+        if (!hasOccupiedHideObjects) ResetHideObjectsPass();
+    }
+
+    if (!hasEntities && !hasOccupiedHideObjects) {
         ClearTargets(aim_control::State::EntitiesUnavailable);
         return;
     }
@@ -1707,7 +2137,12 @@ static void CollectTargets(bool renderAligned) {
     g_workTargets.reserve(esp::kMaxTargets);
     g_previousTargets.reserve(esp::kMaxTargets);
 
-    if (entries != g_candidateEntries || count != g_candidateCount ||
+    if (!hasEntities) {
+        g_candidates.clear();
+        g_candidateEntries = entries;
+        g_candidateCount = count;
+        g_candidateCapacity = capacity;
+    } else if (entries != g_candidateEntries || count != g_candidateCount ||
         capacity != g_candidateCapacity || now >= g_nextDiscovery) {
         g_candidates.clear();
         g_candidateEntries = entries;
@@ -1735,6 +2170,19 @@ static void CollectTargets(bool renderAligned) {
     const auto projection = ReadProjection(g_status.mainCamera, width, height, renderAligned);
     acquisition.candidates = static_cast<uint32_t>(g_candidates.size());
 
+    {
+        std::lock_guard<std::mutex> lock(g_tracerMutex);
+        if (g_tracerScreenWidth != 0 &&
+            (g_tracerScreenWidth != projection.width || g_tracerScreenHeight != projection.height)) {
+            g_liveTracerCount = 0;
+            g_liveTracerNext = 0;
+        }
+        g_tracerScreenWidth = projection.width;
+        g_tracerScreenHeight = projection.height;
+        g_tracerProjection = projection;
+        g_hasTracerProjection = true;
+    }
+
     const auto changed = [](float first, float second) {
         return std::fabs(first - second) > esp::kProjectionChangeEpsilon;
     };
@@ -1759,9 +2207,6 @@ static void CollectTargets(bool renderAligned) {
     g_projectionNativeWidth = projection.nativeWidth;
     g_projectionNativeHeight = projection.nativeHeight;
     g_projectionHistory = true;
-
-    const DWORD mainTid = g_status.mainThreadId.load(std::memory_order_acquire);
-    const bool allowMainThreadApis = !g_cfg.protectedLaunch || (mainTid != 0 && mainTid == GetCurrentThreadId());
 
     if (g_cfg.tracerEnabled) {
         if (allowMainThreadApis && g_status.playerEntity && g_status.battleCharacter) {
@@ -1881,13 +2326,50 @@ static void CollectTargets(bool renderAligned) {
         if (duplicate) continue;
         if (seenCount < seenSources.size()) seenSources[seenCount++] = sourceKey;
 
+        if (allowMainThreadApis) EnsureHideObjectsRefreshed(g_status.battleEntities);
+        int32_t earlyEntityId = 0;
+        const bool hasEarlyEntityId = allowMainThreadApis &&
+            il2cpp::ReadInstanceField<int32_t>(character, RR_S("<Id>k__BackingField"), &earlyEntityId) &&
+            earlyEntityId > 0;
+        int32_t occupiedCabinetId = 0;
+        Vec3 occupiedCabinetPos{};
+        bool hasOccupiedCabinetPos = false;
+        const bool inOccupiedCabinet = hasEarlyEntityId &&
+            FindOccupiedHideObjectByOccupant(earlyEntityId, occupiedCabinetId, occupiedCabinetPos, hasOccupiedCabinetPos);
+        int32_t prolongedCabinetId = 0;
+
         pose::Pose characterPose{};
-        const bool poseOk = allowMainThreadApis &&
+        const bool hiddenActor = allowMainThreadApis &&
+            (ReadCharacterHidden(candidate.entity, character, &prolongedCabinetId) || inOccupiedCabinet);
+        const bool poseOk = !hiddenActor && allowMainThreadApis &&
             pose::Read(poseFrame, candidate.entity, candidate.player, character, characterPose, false);
-        const bool hiddenActor = allowMainThreadApis && ReadCharacterHidden(candidate.entity);
         if (!poseOk || hiddenActor) {
             Vec3 serverRoot{};
-            if (ReadCharacterPos(character, serverRoot)) {
+            bool haveServerRoot = ReadCharacterPos(character, serverRoot);
+            if (hiddenActor) {
+                const bool serverInvalidOrOrigin = !haveServerRoot || !FiniteVec(serverRoot) ||
+                    (serverRoot.x * serverRoot.x + serverRoot.y * serverRoot.y + serverRoot.z * serverRoot.z < 0.01f);
+                Vec3 fallbackCabinetPos{};
+                bool haveCabinetPos = false;
+                if (hasOccupiedCabinetPos && FiniteVec(occupiedCabinetPos)) {
+                    fallbackCabinetPos = occupiedCabinetPos;
+                    haveCabinetPos = true;
+                } else if (prolongedCabinetId > 0 &&
+                           FindHideObjectPosByCabinetId(prolongedCabinetId, fallbackCabinetPos) &&
+                           FiniteVec(fallbackCabinetPos)) {
+                    haveCabinetPos = true;
+                }
+                if (haveCabinetPos) {
+                    const float cdx = serverRoot.x - fallbackCabinetPos.x;
+                    const float cdy = serverRoot.y - fallbackCabinetPos.y;
+                    const float cdz = serverRoot.z - fallbackCabinetPos.z;
+                    if (serverInvalidOrOrigin || (cdx * cdx + cdy * cdy + cdz * cdz > 16.0f)) {
+                        serverRoot = fallbackCabinetPos;
+                        haveServerRoot = true;
+                    }
+                }
+            }
+            if (haveServerRoot) {
                 characterPose.root = serverRoot;
                 if (hiddenActor) {
                     // View transform is moved/disabled while hidden in a hide
@@ -1985,7 +2467,7 @@ static void CollectTargets(bool renderAligned) {
             !(identity::IsCivilianRole(metadata.role) && g_cfg.silentAimIgnoreCivilians);
         if (!wantVisual && !wantAim && !wantSilent) continue;
 
-        const bool needBones = allowMainThreadApis && (wantAim || wantSilent ||
+        const bool needBones = !hiddenActor && allowMainThreadApis && (wantAim || wantSilent ||
             (wantVisual && (g_cfg.espSkeleton || g_cfg.espBoxes || g_cfg.aimbotEnabled || g_cfg.espHeadDot)));
         if (needBones) {
             pose::Pose detailedPose{};
@@ -2143,6 +2625,7 @@ item.passId = passId;
         snapshot.isTeammate = metadata.ally;
         snapshot.isDead = metadata.dead && !metadata.knocked;
         snapshot.isCrouching = metadata.crouching;
+        snapshot.isHidden = hiddenActor;
         snapshot.distanceM = distanceM;
         snapshot.footX = rootScreen.x;
         snapshot.footY = rootScreen.y;
@@ -2221,7 +2704,7 @@ item.passId = passId;
     const auto probeVisiblePoint = [&](const AimPointList& list, const aim_prediction::MotionState& motion,
                                        float leadSec, float maxLeadM, float strength, bool useAcceleration,
                                        int32_t entityId, bool requireWallCheck, const Vec3& rayOrigin, bool rayOriginValid,
-                                       Vec3& outPoint, target_visibility::Result& outResult) -> bool {
+                                       Vec3& outPoint, target_visibility::Result& outResult, size_t maxBones) -> bool {
         if (list.count == 0) {
             outResult = target_visibility::Result::Blocked;
             return false;
@@ -2236,7 +2719,8 @@ item.passId = passId;
             return false;
         }
         bool anyUnavailable = false;
-        for (size_t i = 0; i < list.count; ++i) {
+        const size_t limit = (std::min)(list.count, maxBones);
+        for (size_t i = 0; i < limit; ++i) {
             const Vec3& raw = list.points[i];
             const Vec3 led = aim_prediction::PredictPosition(raw, motion, leadSec, maxLeadM, strength, useAcceleration);
             const auto visLed = target_visibility::Check(rayOrigin, led, entityId);
@@ -2298,14 +2782,20 @@ item.passId = passId;
                     return a.score < b.score;
                 });
         }
-        for (size_t i = 0; i < aimCandidateCount; ++i) {
+        const size_t aimProbeLimit = (!g_cfg.aimRequireKey || aimSessionActive)
+            ? (std::min)(aimCandidateCount, size_t{5})
+            : (std::min)(aimCandidateCount, size_t{1});
+        for (size_t i = 0; i < aimProbeLimit; ++i) {
             const auto& cand = aimCandidates[i];
             Vec3 chosenWorld{};
             target_visibility::Result vis = target_visibility::Result::Clear;
+            const size_t boneLimit = (!g_cfg.aimRequireKey || aimSessionActive)
+                ? ((cand.isLocked || i == 0) ? cand.points.count : size_t{2})
+                : size_t{1};
             if (probeVisiblePoint(cand.points, cand.motion, aimLeadSeconds, kMaxAimLeadMeters,
                                   g_cfg.aimPredictionStrength, g_cfg.aimPredictAcceleration,
                                   cand.entityId, g_cfg.aimIgnoreBehindWalls, traceOrigin, haveTraceOrigin,
-                                  chosenWorld, vis)) {
+                                  chosenWorld, vis, boneLimit)) {
                 if (!acceptPoint(chosenWorld, cand.sampleTime, cand.passId, g_cfg.aimMaxDistance, true)) continue;
                 esp::Point chosenScreen = cand.primaryScreen;
                 if (!WorldToScreen(projection, chosenWorld, chosenScreen.x, chosenScreen.y)) {
@@ -2348,7 +2838,7 @@ item.passId = passId;
                 if (probeVisiblePoint(sw.points, sw.motion, aimLeadSeconds, kMaxAimLeadMeters,
                                       g_cfg.aimPredictionStrength, g_cfg.aimPredictAcceleration,
                                       sw.entityId, g_cfg.aimIgnoreBehindWalls, traceOrigin, haveTraceOrigin,
-                                      chosenWorld, vis)) {
+                                      chosenWorld, vis, size_t{2})) {
                     if (!acceptPoint(chosenWorld, sw.sampleTime, sw.passId, g_cfg.aimMaxDistance, true)) continue;
                     esp::Point chosenScreen = sw.primaryScreen;
                     WorldToScreen(projection, chosenWorld, chosenScreen.x, chosenScreen.y);
@@ -2372,14 +2862,16 @@ item.passId = passId;
             std::sort(silentCandidates.begin(), silentCandidates.begin() + silentCandidateCount,
                 [](const SilentCandidate& a, const SilentCandidate& b) { return a.score < b.score; });
         }
-        for (size_t i = 0; i < silentCandidateCount; ++i) {
+        const size_t silentProbeLimit = (std::min)(silentCandidateCount, size_t{4});
+        for (size_t i = 0; i < silentProbeLimit; ++i) {
             const auto& sc = silentCandidates[i];
             Vec3 chosenWorld{};
             target_visibility::Result vis = target_visibility::Result::Clear;
+            const size_t boneLimit = (i == 0) ? sc.points.count : size_t{2};
             if (probeVisiblePoint(sc.points, sc.motion, kSilentLeadSeconds, kMaxSilentLeadMeters,
                                   g_cfg.silentAimPredictionStrength, g_cfg.aimPredictAcceleration,
                                   sc.entityId, g_cfg.silentAimIgnoreBehindWalls, silentTraceOrigin,
-                                  haveSilentTraceOrigin, chosenWorld, vis)) {
+                                  haveSilentTraceOrigin, chosenWorld, vis, boneLimit)) {
                 if (!acceptPoint(chosenWorld, sc.sampleTime, sc.passId, g_cfg.silentAimMaxDistance, g_cfg.silentAimUseFov)) continue;
                 haveSilentTarget = true;
                 silentWorld = chosenWorld;
@@ -2411,6 +2903,64 @@ item.passId = passId;
         }
         if (haveSilentTarget) silent_aim::Schedule(silentWorld, silentEntityId);
         else silent_aim::Clear();
+    }
+
+    if (allowMainThreadApis) {
+        if (g_cfg.espEnabled) {
+            EnsureHideObjectsRefreshed(g_status.battleEntities);
+            for (const auto& cab : g_hideObjects) {
+                if (g_workTargets.size() >= esp::kMaxTargets) break;
+                if (cab.occupantId <= 0 || cab.occupantId == g_status.playerEntityId ||
+                    !cab.hasPosition || !FiniteVec(cab.position)) {
+                    continue;
+                }
+                bool alreadyEmitted = false;
+                for (const auto& existing : g_workTargets) {
+                    if (existing.entityId == cab.occupantId) { alreadyEmitted = true; break; }
+                }
+                if (alreadyEmitted) continue;
+
+                const float dx = cab.position.x - g_status.playerPos.x;
+                const float dy = cab.position.y - g_status.playerPos.y;
+                const float dz = cab.position.z - g_status.playerPos.z;
+                const float distanceSq = dx * dx + dy * dy + dz * dz;
+                if (!std::isfinite(distanceSq) || distanceSq < 0.16f ||
+                    distanceSq > visualDistanceSq || distanceSq > maxDistanceSq) {
+                    continue;
+                }
+
+                esp::Point rootScreen{};
+                if (!WorldToScreen(projection, cab.position, rootScreen.x, rootScreen.y) ||
+                    rootScreen.x < -static_cast<float>(width) * 0.25f ||
+                    rootScreen.x > static_cast<float>(width) * 1.25f ||
+                    rootScreen.y < -static_cast<float>(height) * 0.5f ||
+                    rootScreen.y > static_cast<float>(height) * 1.5f) {
+                    continue;
+                }
+
+                const Vec3 top{cab.position.x, cab.position.y + 1.55f, cab.position.z};
+                const Vec3 aim{cab.position.x, cab.position.y + 1.15f, cab.position.z};
+                TargetSnapshot snapshot{};
+                snapshot.entityId = cab.occupantId;
+                snapshot.renderAligned = renderAligned;
+                snapshot.source = static_cast<uintptr_t>(cab.cabinetId);
+                snapshot.root = cab.position;
+                snapshot.isHidden = true;
+                snapshot.distanceM = std::sqrt(distanceSq);
+                snapshot.footX = rootScreen.x;
+                snapshot.footY = rootScreen.y;
+                if (!WorldToScreen(projection, top, snapshot.headX, snapshot.headY)) continue;
+                if (!WorldToScreen(projection, aim, snapshot.aimX, snapshot.aimY)) continue;
+                snapshot.boxTop = (std::min)(snapshot.headY, snapshot.footY);
+                snapshot.boxBottom = (std::max)(snapshot.headY, snapshot.footY);
+                const float estimatedWidth = (std::max)(18.0f, snapshot.boxBottom - snapshot.boxTop) * 0.54f;
+                snapshot.boxLeft = snapshot.headX - estimatedWidth * 0.5f;
+                snapshot.boxRight = snapshot.headX + estimatedWidth * 0.5f;
+                snapshot.sampleTime = now;
+                g_workTargets.push_back(snapshot);
+            }
+        }
+        ResetHideObjectsPass();
     }
 
     g_status.espEntityCount = static_cast<int>(g_workTargets.size());
@@ -2457,7 +3007,7 @@ void OnCameraRender(void* camera) {
     if (onMainThread) {
         g_lastMainCameraCapture = NowSeconds();
     }
-    UpdateCameraFov();
+    if (g_cfg.customFovEnabled || g_fovOverridden) UpdateCameraFov();
     CollectTargets(true);
 }
 
@@ -2522,7 +3072,9 @@ void RenderOverlay() {
     {
         std::lock_guard<std::mutex> lock(g_snapMutex);
         if (generation != g_snapshotGeneration) {
-            targets.assign(g_renderTargets.begin(), g_renderTargets.end());
+            // Zero-copy publish: CollectTargets swaps fresh data into
+            // g_renderTargets; hand that buffer over and give it our old one.
+            targets.swap(g_renderTargets);
             generation = g_snapshotGeneration;
         }
         snapshotWidth = g_snapshotWidth;
@@ -2550,6 +3102,7 @@ void RenderOverlay() {
         visual.isPlayer = target.isPlayer;
         visual.isTeammate = target.isTeammate;
         visual.isDead = target.isDead;
+        visual.isHidden = target.isHidden;
         visual.distanceM = target.distanceM;
         visual.footX = target.footX + offset.x;
         visual.footY = target.footY + offset.y;

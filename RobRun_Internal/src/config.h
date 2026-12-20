@@ -40,6 +40,16 @@ struct Config {
     bool characterModelSpin = false;
     float characterModelSpinSpeed = 1.0f;   // revolutions per second, 0.1..5.0
 
+    // Client-side Skinchanger (Skins page; zero server messages).
+    bool skinChangerEnabled = false;
+    int skinMaskIndex = -1;                 // -1 = game default, 0..N-1 = catalog index
+    int skinBodyIndex = -1;                 // -1 = game default (male costume)
+    int skinFBodyIndex = -1;                // -1 = game default (female costume)
+    int skinBagIndex = -1;                  // -1 = game default
+    bool skinForceShowMask = true;
+    bool skinForceShowBag = true;
+    bool skinPairCostumes = true;
+
     // Noclip & Locked Area Access
     bool noclipEnabled = false;
     bool noclipThroughWalls = true;

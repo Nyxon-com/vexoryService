@@ -22,6 +22,7 @@ C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RRToolsTes
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RRSettingsTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RRWeaponEspTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RRFrameSyncTests.dir
+C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RRSkinChangerTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/RUN_TESTS.dir
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/ALL_BUILD.dir
 C:/Users/space/Documents/lo/RobRunInternal/build-protected/CMakeFiles/ZERO_CHECK.dir

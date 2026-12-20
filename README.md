@@ -12,8 +12,9 @@ ROB RUN (Steam AppID 4262460) tooling monorepo: internal cheat DLL + loader, HWI
 
 - `src/` — DLL source (`RobRunInternal.dll`), `loader/` — `RobRunLoader.exe`
 - `KernelDelivery/` — `WmPort` mapper, `SmxRing` signed driver package, `kernel_inject` client, `rr_mapper`
-- `tests/` — unit + integration suites wired into CTest
-- `dump/`, `analysis/` — IL2CPP dump output and EAC RVA analysis indexes
+- `src/skin_changer.cpp/.h`, `src/skin_icons.inl` — skin changer and its baked icon atlas; source assets in `assets/skin_icons.png/.json`, extracted via `scripts/extract_skin_assets.py`
+- `tests/` — unit + integration suites wired into CTest (includes `skin_changer_tests.cpp` / `RRSkinChangerTests`)
+- `dump/`, `analysis/`, `docs/analysis/eac/` — IL2CPP dump output, EAC RVA analysis indexes, and EAC security/ban-cause/network research notes
 - `friend/` — ready-to-ship loader package layout (see `friend/README.txt`)
 - `eac_emulator_hj/` — EAC emulator package: `eac-emulator/` (EACServer.exe, EOSSDK wrapper, install/play/uninstall scripts), `wrap/` (EOSSDK wrapper build), `stub/` (eac_stub.exe), `launch_hj.bat`
 - `assets/models_src/` — source FBX models and textures (`garam`, `sahur`); baked output lives in `src/character_models_data.inl` / `src/character_models.h` via `scripts/bake_character_models.py`

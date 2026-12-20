@@ -158,6 +158,13 @@ int main() {
     stats = Draw(c,cfg);
     Check(stats.characters == 1 && stats.skeletons == 1 && HasText("ROBBER") && HasText("185m"),
         "distant characters keep skeleton and role tag visible even with declutter enabled");
+    c = test::EspCharacter(260,80,190,1); c.role = 2; c.isHidden = true;
+    {
+        auto hidCfg = Bare();
+        hidCfg.espRoleTag = true;
+        Draw(c, hidCfg);
+        Check(HasText("ROBBER [HIDDEN]"), "hidden players display clear HIDDEN tag on ESP");
+    }
     cfg.espSkeleton = false;
     c = test::EspCharacter(260,80,20,1);
     cfg.espDeclutter = false; stats = Draw(c,cfg);

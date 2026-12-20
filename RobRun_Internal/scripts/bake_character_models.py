@@ -15,7 +15,7 @@ import zlib
 from collections import OrderedDict, defaultdict
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'assets', 'models_src')
@@ -415,9 +415,16 @@ def render_preview(model, textures, path, view='front', size=640):
             if timg is not None:
                 u = w0 * V[i0, 6] + w1 * V[i1, 6] + w2 * V[i2, 6]
                 v = w0 * V[i0, 7] + w1 * V[i1, 7] + w2 * V[i2, 7]
-                tu = np.clip((u % 1.0) * (tw - 1), 0, tw - 1).astype(np.int32)
-                tv = np.clip(((1.0 - (v % 1.0)) % 1.0) * (th - 1), 0, th - 1).astype(np.int32)
-                albedo = timg[tv, tu]
+                fu = np.clip(u, 0.0, 1.0) * (tw - 1) if part['key'] == 'sahur' else (u % 1.0) * (tw - 1)
+                fv = (1.0 - np.clip(v, 0.0, 1.0)) * (th - 1) if part['key'] == 'sahur' else ((1.0 - (v % 1.0)) % 1.0) * (th - 1)
+                x0i = np.clip(np.floor(fu).astype(np.int32), 0, tw - 1)
+                y0i = np.clip(np.floor(fv).astype(np.int32), 0, th - 1)
+                x1i = np.clip(x0i + 1, 0, tw - 1)
+                y1i = np.clip(y0i + 1, 0, th - 1)
+                tx = (fu - x0i)[..., None]
+                ty = (fv - y0i)[..., None]
+                albedo = ((timg[y0i, x0i] * (1.0 - tx) + timg[y0i, x1i] * tx) * (1.0 - ty) +
+                          (timg[y1i, x0i] * (1.0 - tx) + timg[y1i, x1i] * tx) * ty)
             else:
                 albedo = np.ones((1, 1, 3), dtype=np.float32) * np.array([0.7, 0.7, 0.75], dtype=np.float32)
             col = albedo * lam[..., None]
@@ -433,13 +440,8 @@ def render_preview(model, textures, path, view='front', size=640):
 def bake_texture(src_path, max_size=1024, quality=92, rebuild_grid=0, pre_blur=0):
     im = Image.open(src_path).convert('RGB')
     if pre_blur:
-        # Soften the mosaic seams before collapsing them, otherwise a 3x
-        # upscale from the rebuild grid re-sharpens every 32px source block.
         im = im.filter(ImageFilter.GaussianBlur(pre_blur))
     if rebuild_grid:
-        # shaded.png is a mosaic of flat upscaled blocks (glitched-looking patches).
-        # Collapse it to rebuild_grid so the blocks average out, then upscale
-        # smoothly and restore a little edge contrast for the eyes.
         full = im.size
         im = im.resize((rebuild_grid, rebuild_grid), Image.LANCZOS)
         im = im.resize(full, Image.LANCZOS).filter(
@@ -449,6 +451,121 @@ def bake_texture(src_path, max_size=1024, quality=92, rebuild_grid=0, pre_blur=0
     buf = io.BytesIO()
     im.save(buf, format='JPEG', quality=quality, optimize=True)
     return im, buf.getvalue()
+
+
+def _dilate_masked(rgb, valid, passes):
+    """Fill !valid pixels smoothly by propagating neighboring valid colors outward."""
+    out = rgb.copy()
+    v = valid.copy()
+    for _ in range(passes):
+        inv = ~v
+        if not inv.any():
+            break
+        acc = np.zeros_like(out)
+        cnt = np.zeros(v.shape, dtype=np.float32)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            sv = np.roll(np.roll(v, dy, axis=0), dx, axis=1)
+            sc = np.roll(np.roll(out, dy, axis=0), dx, axis=1)
+            if dy > 0:
+                sv[:dy, :] = False
+            elif dy < 0:
+                sv[dy:, :] = False
+            if dx > 0:
+                sv[:, :dx] = False
+            elif dx < 0:
+                sv[:, dx:] = False
+            acc[sv] += sc[sv]
+            cnt[sv] += 1.0
+        fill = inv & (cnt > 0.0)
+        if not fill.any():
+            break
+        out[fill] = acc[fill] / cnt[fill, None]
+        v[fill] = True
+    return out, v
+
+
+def bake_sahur_texture(src_path, sahur_model, max_size=1024, quality=94):
+    """Remove 32px mosaic gutter blocks, stray back-torso eye, black bottom cap,
+    and seam speckles BEFORE smoothing so gutter colors never bleed into seams."""
+    src = Image.open(src_path).convert('RGB')
+    w, h = src.size
+    arr_src = np.asarray(src, dtype=np.float32)
+
+    # Rasterize UV triangles to locate true UV surface pixels.
+    cov_img = Image.new('L', (w, h), 0)
+    dr = ImageDraw.Draw(cov_img)
+    for part in sahur_model['parts']:
+        V = part['vertices']
+        tris = part['indices'].reshape(-1, 3)
+        for t in tris:
+            pts = [(float(V[i, 6] * (w - 1)), float((1.0 - V[i, 7]) * (h - 1))) for i in t]
+            dr.polygon(pts, fill=255)
+    eroded = np.asarray(cov_img.filter(ImageFilter.MinFilter(7)), dtype=np.uint8) > 128
+    face_cov = np.asarray(cov_img.filter(ImageFilter.MinFilter(5)), dtype=np.uint8) > 128
+    covered = np.asarray(cov_img, dtype=np.uint8) > 128
+
+    cleaned = arr_src.copy()
+    yy, xx = np.mgrid[0:h, 0:w]
+    lum = cleaned.mean(axis=2)
+
+    # 1. Lift the pitch-black bottom-cap void into shaded underside cedar brown.
+    cx0, cx1 = int(w * 0.39), int(w * 0.60)
+    cy0, cy1 = int(h * 0.03), int(h * 0.24)
+    in_bot_cap = (xx >= cx0) & (xx < cx1) & (yy >= cy0) & (yy < cy1)
+    dark_cap = in_bot_cap & (lum < 52.0)
+    if dark_cap.any():
+        t_cap = np.clip(lum / 52.0, 0.0, 1.0)[..., None]
+        warm_shadow = np.array([68.0, 42.0, 24.0], dtype=np.float32)
+        cleaned[dark_cap] = cleaned[dark_cap] * (0.25 + 0.75 * t_cap[dark_cap]) + warm_shadow * (1.0 - t_cap[dark_cap]) * 0.85
+
+    # 2. Identify valid interior pixels FIRST (discarding all gutter blocks, white specks,
+    # and the stray half-eye sclera peeking on the back-right cutout margin).
+    face_region = (xx <= int(w * 0.205)) & (yy >= int(h * 0.715))
+    top_cap = (xx < int(w * 0.165)) & (yy < int(h * 0.22))
+    white_specks = (yy < int(h * 0.56)) & (~top_cap) & (lum > 152.0)
+    nose_seam_specks = (xx < int(w * 0.145)) & (yy >= int(h * 0.79)) & (yy <= int(h * 0.87)) & (lum > 142.0)
+    stray_eye = (xx >= int(w * 0.66)) & (xx <= int(w * 0.77)) & (yy >= int(h * 0.84)) & (yy <= int(h * 0.96)) & (lum > 105.0)
+    dark_specks = covered & (~face_region) & (~in_bot_cap) & (lum < 32.0)
+    valid_hi = np.where(face_region, face_cov, eroded) & (~white_specks) & (~nose_seam_specks) & (~stray_eye) & (~dark_specks)
+
+    # Downsample to target size while excluding any invalid gutter/speck pixels,
+    # then fill outward into seams/gutters BEFORE smoothing wood bark.
+    half = max_size
+    block = cleaned.reshape(half, 2, half, 2, 3)
+    vmask = valid_hi.reshape(half, 2, half, 2).astype(np.float32)
+    vcnt = vmask.sum(axis=(1, 3))
+    rgb_sm = np.where(vcnt[..., None] > 0.0, (block * vmask[..., None]).sum(axis=(1, 3)) / np.maximum(vcnt[..., None], 1.0), 0.0)
+    valid_sm = vcnt >= 2.0
+
+    dilated, _ = _dilate_masked(rgb_sm, valid_sm, passes=32)
+
+    # 3. Gentle vertical bark finish ONLY on wood outside the sharp face (safe now because gutters are clean!).
+    yys, xxs = np.mgrid[0:half, 0:half]
+    u_face = np.clip((int(half * 0.21) - xxs) / 24.0, 0.0, 1.0)
+    v_face = np.clip((yys - int(half * 0.70)) / 24.0, 0.0, 1.0)
+    face_weight = (u_face * v_face * np.clip(xxs / 2.0, 0.0, 1.0) * np.clip((half - 1 - yys) / 2.0, 0.0, 1.0)).astype(np.float32)
+
+    dil_img = Image.fromarray(np.clip(dilated, 0, 255).astype(np.uint8))
+    wood_soft = np.asarray(dil_img.filter(ImageFilter.GaussianBlur(radius=1.8)), dtype=np.float32)
+    rng = np.random.default_rng(42)
+    col_noise = rng.normal(0.0, 1.8, size=(1, half, 1)).astype(np.float32)
+    row_soft = np.sin(yys.astype(np.float32) * 0.07)[..., None] * 0.9
+    wood_soft = np.clip(wood_soft + col_noise + row_soft, 0.0, 255.0)
+
+    final_arr = dilated * face_weight[..., None] + wood_soft * (1.0 - face_weight[..., None])
+    im_out = Image.fromarray(np.clip(final_arr, 0, 255).astype(np.uint8))
+
+    # Subtle clarity boost on the sharp face region so irises, brows, and smile pop in-game.
+    face_crop_box = (0, int(half * 0.74), int(half * 0.20), half)
+    fc = im_out.crop(face_crop_box)
+    fc = ImageEnhance.Color(fc).enhance(1.08)
+    fc = ImageEnhance.Contrast(fc).enhance(1.06)
+    fc = fc.filter(ImageFilter.UnsharpMask(radius=1.1, percent=40, threshold=2))
+    im_out.paste(fc, face_crop_box)
+
+    buf = io.BytesIO()
+    im_out.save(buf, format='JPEG', quality=quality, optimize=True)
+    return im_out, buf.getvalue()
 
 
 def emit_bytes(f, name, data, chunk=48):
@@ -513,15 +630,14 @@ def main():
     textures = {}
     tex_data = {}
     tex_dims = {}
-    # (source texture, mosaic rebuild grid, pre-blur radius in source pixels; 0 = off)
-    key_src = {'garam': (os.path.join(SRC, 'garam', 'textures', 'Garam_Base_color.png'), 0, 0),
-               'sahur': (os.path.join(SRC, 'sahur', 'textures', 'shaded.png'), 192, 6)}
-    for key, (path, grid, blur) in key_src.items():
-        im, jpg = bake_texture(path, rebuild_grid=grid, pre_blur=blur)
-        textures[key] = im
-        tex_data[key] = jpg
-        tex_dims[key] = im.size
-        print('texture', key, im.size, len(jpg), 'bytes')
+    garam_path = os.path.join(SRC, 'garam', 'textures', 'Garam_Base_color.png')
+    sahur_path = os.path.join(SRC, 'sahur', 'textures', 'shaded.png')
+    im_g, jpg_g = bake_texture(garam_path)
+    textures['garam'], tex_data['garam'], tex_dims['garam'] = im_g, jpg_g, im_g.size
+    im_s, jpg_s = bake_sahur_texture(sahur_path, sahur)
+    textures['sahur'], tex_data['sahur'], tex_dims['sahur'] = im_s, jpg_s, im_s.size
+    for key in ('garam', 'sahur'):
+        print('texture', key, tex_dims[key], len(tex_data[key]), 'bytes')
 
     if preview_only or True:
         os.makedirs(PREVIEW_DIR, exist_ok=True)

@@ -28,6 +28,7 @@ add_library(RobRunInternal SHARED
     src/silent_aim.cpp
     src/tools.cpp
     src/character_models.cpp
+    src/skin_changer.cpp
     src/stb_image_impl.cpp
     src/weapon_esp.cpp
     src/esp_visuals.cpp
@@ -49,6 +50,7 @@ target_link_libraries(RobRunInternal PRIVATE kernel32 user32 gdi32)
 target_link_options(RobRunInternal PRIVATE
     "/DEBUG:NONE"
     "$<$<CONFIG:Release>:/Brepro>"
+    "$<$<CONFIG:Release>:/LTCG>"
     "$<$<CONFIG:Release>:/MANIFEST:NO>"
     "/MAP:${CMAKE_CURRENT_BINARY_DIR}/RobRunInternal.map" "/MAPINFO:EXPORTS")
 # Function-local statics normally need the CRT's per-thread init guard, which
@@ -56,7 +58,7 @@ target_link_options(RobRunInternal PRIVATE
 # loader, so the guard faults on first use; without thread-safe statics the
 # compiler emits a plain flag byte and the runtime works as intended (all
 # statics here are touched from the single render thread anyway).
-target_compile_options(RobRunInternal PRIVATE /Zc:threadSafeInit- /GR- "$<$<CONFIG:Release>:/Brepro>")
+target_compile_options(RobRunInternal PRIVATE /Zc:threadSafeInit- /GR- "$<$<CONFIG:Release>:/Brepro>" "$<$<CONFIG:Release>:/GL>")
 # Keep diagnostic format strings and feature chatter out of the production
 # image; unit test targets still compile the full logging implementation.
 target_compile_definitions(RobRunInternal PRIVATE RR_QUIET_DIAGNOSTICS)
@@ -131,7 +133,7 @@ if(RR_BUILD_TESTS)
     target_include_directories(RREacGuardTests PRIVATE src)
     add_test(NAME eac_guard_security_surfacing COMMAND RREacGuardTests)
         add_executable(RRRendererTests tests/renderer_tests.cpp src/renderer.cpp src/menu.cpp src/input.cpp
-        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/character_models.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
+        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/character_models.cpp src/skin_changer.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
         src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp)
     target_include_directories(RRRendererTests PRIVATE src)
     target_compile_definitions(RRRendererTests PRIVATE RR_RENDERER_TESTING RR_SETTINGS_TESTING)
@@ -211,4 +213,10 @@ if(RR_BUILD_TESTS)
     foreach(RR_FRAME_MODE native metadata fallback failure)
         add_test(NAME camera_sync_${RR_FRAME_MODE} COMMAND RRFrameSyncTests ${RR_FRAME_MODE})
     endforeach()
+    add_executable(RRSkinChangerTests tests/skin_changer_tests.cpp
+        src/skin_changer.cpp src/stb_image_impl.cpp src/settings.cpp src/il2cpp.cpp src/hook_engine.cpp)
+    target_include_directories(RRSkinChangerTests PRIVATE src)
+    target_compile_definitions(RRSkinChangerTests PRIVATE RR_SETTINGS_TESTING)
+    target_link_libraries(RRSkinChangerTests PRIVATE user32)
+    add_test(NAME skinchanger_catalog_atlas_and_settings COMMAND RRSkinChangerTests)
 endif()

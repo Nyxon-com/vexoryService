@@ -171,6 +171,16 @@ public:
                                                  FILE_SHARE_READ | FILE_SHARE_WRITE,
                                                  FILE_OPEN, 0, nullptr, 0);
             if (status >= 0 && candidate) handle_ = candidate;
+            else if (status == static_cast<NTSTATUS>(0xC0000022L)) { // STATUS_ACCESS_DENIED (previous handle closing)
+                lastStatus_ = status;
+                Sleep(40);
+                NTSTATUS retry = createFile(&candidate,
+                                            GENERIC_READ | GENERIC_WRITE,
+                                            &attributes, &ios, nullptr, 0,
+                                            FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                            FILE_OPEN, 0, nullptr, 0);
+                if (retry >= 0 && candidate) handle_ = candidate;
+            }
         }
         if (!handle_) { Close(); return false; }
         return KeyWorks();
@@ -1650,6 +1660,10 @@ InjectOutcome ManualMapInject(DWORD pid,
 bool DriverAvailable() {
     Device probe;
     return probe.Open();
+}
+
+void CloseDevice() {
+    Shared().Close();
 }
 
 void ReleaseDevice() {

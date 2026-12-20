@@ -934,7 +934,6 @@ void Hook_UnityEntryUpdate(void* thisPtr, const void* method) {
 
 void Hook_BuiltInUpdaterUpdate(void* thisPtr, const void* method) {
     if (oBuiltInUpdaterUpdate) oBuiltInUpdaterUpdate(thisPtr, method);
-    rr::input::PollWindowThread(nullptr);
     if (g_unloadRequested.load(std::memory_order_acquire)) {
         OnMainThreadTick(nullptr);
         return;
@@ -1396,7 +1395,6 @@ void OnMainThreadTick(void* unityEntry) {
         }
     }
     ApplyNoclipMovement(dt);
-    UpdateServerSyncTelemetry();
     if (LocalNoclipActive() && g_cfg.noclipServerSync && !oMoveShooterInputUpdate && g_status.battleModel) {
         void* battleInput = nullptr;
         void* playerMove = nullptr;

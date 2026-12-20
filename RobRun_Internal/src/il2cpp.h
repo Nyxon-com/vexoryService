@@ -65,16 +65,20 @@ inline bool IsCanonicalUserRange(uintptr_t address, size_t bytes) {
     return bytes - 1 <= kMaxUserAddress - address;
 }
 
-struct PagePermSlot {
-    uintptr_t page = 0;
-    uint64_t epoch = 0;
-    uint8_t perms = 0;
-};
-
-constexpr size_t kPageCacheSlots = 128;
-inline SRWLOCK g_pageCacheLock = SRWLOCK_INIT;
-inline std::array<PagePermSlot, kPageCacheSlots> g_pageCache{};
-inline std::atomic<uint64_t> g_memEpoch{0};
+// Lock-free packed page cache. One 64-bit word per slot:
+//   bits  0..35 : page frame number (address >> 12)
+//   bits 36..55 : 20-bit epoch (non-zero while cache is live)
+//   bits 56..57 : perms (1 = readable, 2 = writable)
+// Hot SafeRead/SafeWrite paths are touched tens of thousands of times per
+// frame; the old SRW-locked 4096-slot table plus VirtualQuery-on-miss stalled
+// the render/main threads. This version is a plain relaxed atomic lookup.
+constexpr size_t kPageCacheSlots = 32768;   // power of two; 256 KiB BSS
+constexpr size_t kPageCacheProbe = 4;
+constexpr uint64_t kPageCachePageMask = (1ULL << 36) - 1;
+constexpr uint64_t kPageCacheEpochMask = 0xFFFFFULL;
+inline std::array<std::atomic<uint64_t>, kPageCacheSlots> g_pageCache{};
+inline std::atomic<uint64_t> g_memEpoch{1};
+inline std::atomic<ULONGLONG> g_memEpochTick{0};
 
 inline uint8_t QueryPagePerms(uintptr_t pageBase) {
     MEMORY_BASIC_INFORMATION mbi{};
@@ -97,35 +101,69 @@ inline uint8_t QueryPagePerms(uintptr_t pageBase) {
 }
 
 inline void BeginMemoryAccessEpoch() {
-    g_memEpoch.fetch_add(1, std::memory_order_release);
+    const ULONGLONG now = GetTickCount64();
+    ULONGLONG prev = g_memEpochTick.load(std::memory_order_relaxed);
+    if (g_memEpoch.load(std::memory_order_relaxed) != 0 && prev != 0 && now - prev < 1000ULL) return;
+    if (g_memEpochTick.compare_exchange_strong(prev, now, std::memory_order_acq_rel)) {
+        g_memEpoch.fetch_add(1, std::memory_order_release);
+    }
+}
+
+inline size_t PageCacheBase(uintptr_t page) {
+    const uint64_t pfn = (page >> 12) & kPageCachePageMask;
+    return static_cast<size_t>((pfn * 0x9E3779B97F4A7C15ULL) >> 48) & (kPageCacheSlots - 1);
+}
+
+inline uint64_t PackPageCache(uintptr_t page, uint64_t epoch, uint8_t perms) {
+    return ((page >> 12) & kPageCachePageMask) |
+           ((epoch & kPageCacheEpochMask) << 36) |
+           (static_cast<uint64_t>(perms & 3u) << 56);
+}
+
+inline uint8_t LookupPagePerms(uintptr_t page, uint64_t epoch) {
+    const uint64_t wantPage = (page >> 12) & kPageCachePageMask;
+    const uint64_t wantEpoch = epoch & kPageCacheEpochMask;
+    if (wantEpoch == 0) return 0;
+    const size_t base = PageCacheBase(page);
+    for (size_t probe = 0; probe < kPageCacheProbe; ++probe) {
+        const uint64_t entry = g_pageCache[(base + probe) & (kPageCacheSlots - 1)]
+                                   .load(std::memory_order_relaxed);
+        if (entry == 0) return 0;
+        if ((entry & kPageCachePageMask) == wantPage &&
+            ((entry >> 36) & kPageCacheEpochMask) == wantEpoch)
+            return static_cast<uint8_t>((entry >> 56) & 3ULL);
+    }
+    return 0;
+}
+
+inline void StorePagePerms(uintptr_t page, uint64_t epoch, uint8_t perms) {
+    if ((epoch & kPageCacheEpochMask) == 0) return;
+    const uint64_t entry = PackPageCache(page, epoch, perms);
+    const uint64_t wantPage = (page >> 12) & kPageCachePageMask;
+    const size_t base = PageCacheBase(page);
+    for (size_t probe = 0; probe < kPageCacheProbe; ++probe) {
+        auto& slot = g_pageCache[(base + probe) & (kPageCacheSlots - 1)];
+        const uint64_t cur = slot.load(std::memory_order_relaxed);
+        if (cur == 0 || (cur & kPageCachePageMask) == wantPage) {
+            slot.store(entry, std::memory_order_relaxed);
+            return;
+        }
+    }
+    g_pageCache[base].store(entry, std::memory_order_relaxed);
 }
 
 inline bool IsAccessibleMemory(uintptr_t address, size_t bytes, bool write) {
     if (!IsCanonicalUserRange(address, bytes)) return false;
     const uintptr_t firstPage = address & ~uintptr_t{0xFFF};
     const uintptr_t lastPage = (address + bytes - 1) & ~uintptr_t{0xFFF};
-    const uint64_t epoch = g_memEpoch.load(std::memory_order_acquire);
+    const uint64_t epoch = g_memEpoch.load(std::memory_order_relaxed);
     const uint8_t need = write ? 3u : 1u;
 
     for (uintptr_t page = firstPage;; page += 0x1000) {
-        uint8_t perms = 0;
-        if (epoch > 0) {
-            const size_t idx = ((page >> 12) * 0x9E3779B97F4A7C15ULL) & (kPageCacheSlots - 1);
-            AcquireSRWLockShared(&g_pageCacheLock);
-            const PagePermSlot slot = g_pageCache[idx];
-            ReleaseSRWLockShared(&g_pageCacheLock);
-            if (slot.epoch == epoch && slot.page == page && slot.perms != 0) {
-                perms = slot.perms;
-            } else {
-                perms = QueryPagePerms(page);
-                if (perms != 0) {
-                    AcquireSRWLockExclusive(&g_pageCacheLock);
-                    g_pageCache[idx] = {page, epoch, perms};
-                    ReleaseSRWLockExclusive(&g_pageCacheLock);
-                }
-            }
-        } else {
+        uint8_t perms = (epoch != 0) ? LookupPagePerms(page, epoch) : 0;
+        if (perms == 0) {
             perms = QueryPagePerms(page);
+            if (perms != 0 && epoch != 0) StorePagePerms(page, epoch, perms);
         }
         if ((perms & need) != need) return false;
         if (page == lastPage) break;

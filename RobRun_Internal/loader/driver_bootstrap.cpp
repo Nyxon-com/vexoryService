@@ -67,7 +67,7 @@ DriverResult RunMapper(const std::wstring& mapperDir, const std::wstring& script
     info.lpVerb = L"runas";
     info.lpFile = scriptPath.c_str();
     info.lpDirectory = mapperDir.c_str();
-    info.nShow = SW_SHOWNORMAL;
+    info.nShow = SW_HIDE;
 
     if (!ShellExecuteExW(&info)) {
         result.error = GetLastError();

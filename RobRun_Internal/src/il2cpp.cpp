@@ -591,19 +591,20 @@ const Il2CppImage* FindImage(const char* nameOrStem) {
         const Il2CppImage* image = nullptr;
     };
     static std::mutex s_imageCacheMutex;
-    static uintptr_t s_cachedBase = 0;
+    static std::atomic<uintptr_t> s_cachedBase{0};
     static CachedImage s_imageCache[32]{};
-    static size_t s_imageCacheCount = 0;
-    {
+    static std::atomic<size_t> s_imageCacheCount{0};
+    if (s_cachedBase.load(std::memory_order_acquire) != g_api.base) {
         std::lock_guard<std::mutex> lock(s_imageCacheMutex);
-        if (s_cachedBase != g_api.base) {
-            s_cachedBase = g_api.base;
-            s_imageCacheCount = 0;
+        if (s_cachedBase.load(std::memory_order_relaxed) != g_api.base) {
+            s_imageCacheCount.store(0, std::memory_order_release);
+            s_cachedBase.store(g_api.base, std::memory_order_release);
         }
-        for (size_t i = 0; i < s_imageCacheCount; ++i) {
-            if (_stricmp(s_imageCache[i].name, nameOrStem) == 0)
-                return s_imageCache[i].image;
-        }
+    }
+    const size_t cacheCount = s_imageCacheCount.load(std::memory_order_acquire);
+    for (size_t i = 0; i < cacheCount && i < std::size(s_imageCache); ++i) {
+        if (_stricmp(s_imageCache[i].name, nameOrStem) == 0)
+            return s_imageCache[i].image;
     }
 
     Il2CppDomain* dom = g_api.domain_get();
@@ -618,12 +619,19 @@ const Il2CppImage* FindImage(const char* nameOrStem) {
         if (!img) continue;
         const char* imgName = g_api.image_get_name ? g_api.image_get_name(img) : nullptr;
         if (MatchesImageName(imgName, nameOrStem)) {
-            std::lock_guard<std::mutex> lock(s_imageCacheMutex);
-            if (s_cachedBase == g_api.base && s_imageCacheCount < std::size(s_imageCache)) {
-                std::snprintf(s_imageCache[s_imageCacheCount].name,
-                              sizeof(s_imageCache[s_imageCacheCount].name), "%s", nameOrStem);
-                s_imageCache[s_imageCacheCount].image = img;
-                ++s_imageCacheCount;
+            {
+                std::lock_guard<std::mutex> lock(s_imageCacheMutex);
+                if (s_cachedBase.load(std::memory_order_relaxed) != g_api.base) {
+                    s_imageCacheCount.store(0, std::memory_order_release);
+                    s_cachedBase.store(g_api.base, std::memory_order_release);
+                }
+                const size_t index = s_imageCacheCount.load(std::memory_order_relaxed);
+                if (index < std::size(s_imageCache)) {
+                    std::snprintf(s_imageCache[index].name,
+                                  sizeof(s_imageCache[index].name), "%s", nameOrStem);
+                    s_imageCache[index].image = img;
+                    s_imageCacheCount.store(index + 1, std::memory_order_release);
+                }
             }
             return img;
         }

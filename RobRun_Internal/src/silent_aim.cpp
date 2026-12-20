@@ -163,6 +163,11 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
     static void* s_getAimModeFn = nullptr;
     static const il2cpp::MethodInfo* s_getAimCamera = nullptr;
     static void* s_getAimCameraFn = nullptr;
+    static const il2cpp::MethodInfo* s_getWeaponHasValue = nullptr;
+    static void* s_getWeaponHasValueFn = nullptr;
+    static const il2cpp::MethodInfo* s_getWeaponValue = nullptr;
+    static void* s_getWeaponValueFn = nullptr;
+    static uint32_t s_offAimModeCameraFunc = 0;
 
     if (s_layoutBase != il2cpp::g_api.base) {
         s_layoutBase = il2cpp::g_api.base;
@@ -172,6 +177,7 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
         s_offWeaponModel = s_offAimModeModel = 0;
         s_offCameraStand = s_offCameraCrouch = 0;
         s_offAimCamStand = s_offAimCamCrouch = 0;
+        s_offAimModeCameraFunc = 0;
         s_offHeight = s_offShoulder = s_offHand = s_offDistance = 0;
         s_hasDistance = false;
         s_adsLayoutOk = false;
@@ -183,6 +189,10 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
         s_getAimModeFn = nullptr;
         s_getAimCamera = nullptr;
         s_getAimCameraFn = nullptr;
+        s_getWeaponHasValue = nullptr;
+        s_getWeaponHasValueFn = nullptr;
+        s_getWeaponValue = nullptr;
+        s_getWeaponValueFn = nullptr;
     }
     if (!s_layoutResolved) {
         s_layoutResolved = true;
@@ -218,16 +228,23 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
             auto* aimModeModelClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.WeaponAimModeModel"), RR_S("WeaponAimModeModel"));
             auto* aimModeDescClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Weapon"), RR_S("WeaponAimModeDescription"));
             auto* aimCamDescClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Weapon"), RR_S("WeaponAimCameraDescription"));
-            if (aimModeModelClass && aimModeDescClass && aimCamDescClass &&
+            auto* weaponModelClass = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.WeaponModel"), RR_S("WeaponModel"));
+            if (aimModeModelClass && aimModeDescClass && aimCamDescClass && weaponModelClass &&
                 ResolveFieldOffset(camClass, RR_S("_weaponModel"), s_offWeaponModel) &&
                 ResolveFieldOffset(camClass, RR_S("_aimModeModel"), s_offAimModeModel) &&
                 ResolveFieldOffset(aimCamDescClass, RR_S("<Stand>k__BackingField"), s_offAimCamStand) &&
                 ResolveFieldOffset(aimCamDescClass, RR_S("<Crouch>k__BackingField"), s_offAimCamCrouch)) {
+                (void)ResolveFieldOffset(aimModeDescClass, RR_S("<CameraFunc>k__BackingField"), s_offAimModeCameraFunc);
                 s_getAimMode = il2cpp::FindMethod(aimModeModelClass, RR_S("GetMode"), 2);
                 s_getAimModeFn = il2cpp::GetMethodPointer(s_getAimMode);
                 s_getAimCamera = il2cpp::FindMethod(aimModeDescClass, RR_S("get_Camera"), 0);
                 s_getAimCameraFn = il2cpp::GetMethodPointer(s_getAimCamera);
-                s_adsLayoutOk = (s_getAimModeFn != nullptr && s_getAimCameraFn != nullptr);
+                s_getWeaponHasValue = il2cpp::FindMethod(weaponModelClass, RR_S("get_HasValue"), 0);
+                s_getWeaponHasValueFn = il2cpp::GetMethodPointer(s_getWeaponHasValue);
+                s_getWeaponValue = il2cpp::FindMethod(weaponModelClass, RR_S("get_Value"), 0);
+                s_getWeaponValueFn = il2cpp::GetMethodPointer(s_getWeaponValue);
+                s_adsLayoutOk = (s_getAimModeFn != nullptr && s_getAimCameraFn != nullptr &&
+                                 s_getWeaponHasValueFn != nullptr && s_getWeaponValueFn != nullptr);
             }
             s_layoutOk = (s_getIsLeftShoulderFn != nullptr);
         }
@@ -268,15 +285,46 @@ bool TryReadTripodData(bool crouching, TripodData& outTripod) {
             !il2cpp::SafeRead<void*>(cameraModel, s_offWeaponModel, &weaponModel) || !weaponModel) {
             return false;
         }
+        // WeaponModel might be a runtime wrapper or different IWeaponModel impl;
+        // prefer methods on its actual runtime class when resolvable.
+        const il2cpp::MethodInfo* hasValMethod = s_getWeaponHasValue;
+        void* hasValFnPtr = s_getWeaponHasValueFn;
+        const il2cpp::MethodInfo* getValMethod = s_getWeaponValue;
+        void* getValFnPtr = s_getWeaponValueFn;
+        il2cpp::Il2CppClass* weaponClass = nullptr;
+        if (il2cpp::SafeReadPtr(weaponModel, reinterpret_cast<void**>(&weaponClass)) && weaponClass) {
+            if (const auto* mHas = il2cpp::FindMethod(weaponClass, RR_S("get_HasValue"), 0)) {
+                if (void* p = il2cpp::GetMethodPointer(mHas)) { hasValMethod = mHas; hasValFnPtr = p; }
+            }
+            if (const auto* mVal = il2cpp::FindMethod(weaponClass, RR_S("get_Value"), 0)) {
+                if (void* p = il2cpp::GetMethodPointer(mVal)) { getValMethod = mVal; getValFnPtr = p; }
+            }
+        }
+        if (!hasValFnPtr || !getValFnPtr) return false;
+
+        using fnGetHasWeapon = bool (*)(void*, const void*);
+        using fnGetWeapon = void* (*)(void*, const void*);
         using fnGetMode = void* (*)(void*, void*, const void*);
         using fnGetCam = void* (*)(void*, const void*);
+        bool hasWeapon = false;
+        void* weaponDesc = nullptr;
         void* aimModeDesc = nullptr;
         void* aimCamDesc = nullptr;
         if (!il2cpp::RunGuarded([&]() {
-                aimModeDesc = reinterpret_cast<fnGetMode>(s_getAimModeFn)(aimModeModel, weaponModel, s_getAimMode);
-                if (aimModeDesc)
-                    aimCamDesc = reinterpret_cast<fnGetCam>(s_getAimCameraFn)(aimModeDesc, s_getAimCamera);
-            }) || !aimCamDesc) {
+                hasWeapon = reinterpret_cast<fnGetHasWeapon>(hasValFnPtr)(weaponModel, hasValMethod);
+                if (!hasWeapon) return;
+                weaponDesc = reinterpret_cast<fnGetWeapon>(getValFnPtr)(weaponModel, getValMethod);
+                if (!weaponDesc) return;
+                aimModeDesc = reinterpret_cast<fnGetMode>(s_getAimModeFn)(aimModeModel, weaponDesc, s_getAimMode);
+                if (!aimModeDesc) return;
+                if (s_offAimModeCameraFunc != 0) {
+                    void* camFunc = nullptr;
+                    if (!il2cpp::SafeReadPtr(static_cast<const uint8_t*>(aimModeDesc) + s_offAimModeCameraFunc, &camFunc) || !camFunc) {
+                        return;
+                    }
+                }
+                aimCamDesc = reinterpret_cast<fnGetCam>(s_getAimCameraFn)(aimModeDesc, s_getAimCamera);
+            }) || !hasWeapon || !weaponDesc || !aimCamDesc) {
             return false;
         }
         tripodOwner = aimCamDesc;

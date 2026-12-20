@@ -21,8 +21,11 @@ bool DriverAvailable();
 // D3D11 device inside the EAC session.
 bool PrimeDxgiProbe();
 
-// Close the cached transport handle so the loader does not hold the device
-// open while the protected game runs.
+// Close the local transport handle so the loader does not hold the device
+// open while the protected game runs, keeping the mapped driver alive until reboot.
+void CloseDevice();
+
+// Close the local handle and ask the mapped driver to unload its device/driver objects.
 void ReleaseDevice();
 
 // Load `dllPath` inside `pid` by allocating the path in the target and starting

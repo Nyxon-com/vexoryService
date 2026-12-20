@@ -122,13 +122,17 @@ FakeClass classes[] = {
     {{}, "Models.dll", "Models.Models.BattleCharacterStateModel", "BattleCharacterStateModel"},
     {{}, "Models.dll", "Models.Models.ShotArgs", "ShotArgsModel"},
     {{}, "Models.dll", "Models.Models.ShotResultModel", "ShotResultModel"},
-    {{}, "Models.dll", "Models.References.Weapon", "WeaponDescription"}
+    {{}, "Models.dll", "Models.References.Weapon", "WeaponDescription"},
+    {{}, "Battle.dll", "Game.Battle.EntityModel.BattleCharacter.Location", "IsHiddenModel"},
+    {{}, "Models.dll", "Models.Models.CharacterHideObjectState", "CharacterHideObjectStateModel"}
 };
 
 // Spare slot inside the 0x300-byte fake BattleCharacterModel for its velocity model.
 constexpr uint32_t kVelocityModelField = 0x2E0;
 constexpr uint32_t kShotArgsModelField = 0xF8;
 constexpr uint32_t kShotResultModelField = 0x100;
+constexpr uint32_t kClientIsHiddenModelField = 0x28;
+constexpr uint32_t kPrivateHideStateField = 0x218;
 
 struct FakeField {
     size_t classIndex;
@@ -166,6 +170,9 @@ const FakeField fields[] = {
     {34, "<Weapon>k__BackingField", 0x30},
     {35, "<Range>k__BackingField", 0x30},
     {28, "<Health>k__BackingField", rr::offsets::field::PrivateChar_Health},
+    {28, "<HideObjectStateModel>k__BackingField", kPrivateHideStateField},
+    {26, "<IsHiddenModel>k__BackingField", kClientIsHiddenModelField},
+    {36, "IsHidden", 0x10},
     {29, "<Value>k__BackingField", rr::offsets::field::BodyIdModel_Value},
     {1, "<X>k__BackingField", rr::offsets::field::CharTransform_X},
     {1, "<Y>k__BackingField", rr::offsets::field::CharTransform_Y},
@@ -197,6 +204,60 @@ FakeMethod cameraTransformMethod;
 FakeMethod cameraForwardMethod;
 FakeMethod cameraRightMethod;
 FakeMethod shotArgsPositionMethod;
+FakeMethod hideStateIsHiddenMethod;
+FakeMethod hideStateEntityIdMethod;
+struct ExtraFakeClass {
+    const char* image = nullptr;
+    const char* namespc = nullptr;
+    const char* name = nullptr;
+    FakeClass klass{};
+};
+struct ExtraFakeField {
+    Il2CppClass* klass = nullptr;
+    FakeField field{};
+};
+struct ExtraFakeMethod {
+    Il2CppClass* klass = nullptr;
+    const char* name = nullptr;
+    int count = 0;
+    FakeMethod method{};
+};
+std::array<ExtraFakeClass, 24> extraClasses{};
+std::array<ExtraFakeField, 24> extraFields{};
+std::array<ExtraFakeMethod, 24> extraMethods{};
+size_t extraClassCount = 0;
+size_t extraFieldCount = 0;
+size_t extraMethodCount = 0;
+
+void ResetExtraFakeTypes() {
+    extraClassCount = 0;
+    extraFieldCount = 0;
+    extraMethodCount = 0;
+}
+
+Il2CppClass* AddExtraClass(const char* image, const char* namespc, const char* name) {
+    auto& entry = extraClasses[extraClassCount++];
+    entry.image = image;
+    entry.namespc = namespc;
+    entry.name = name;
+    entry.klass = {};
+    entry.klass.image = image;
+    entry.klass.namespc = namespc;
+    entry.klass.name = name;
+    return entry.klass.ptr();
+}
+
+void AddExtraField(Il2CppClass* klass, const char* name, uint32_t offset) {
+    extraFields[extraFieldCount++] = {klass, {0, name, offset}};
+}
+
+void AddExtraMethod(Il2CppClass* klass, const char* name, int count, void* pointer) {
+    auto& entry = extraMethods[extraMethodCount++];
+    entry.klass = klass;
+    entry.name = name;
+    entry.count = count;
+    entry.method.pointer = pointer;
+}
 Object<0x20> camera;
 Object<0x20> cameraTransform;
 
@@ -213,6 +274,8 @@ const char* ImageName(const Il2CppImage* value) {
 }
 const char* ClassName(Il2CppClass* klass) {
     for (auto& item : classes) if (item.ptr() == klass) return item.name;
+    for (size_t i = 0; i < extraClassCount; ++i)
+        if (extraClasses[i].klass.ptr() == klass) return extraClasses[i].name;
     return nullptr;
 }
 Il2CppClass* ObjectClass(Il2CppObject* object) {
@@ -225,6 +288,9 @@ FieldInfo* Field(Il2CppClass* klass, const char* name) {
     for (const auto& field : fields)
         if (classes[field.classIndex].ptr() == klass && std::strcmp(field.name, name) == 0)
             return reinterpret_cast<FieldInfo*>(const_cast<FakeField*>(&field));
+    for (size_t i = 0; i < extraFieldCount; ++i)
+        if (extraFields[i].klass == klass && std::strcmp(extraFields[i].field.name, name) == 0)
+            return reinterpret_cast<FieldInfo*>(&extraFields[i].field);
     return nullptr;
 }
 size_t FieldOffset(FieldInfo* field) {
@@ -236,6 +302,12 @@ Il2CppClass* Class(const Il2CppImage* image, const char* namespc, const char* na
         if (std::strcmp(item.image, ImageName(image)) == 0 &&
             std::strcmp(item.namespc, namespc) == 0 && std::strcmp(item.name, name) == 0)
             return item.ptr();
+    }
+    for (size_t i = 0; i < extraClassCount; ++i) {
+        if (std::strcmp(extraClasses[i].image, ImageName(image)) == 0 &&
+            std::strcmp(extraClasses[i].namespc, namespc) == 0 &&
+            std::strcmp(extraClasses[i].name, name) == 0)
+            return extraClasses[i].klass.ptr();
     }
     return nullptr;
 }
@@ -285,9 +357,28 @@ const MethodInfo* Method(Il2CppClass* klass, const char* name, int count) {
         return cameraRightMethod.ptr();
     if (klass == classes[33].ptr() && count == 0 && std::strcmp(name, "get_Position") == 0)
         return shotArgsPositionMethod.ptr();
+    if (klass == classes[37].ptr() && count == 0 && std::strcmp(name, "get_IsHidden") == 0)
+        return hideStateIsHiddenMethod.ptr();
+    if (klass == classes[37].ptr() && count == 0 && std::strcmp(name, "get_HideObjectEntityId") == 0)
+        return hideStateEntityIdMethod.ptr();
+    for (size_t i = 0; i < extraMethodCount; ++i) {
+        if (extraMethods[i].klass == klass && extraMethods[i].count == count &&
+            std::strcmp(extraMethods[i].name, name) == 0)
+            return extraMethods[i].method.ptr();
+    }
     return nullptr;
 }
 void NativeUpdate(void*, const void*) { ++originalUpdates; }
+bool HideStateIsHidden(void* object, const void*) {
+    uint8_t value = 0;
+    if (object) std::memcpy(&value, static_cast<unsigned char*>(object) + 0x10, sizeof(value));
+    return value != 0;
+}
+int32_t HideStateEntityId(void* object, const void*) {
+    int32_t value = 0;
+    if (object) std::memcpy(&value, static_cast<unsigned char*>(object) + 0x14, sizeof(value));
+    return value;
+}
 bool DeadValue(void* object, const void*) {
     bool value = false;
     std::memcpy(&value, static_cast<unsigned char*>(object) + 0x10, sizeof(value));
@@ -870,6 +961,144 @@ void TestRenderedPoseIntegration(World& world) {
     ExpectSnapshot();
 }
 
+bool TestProlongedIsUseHideObject(void* prolonged, const void*) {
+    uint8_t value = 0;
+    if (prolonged) std::memcpy(&value, static_cast<unsigned char*>(prolonged) + 0x10, sizeof(value));
+    return value != 0;
+}
+
+int32_t TestObjectEntityId14(void* object, const void*) {
+    int32_t value = -1;
+    if (object) std::memcpy(&value, static_cast<unsigned char*>(object) + 0x14, sizeof(value));
+    return value;
+}
+
+void TestRemoteCabinetHiddenEsp(World& world) {
+    using namespace rr;
+    using namespace rr::offsets::field;
+    const Config saved = g_cfg;
+    const Vec3 savedRemotePos = world.remoteTransform.Get<Vec3>(CharTransform_X);
+    void* const savedPrivate = world.remoteCharacter.Get<void*>(BattleChar_PrivateModel);
+
+    g_cfg = Config{};
+    g_cfg.aimbotEnabled = false;
+    g_cfg.silentAimEnabled = false;
+    g_cfg.espEnabled = true;
+    g_cfg.espBoxes = true;
+    g_cfg.espCornerBox = false;
+    g_cfg.espOutline = true;
+    g_cfg.espSmooth = false;
+    g_cfg.espDeclutter = false;
+    g_cfg.espHideDead = true;
+    g_cfg.espMaxDistance = 250.0f;
+
+    auto* customEntitiesCls = AddExtraClass("Battle.dll", "Game.Battle", "BattleEntitiesModel");
+    auto* customCharCls = AddExtraClass("Models.dll", "Models.Models.BattleCharacter", "BattleCharacterModel");
+    auto* worldEntitiesCls = AddExtraClass("Models.dll", "Models.Models.WorldEntities", "WorldEntitiesModel");
+    auto* hideObjCls = AddExtraClass("Models.dll", "Models.Models.HideObject", "HideObjectModel");
+    auto* locDescCls = AddExtraClass("Models.dll", "Models.References.HideObject", "LocationHideObjectDescription");
+    auto* prolongedCls = AddExtraClass("Models.dll", "Models.Models.ProlongedInteraction", "ProlongedInteractionModel");
+    auto* extCls = AddExtraClass("Models.dll", "Models.Utils.Extensions", "ProlongedInteractionExtensions");
+
+    AddExtraField(customEntitiesCls, "<Player>k__BackingField", BattleEntities_Player);
+    AddExtraField(customEntitiesCls, "_models", BattleEntities_ModelsDict);
+    AddExtraField(customEntitiesCls, "<WorldEntitiesModel>k__BackingField", 0x60);
+    AddExtraField(customCharCls, "<Id>k__BackingField", BattleChar_Id);
+    AddExtraField(customCharCls, "<Transform>k__BackingField", BattleChar_Transform);
+    AddExtraField(customCharCls, "<PrivateModel>k__BackingField", BattleChar_PrivateModel);
+    AddExtraField(customCharCls, "<StateModel>k__BackingField", BattleChar_StateModel);
+    AddExtraField(customCharCls, "<ProlongedInteractionModel>k__BackingField", 0x280);
+    AddExtraField(worldEntitiesCls, "<HideObjects>k__BackingField", 0x10);
+    AddExtraField(hideObjCls, "<EntityId>k__BackingField", 0x14);
+    AddExtraField(hideObjCls, "<Description>k__BackingField", 0x18);
+    AddExtraField(locDescCls, "<Position>k__BackingField", 0x10);
+    AddExtraMethod(extCls, "IsUseHideObjectInProcess", 1, reinterpret_cast<void*>(&TestProlongedIsUseHideObject));
+    AddExtraMethod(prolongedCls, "IsUseHideObjectInProcess", 0, reinterpret_cast<void*>(&TestProlongedIsUseHideObject));
+    AddExtraMethod(hideObjCls, "get_EntityId", 0, reinterpret_cast<void*>(&TestObjectEntityId14));
+    AddExtraMethod(prolongedCls, "get_EntityId", 0, reinterpret_cast<void*>(&TestObjectEntityId14));
+
+    // Remote actors use fresh classes so prior test negative field caches do not mask dynamic fields.
+    world.entities.Set(0, customEntitiesCls);
+    world.remoteCharacter.Set(0, customCharCls);
+    world.remoteCharacter.Set(BattleChar_PrivateModel, static_cast<void*>(nullptr));
+
+    Object<0x20> stateObj;
+    stateObj.Set(0, classes[32].ptr());
+    stateObj.Set(0x10, int32_t{3}); // BattleCharacterState::Hidden
+    world.remoteCharacter.Set(BattleChar_StateModel, stateObj.ptr());
+
+    aimbot::OnMainThreadTick();
+    Check(g_status.espEntityCount == 1,
+          "remote character with StateModel==Hidden (3) stays visible when HideDead is enabled");
+
+    // Verify ProlongedInteractionModel + WorldEntitiesModel.HideObjects fallback when transform sits at origin.
+    stateObj.Set(0x10, int32_t{0});
+    Object<0x20> prolongedObj;
+    prolongedObj.Set(0, prolongedCls);
+    prolongedObj.Set(0x10, uint8_t{1});
+    prolongedObj.Set(0x14, int32_t{77});
+    world.remoteCharacter.Set(0x280, prolongedObj.ptr());
+    world.remoteTransform.Set(CharTransform_X, Vec3{0.0f, 0.0f, 0.0f});
+
+    Object<0x30> locDesc;
+    locDesc.Set(0, locDescCls);
+    locDesc.Set(0x10, Vec3{12.0f, 0.0f, 15.0f});
+
+    Object<0x30> hideObj;
+    hideObj.Set(0, hideObjCls);
+    hideObj.Set(0x14, int32_t{-1}); // occupant not yet replicated on HideObjectModel; ProlongedInteractionModel supplies id=77
+    hideObj.Set(0x18, locDesc.ptr());
+
+    Object<0x20 + 0x18> hideEntries;
+    hideEntries.Set(Array_Length, size_t{1});
+    hideEntries.Set(Array_Data + DictIntObj_EntryHash, int32_t{1});
+    hideEntries.Set(Array_Data + DictIntObj_EntryKey, int32_t{77});
+    hideEntries.Set(Array_Data + DictIntObj_EntryValue, hideObj.ptr());
+
+    Object<0x30> hideDict;
+    hideDict.Set(0, classes[12].ptr());
+    hideDict.Set(Dict_Entries, hideEntries.ptr());
+    hideDict.Set(Dict_Count, int32_t{1});
+
+    Object<0x20> worldEntities;
+    worldEntities.Set(0, worldEntitiesCls);
+    worldEntities.Set(0x10, hideDict.ptr());
+    world.entities.Set(0x60, worldEntities.ptr());
+
+    aimbot::OnMainThreadTick();
+    Check(g_status.espEntityCount == 1,
+          "prolonged UseHideObject keeps remote actor in ESP even at origin transform");
+    RRTestResetDrawCalls();
+    aimbot::RenderOverlay();
+    float box[4]{};
+    uint32_t boxColor = 0;
+    Check(RRTestLastOutline(box, &boxColor) && std::fabs((box[0] + box[2] * 0.5f) - 520.0f) < 1.0f,
+          "HideObjects cabinet fallback places ESP box at cabinet world position (12, 0, 15)");
+
+    // Occupied HideObjectModel synthesizes ESP even when remote entity is absent from _models (AOI-culled).
+    world.remoteCharacter.Set(0x280, static_cast<void*>(nullptr));
+    world.dictionary.Set(Dict_Count, int32_t{0});
+    hideObj.Set(0x14, int32_t{99}); // occupant entityId = 99
+    aimbot::OnMainThreadTick();
+    Check(g_status.espEntityCount == 1,
+          "occupied HideObjectModel synthesizes ESP target when character entity is AOI-culled");
+    RRTestResetDrawCalls();
+    aimbot::RenderOverlay();
+    Check(RRTestLastOutline(box, &boxColor) && std::fabs((box[0] + box[2] * 0.5f) - 520.0f) < 1.0f,
+          "synthesized cabinet ESP box projects at occupied cabinet position");
+
+    world.entities.Set(0, classes[25].ptr());
+    world.entities.Set(0x60, static_cast<void*>(nullptr));
+    world.remoteCharacter.Set(0, classes[27].ptr());
+    world.remoteCharacter.Set(BattleChar_StateModel, static_cast<void*>(nullptr));
+    world.remoteCharacter.Set(BattleChar_PrivateModel, savedPrivate);
+    world.remoteTransform.Set(CharTransform_X, savedRemotePos);
+    world.dictionary.Set(Dict_Count, int32_t{1});
+    ResetExtraFakeTypes();
+    g_cfg = saved;
+    aimbot::OnMainThreadTick();
+}
+
 void TestAimDistanceIndependence(World& world) {
     using namespace rr;
     const Config saved = g_cfg;
@@ -895,6 +1124,7 @@ void TestAimDistanceIndependence(World& world) {
     world.remoteTransform.Set(offsets::field::CharTransform_X,position);
     g_cfg = saved;
     ExpectSnapshot();
+    TestRemoteCabinetHiddenEsp(world);
 }
 
 void TestAimAcquisitionBlockers(World& world) {
@@ -962,6 +1192,7 @@ void TestAimAcquisitionBlockers(World& world) {
     validCameraBasis = savedCameraBasis;
     g_cfg = saved;
     ExpectSnapshot();
+    TestRemoteCabinetHiddenEsp(world);
 }
 
 void TestEspFilterIndependence(World& world) {
@@ -995,6 +1226,7 @@ void TestEspFilterIndependence(World& world) {
     aimbot::OnMainThreadTick();
     g_cfg = saved;
     ExpectSnapshot();
+    TestRemoteCabinetHiddenEsp(world);
 }
 
 void TestSuccessfulAimAcquisition(World& world) {
@@ -1713,6 +1945,113 @@ int main() {
     Check(originalSpreadTicks == spreadBefore + 1 && SpreadEquals(localSpreadArgs, 3.0f),
         "restore native spread system on stop");
     TestLocalOnlyTracers(world);
+    // Verify closet/hide-object ESP uses server transforms and flags hidden targets.
+    {
+        using namespace rr;
+        const auto savedConfig = g_cfg;
+        const auto savedHasLocal = g_status.hasLocalPlayer;
+        const auto savedViewport = cameraViewport;
+        const int savedW = renderer::GetScreenWidth();
+        const int savedH = renderer::GetScreenHeight();
+        const auto savedPos = world.remoteTransform.Get<Vec3>(offsets::field::CharTransform_X);
+        RRTestSetViewport(800, 600);
+        cameraViewport = {};
+        g_status.hasLocalPlayer = true;
+        Object<0x38> remoteClient;
+        Object<0x20> isHiddenModel;
+        Object<0x20> hideState;
+        Object<0x30> updaterList;
+        Object<0x28> updaterItems;
+        Object<0x58> screenManager;
+        Object<0xC0> startGameUpdater;
+        Object<0x20> battleScreenUpdater;
+        Object<0x98> battleUpdater;
+        Object<0x118> updater;
+        Object<0x30> viewDictionary;
+        Object<0x38> viewEntries;
+        Object<0xF0> view;
+        Object<0x30> movementView, displacedRoot;
+        remoteClient.Set(0, classes[26].ptr());
+        isHiddenModel.Set(0, classes[36].ptr());
+        hideState.Set(0, classes[37].ptr());
+        hideStateIsHiddenMethod.pointer = reinterpret_cast<void*>(&HideStateIsHidden);
+        hideStateEntityIdMethod.pointer = reinterpret_cast<void*>(&HideStateEntityId);
+
+        world.game.Set(0x20, updaterList.ptr());
+        updaterList.Set(0, classes[10].ptr());
+        updaterList.Set(0x10, updaterItems.ptr());
+        updaterList.Set(0x18, int32_t{1});
+        updaterItems.Set(0x18, size_t{1});
+        updaterItems.Set(0x20, screenManager.ptr());
+        screenManager.Set(0, classes[18].ptr());
+        screenManager.Set(0x50, startGameUpdater.ptr());
+        startGameUpdater.Set(0, classes[19].ptr());
+        startGameUpdater.Set(0xB8, battleScreenUpdater.ptr());
+        battleScreenUpdater.Set(0, classes[20].ptr());
+        battleScreenUpdater.Set(0x18, battleUpdater.ptr());
+        battleUpdater.Set(0, classes[21].ptr());
+        battleUpdater.Set(0x90, updater.ptr());
+        updater.Set(0, classes[11].ptr());
+        updater.Set(0x110, viewDictionary.ptr());
+        viewDictionary.Set(0, classes[12].ptr());
+        viewDictionary.Set(0x18, viewEntries.ptr());
+        viewDictionary.Set(0x20, int32_t{1});
+        viewEntries.Set(0x18, size_t{1});
+        viewEntries.Set(0x20, int32_t{2});
+        viewEntries.Set(0x24, int32_t{-1});
+        viewEntries.Set(0x28, int32_t{2});
+        viewEntries.Set(0x30, view.ptr());
+        view.Set(0, classes[13].ptr());
+        view.Set(0x20, movementView.ptr());
+        movementView.Set(0, classes[14].ptr());
+        movementView.Set(0x20, displacedRoot.ptr());
+        displacedRoot.Set(0, classes[17].ptr());
+        displacedRoot.Set(0x10, Vec3{99.0f, -50.0f, 99.0f});
+        const auto savedRenderedPos = renderedPositionMethod.pointer;
+        renderedPositionMethod.pointer = reinterpret_cast<void*>(&RenderedPosition);
+
+        g_cfg.espEnabled = true;
+        g_cfg.espBoxes = false;
+        g_cfg.espSkeleton = false;
+        g_cfg.espHealthBar = false;
+        g_cfg.espHeadDot = false;
+        g_cfg.espRoleTag = false;
+        g_cfg.espDistance = false;
+        g_cfg.espSmooth = false;
+        g_cfg.espSnaplines = true;
+        world.remoteTransform.Set(offsets::field::CharTransform_X, Vec3{5.0f, 0.0f, 10.0f});
+        world.remoteEntity.Set(offsets::field::PlayerEntity_ClientModel, remoteClient.ptr());
+        remoteClient.Set(kClientIsHiddenModelField, isHiddenModel.ptr());
+        isHiddenModel.Set(0x10, uint8_t{1});
+        aimbot::OnMainThreadTick();
+        RRTestResetDrawCalls();
+        aimbot::RenderOverlay();
+        Check(g_status.espEntityCount == 1 && HasLine(400.0f, 600.0f, 450.0f, 300.0f),
+            "client IsHiddenModel anchors closet ESP to server root instead of displaced view");
+
+        isHiddenModel.Set(0x10, uint8_t{0});
+        world.remotePrivate.Set(kPrivateHideStateField, hideState.ptr());
+        hideState.Set(0x10, uint8_t{0});
+        hideState.Set(0x14, int32_t{42});
+        aimbot::OnMainThreadTick();
+        RRTestResetDrawCalls();
+        aimbot::RenderOverlay();
+        Check(g_status.espEntityCount == 1 && HasLine(400.0f, 600.0f, 450.0f, 300.0f),
+            "server HideObjectStateModel HideObjectEntityId anchors closet ESP to server root");
+
+        world.remotePrivate.Set(kPrivateHideStateField, static_cast<void*>(nullptr));
+        world.remoteEntity.Set(offsets::field::PlayerEntity_ClientModel, static_cast<void*>(nullptr));
+        world.game.Set(0x20, static_cast<void*>(nullptr));
+        world.remoteTransform.Set(offsets::field::CharTransform_X, savedPos);
+        renderedPositionMethod.pointer = savedRenderedPos;
+        hideStateIsHiddenMethod.pointer = nullptr;
+        hideStateEntityIdMethod.pointer = nullptr;
+        cameraViewport = savedViewport;
+        RRTestSetViewport(savedW, savedH);
+        g_status.hasLocalPlayer = savedHasLocal;
+        g_cfg = savedConfig;
+        aimbot::OnMainThreadTick();
+    }
     TestProtectedLazySpreadHooks();
     hooks::RemoveAllHooks();
     VirtualFree(thunk, 0, MEM_RELEASE);

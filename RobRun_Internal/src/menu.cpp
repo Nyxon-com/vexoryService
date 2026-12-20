@@ -13,6 +13,7 @@
 #include "il2cpp.h"
 #include "tools.h"
 #include "character_models.h"
+#include "skin_changer.h"
 #include "target_visibility.h"
 #include "input.h"
 #include "obf_str.h"
@@ -54,7 +55,8 @@ float g_tracePreviewPhase = 0.18f;
 bool g_positioned = false, g_dragWindow = false;
 float g_dragOffsetX = 0.0f, g_dragOffsetY = 0.0f;
 int g_page = 0, g_subpage = 0, g_profile = 0, g_focus = -1;
-std::array<int, 8> g_pageSubpages{};
+std::array<int, 9> g_pageSubpages{};
+std::array<int, 4> g_skinPages{};
 int* g_keyCapture = nullptr;
 bool g_keyCaptureMouseRejected = false;
 float* g_slider = nullptr;
@@ -67,7 +69,8 @@ POINT g_lastPointer{};
 
 enum class Kind {
     Navigation, Subpage, Close, Toggle, Slider, Choice, Bind, Profile,
-    Save, Load, Reset, SaveAnchor, ReturnAnchor, SyncServer, SafeDoor, Unload, EspStyle
+    Save, Load, Reset, SaveAnchor, ReturnAnchor, SyncServer, SafeDoor, Unload, EspStyle,
+    SkinSelect, SkinPage, SkinClearSlot, SkinResetAll
 };
 struct Bounds { float x, y, w, h; };
 struct Zone { Bounds bounds{}; Kind kind{}; void* value = nullptr; int argument = 0; float low = 0.0f, high = 1.0f; };
@@ -81,6 +84,7 @@ float SmoothStep(float value) {
 
 // Exponential easing uses elapsed time so travel is consistent at different frame rates.
 float Approach(float from, float to, float durationMs) {
+    if (from == to) return to;
     const float next = to + (from - to) * std::exp(-g_frameMs / durationMs);
     return std::abs(next - to) < 0.001f ? to : next;
 }
@@ -170,21 +174,25 @@ void RightStrong(float right, float y, const char* text, uint32_t color, float s
 void Wrapped(float x, float y, float width, const char* text, uint32_t color, float size = 0.78f) {
     char line[128]{};
     size_t used = 0;
+    float lineWidth = 0.0f;
     const float step = (std::max)(17.0f, renderer::GetTextHeight(size) + 4.0f);
+    const float spaceWidth = renderer::MeasureTextWidthRegular(" ", size);
     for (const char* cursor = text; *cursor;) {
         const char* end = cursor;
         while (*end && *end != ' ' && *end != '\n') ++end;
         const size_t word = (std::min)(static_cast<size_t>(end - cursor), sizeof(line) - 2);
-        char candidate[128]{};
-        std::snprintf(candidate, sizeof(candidate), "%s%s%.*s", line, used ? " " : "", static_cast<int>(word), cursor);
-        if (used && renderer::MeasureTextWidthRegular(candidate, size) > width) {
-            Text(x, y, line, color, size); y += step; used = 0; line[0] = 0;
+        char wordBuf[128]{};
+        std::memcpy(wordBuf, cursor, word);
+        const float wordWidth = renderer::MeasureTextWidthRegular(wordBuf, size);
+        if (used && lineWidth + spaceWidth + wordWidth > width) {
+            Text(x, y, line, color, size); y += step; used = 0; line[0] = 0; lineWidth = 0.0f;
         }
-        if (used && sizeof(line) - used > 2) line[used++] = ' ';
+        if (used && sizeof(line) - used > 2) { line[used++] = ' '; lineWidth += spaceWidth; }
         const size_t take = (std::min)(word, sizeof(line) - used - 1);
         std::memcpy(line + used, cursor, take); used += take; line[used] = 0;
+        lineWidth += wordWidth;
         cursor = end;
-        if (*cursor == '\n') { Text(x, y, line, color, size); y += step; used = 0; line[0] = 0; ++cursor; }
+        if (*cursor == '\n') { Text(x, y, line, color, size); y += step; used = 0; line[0] = 0; lineWidth = 0.0f; ++cursor; }
         else if (*cursor == ' ') ++cursor;
     }
     if (used) Text(x, y, line, color, size);
@@ -887,6 +895,174 @@ void ModelsPage() {
         diagnostic.state == models::State::Active ? Accent() : Muted());
 }
 
+int& SkinSlotForCategory(skinchanger::Category cat) {
+    switch (cat) {
+        case skinchanger::Category::Masks: return g_cfg.skinMaskIndex;
+        case skinchanger::Category::CostumesMale: return g_cfg.skinBodyIndex;
+        case skinchanger::Category::CostumesFemale: return g_cfg.skinFBodyIndex;
+        case skinchanger::Category::Bags: return g_cfg.skinBagIndex;
+    }
+    return g_cfg.skinMaskIndex;
+}
+
+void DrawSkinAtlasTile(const uint32_t* atlasPixels, uint32_t atlasW, uint32_t atlasH,
+                       const skinchanger::ItemInfo* item, float x, float y, float w, float h) {
+    if (!atlasPixels || !item || atlasW == 0 || atlasH == 0) return;
+    const float srcW = (item->u1 - item->u0) * static_cast<float>(atlasW);
+    const float srcH = (item->v1 - item->v0) * static_cast<float>(atlasH);
+    float drawW = w;
+    float drawH = h;
+    float drawX = x;
+    float drawY = y;
+    if (srcW > 0.0f && srcH > 0.0f && w > 0.0f && h > 0.0f) {
+        const float fit = (std::min)(w / srcW, h / srcH);
+        drawW = srcW * fit;
+        drawH = srcH * fit;
+        drawX = x + (w - drawW) * 0.5f;
+        drawY = y + (h - drawH) * 0.5f;
+    }
+    renderer::DrawImageRgba(atlasPixels, static_cast<int>(atlasW), static_cast<int>(atlasH),
+        g_x + drawX * g_scale, g_y + DrawY(drawY) * g_scale, drawW * g_scale, drawH * g_scale,
+        item->u0, item->v0, item->u1, item->v1, Color(255, 255, 255, Opacity()));
+}
+
+void SkinsPage() {
+    char t0[32]{}, t1[32]{}, t2[32]{}, t3[32]{};
+    std::snprintf(t0, sizeof(t0), "Masks (%zu)", skinchanger::GetCategoryCount(skinchanger::Category::Masks));
+    std::snprintf(t1, sizeof(t1), "Costumes M (%zu)", skinchanger::GetCategoryCount(skinchanger::Category::CostumesMale));
+    std::snprintf(t2, sizeof(t2), "Costumes F (%zu)", skinchanger::GetCategoryCount(skinchanger::Category::CostumesFemale));
+    std::snprintf(t3, sizeof(t3), "Bags (%zu)", skinchanger::GetCategoryCount(skinchanger::Category::Bags));
+    const char* tabs[] = {t0, t1, t2, t3};
+    Tabs(tabs, 4);
+
+    const int catRaw = std::clamp(g_subpage, 0, 3);
+    const auto category = static_cast<skinchanger::Category>(catRaw);
+    const int total = static_cast<int>(skinchanger::GetCategoryCount(category));
+    constexpr int kCols = 3, kRows = 4, kPerPage = kCols * kRows;
+    const int pageCount = (std::max)(1, (total + kPerPage - 1) / kPerPage);
+    int& page = g_skinPages[static_cast<size_t>(catRaw)];
+    page = std::clamp(page, 0, pageCount - 1);
+
+    constexpr float kGridCardW = 474.0f;
+    constexpr float kRightX = kLeft + kGridCardW + 12.0f;
+    constexpr float kRightW = kContentRight - kRightX;
+    Card(kLeft, 162.0f, kGridCardW, 398.0f, "Catalog");
+    Card(kRightX, 162.0f, kRightW, 398.0f, RR_S("Selected skin").c_str());
+
+    // Compact page selector in top-right of the gallery card header.
+    const Bounds prevBtn{kLeft + 332.0f, 170.0f, 26.0f, 24.0f};
+    const Bounds nextBtn{kLeft + 432.0f, 170.0f, 26.0f, 24.0f};
+    const auto drawPageBtn = [&](Bounds b, const char* sym, int delta) {
+        const bool hov = Hover(b);
+        Rect(b.x, b.y, b.w, b.h, hov ? Accent(38) : Field(), 5.0f);
+        Outline(b.x, b.y, b.w, b.h, hov ? Accent(175) : Border(140), 5.0f);
+        StrongText(b.x + (b.w - renderer::MeasureTextWidth(sym, 0.80f)) * 0.5f, b.y + 4.5f, sym,
+            hov ? Accent() : TextColor(), 0.80f);
+        Add(b, Kind::SkinPage, nullptr, delta);
+    };
+    drawPageBtn(prevBtn, "<", -1);
+    char pageText[32]{};
+    std::snprintf(pageText, sizeof(pageText), "%d / %d", page + 1, pageCount);
+    const float ptW = renderer::MeasureTextWidth(pageText, 0.76f);
+    StrongText(kLeft + 362.0f + (66.0f - ptW) * 0.5f, 175.0f, pageText, Muted(), 0.76f);
+    drawPageBtn(nextBtn, ">", 1);
+
+    uint32_t atlasW = 0, atlasH = 0;
+    const uint32_t* atlasPixels = skinchanger::GetPreviewAtlasPixels(&atlasW, &atlasH);
+    const int activeIdx = SkinSlotForCategory(category);
+    const int startIdx = page * kPerPage;
+    const int endIdx = (std::min)(total, startIdx + kPerPage);
+
+    constexpr float kTileW = 144.0f, kTileH = 74.0f, kGap = 9.0f;
+    constexpr float kStartX = kLeft + 12.0f, kStartY = 212.0f;
+
+    // Pass 1: card containers, selection borders, rarity accents, and labels.
+    for (int slot = 0; slot < (endIdx - startIdx); ++slot) {
+        const int itemIdx = startIdx + slot;
+        const auto* item = skinchanger::GetCategoryItem(category, itemIdx);
+        if (!item) continue;
+        const int col = slot % kCols;
+        const int row = slot / kCols;
+        const float tx = kStartX + static_cast<float>(col) * (kTileW + kGap);
+        const float ty = kStartY + static_cast<float>(row) * (kTileH + kGap);
+        const Bounds area{tx, ty, kTileW, kTileH};
+        const bool selected = (itemIdx == activeIdx);
+        const bool hov = Hover(area);
+        const uint32_t rarityCol = skinchanger::RarityColorRgba(item->rarity);
+        const uint32_t rarityBorder = appearance::WithAlpha(rarityCol, selected ? 225 : (hov ? 165 : 95));
+
+        RectGradV(tx, ty, kTileW, kTileH,
+            selected ? Accent(38) : (hov ? Accent(18) : Field()),
+            selected ? Accent(16) : Field(), 7.0f);
+        Outline(tx, ty, kTileW, kTileH, selected ? Accent(215) : rarityBorder, 7.0f, selected ? 1.4f : 1.0f);
+        Rect(tx + 3.0f, ty + 10.0f, 3.0f, kTileH - 20.0f, appearance::WithAlpha(rarityCol, Opacity()), 1.5f);
+        Rect(tx + 9.0f, ty + 11.0f, 52.0f, 52.0f, Color(14, 16, 24, Opacity(165)), 6.0f);
+
+        Wrapped(tx + 67.0f, ty + 12.0f, kTileW - 73.0f, item->name, selected ? Accent() : TextColor(), 0.70f);
+        Text(tx + 67.0f, ty + kTileH - 19.0f, skinchanger::RarityName(item->rarity),
+            appearance::WithAlpha(rarityCol, Opacity(225)), 0.65f);
+        Add(area, Kind::SkinSelect, nullptr, itemIdx);
+    }
+
+    // Pass 2: icon quads drawn sequentially so every thumbnail shares one atlas batch.
+    for (int slot = 0; slot < (endIdx - startIdx); ++slot) {
+        const int itemIdx = startIdx + slot;
+        const auto* item = skinchanger::GetCategoryItem(category, itemIdx);
+        if (!item) continue;
+        const int col = slot % kCols;
+        const int row = slot / kCols;
+        const float tx = kStartX + static_cast<float>(col) * (kTileW + kGap);
+        const float ty = kStartY + static_cast<float>(row) * (kTileH + kGap);
+        DrawSkinAtlasTile(atlasPixels, atlasW, atlasH, item, tx + 11.0f, ty + 13.0f, 48.0f, 48.0f);
+    }
+
+    if (total > 0) {
+        char rangeMsg[48]{};
+        std::snprintf(rangeMsg, sizeof(rangeMsg), "Showing %d-%d of %d items", startIdx + 1, endIdx, total);
+        Text(kLeft + 14.0f, 538.0f, rangeMsg, Muted(), 0.72f);
+    }
+
+    // Right inspector: master switch, active preview icon, options, and reset buttons.
+    const float rPadW = kRightW - 20.0f;
+    Toggle(kRightX + 10.0f, 208.0f, rPadW, RR_S("Enable skins"), g_cfg.skinChangerEnabled);
+
+    const Bounds showcase{kRightX + 14.0f, 248.0f, kRightW - 28.0f, 122.0f};
+    const auto* previewItem = activeIdx >= 0 ? skinchanger::GetCategoryItem(category, activeIdx) : nullptr;
+    const uint32_t previewRarity = previewItem ? skinchanger::RarityColorRgba(previewItem->rarity) : Border(140);
+    RectGradV(showcase.x, showcase.y, showcase.w, showcase.h, Field(), Side(), 8.0f);
+    Outline(showcase.x, showcase.y, showcase.w, showcase.h, appearance::WithAlpha(previewRarity, Opacity(previewItem ? 185 : 95)), 8.0f);
+    if (previewItem) {
+        Rect(showcase.x + 10.0f, showcase.y + 17.0f, 88.0f, 88.0f, Color(16, 18, 28, Opacity(225)), 7.0f);
+        DrawSkinAtlasTile(atlasPixels, atlasW, atlasH, previewItem,
+            showcase.x + 12.0f, showcase.y + 19.0f, 84.0f, 84.0f);
+        Wrapped(showcase.x + 104.0f, showcase.y + 18.0f, showcase.w - 114.0f, previewItem->name, TextColor(), 0.79f);
+        StrongText(showcase.x + 104.0f, showcase.y + 72.0f, skinchanger::RarityName(previewItem->rarity),
+            appearance::WithAlpha(previewRarity, Opacity()), 0.74f);
+        Text(showcase.x + 104.0f, showcase.y + 92.0f, RR_S("Client-sided").c_str(), Accent(), 0.68f);
+    } else {
+        StrongText(showcase.x + 14.0f, showcase.y + 38.0f, RR_S("Default appearance").c_str(), Muted(), 0.86f);
+        Wrapped(showcase.x + 14.0f, showcase.y + 64.0f, showcase.w - 28.0f,
+            RR_S("Select any item card on the left to equip locally."), Muted(), 0.72f);
+    }
+
+    Toggle(kRightX + 10.0f, 378.0f, rPadW, RR_S("Pair M/F costumes"), g_cfg.skinPairCostumes, true);
+    Toggle(kRightX + 10.0f, 411.0f, rPadW, RR_S("Force show mask"), g_cfg.skinForceShowMask, true);
+    Toggle(kRightX + 10.0f, 444.0f, rPadW, RR_S("Force show bag"), g_cfg.skinForceShowBag, true);
+
+    const float halfBtnW = (kRightW - 36.0f) * 0.5f;
+    Button(kRightX + 14.0f, 486.0f, halfBtnW, "Default slot", Kind::SkinClearSlot, false, 0, 32.0f);
+    Button(kRightX + 22.0f + halfBtnW, 486.0f, halfBtnW, "Reset all", Kind::SkinResetAll, false, 0, 32.0f);
+
+    const auto diag = skinchanger::GetDiagnostics();
+    char resolvedBuf[64]{};
+    std::snprintf(resolvedBuf, sizeof(resolvedBuf), "Hooks %s  |  Hit %llu",
+        diag.hooked ? "OK" : "IDLE", static_cast<unsigned long long>(diag.hookHits));
+    Text(kRightX + 16.0f, 532.0f, resolvedBuf, diag.hooked ? Accent() : Muted(), 0.72f);
+
+    Banner(skinchanger::StateName(diag.state), diag.detail,
+        diag.state == skinchanger::State::Active ? Accent() : (diag.hooked ? Accent(180) : Muted()));
+}
+
 void SystemPage() {
     const char* tabs[] = {"Keybinds", "Runtime", "Advanced"};
     Tabs(tabs, 3);
@@ -1125,7 +1301,14 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
             g_cfg.menuOpen = false;
             CancelCapture(window);
             break;
-        case Kind::Toggle: *static_cast<bool*>(zone.value) = !*static_cast<bool*>(zone.value); break;
+        case Kind::Toggle:
+            *static_cast<bool*>(zone.value) = !*static_cast<bool*>(zone.value);
+            if (zone.value == &g_cfg.skinChangerEnabled ||
+                zone.value == &g_cfg.skinForceShowMask ||
+                zone.value == &g_cfg.skinForceShowBag) {
+                skinchanger::NotifySelectionChanged();
+            }
+            break;
         case Kind::Choice: { auto& value = *static_cast<int*>(zone.value); value = (value + direction + zone.argument) % zone.argument; break; }
         case Kind::Bind: g_keyCapture = static_cast<int*>(zone.value); g_keyCaptureMouseRejected = false; break;
         case Kind::Slider:
@@ -1137,16 +1320,58 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
         case Kind::Load:
             settings::Load(g_profile);
             if (g_page == 7) g_subpage = g_pageSubpages[7] = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
+            skinchanger::NotifySelectionChanged();
             break;
         case Kind::Reset:
             settings::ResetToDefaults();
             if (g_page == 7) g_subpage = g_pageSubpages[7] = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
+            skinchanger::NotifySelectionChanged();
             break;
         case Kind::SaveAnchor: noclip::SaveAnchor(); break;
         case Kind::ReturnAnchor: if (g_status.hasSavedAnchor) noclip::RequestTeleport(g_status.anchorPos); break;
         case Kind::SyncServer: noclip::RequestSyncToServer(); break;
         case Kind::SafeDoor: noclip::RequestSafeDoorState(!g_status.safeDoorUnlockedState); break;
         case Kind::Unload: g_unloadRequested.store(true); break;
+        case Kind::SkinSelect: {
+            const auto cat = static_cast<skinchanger::Category>(std::clamp(g_subpage, 0, 3));
+            const int total = static_cast<int>(skinchanger::GetCategoryCount(cat));
+            if (zone.argument >= 0 && zone.argument < total) {
+                SkinSlotForCategory(cat) = zone.argument;
+                if (g_cfg.skinPairCostumes) {
+                    if (cat == skinchanger::Category::CostumesMale) {
+                        const int eq = skinchanger::FindEquivalentCostumeIndex(cat, zone.argument, skinchanger::Category::CostumesFemale);
+                        if (eq >= 0) g_cfg.skinFBodyIndex = eq;
+                    } else if (cat == skinchanger::Category::CostumesFemale) {
+                        const int eq = skinchanger::FindEquivalentCostumeIndex(cat, zone.argument, skinchanger::Category::CostumesMale);
+                        if (eq >= 0) g_cfg.skinBodyIndex = eq;
+                    }
+                }
+                g_cfg.skinChangerEnabled = true;
+                skinchanger::NotifySelectionChanged();
+            }
+            break;
+        }
+        case Kind::SkinPage: {
+            const size_t catIdx = static_cast<size_t>(std::clamp(g_subpage, 0, 3));
+            const auto cat = static_cast<skinchanger::Category>(catIdx);
+            const int total = static_cast<int>(skinchanger::GetCategoryCount(cat));
+            const int pageCount = (std::max)(1, (total + 11) / 12);
+            g_skinPages[catIdx] = (g_skinPages[catIdx] + zone.argument + pageCount) % pageCount;
+            break;
+        }
+        case Kind::SkinClearSlot: {
+            const auto cat = static_cast<skinchanger::Category>(std::clamp(g_subpage, 0, 3));
+            SkinSlotForCategory(cat) = -1;
+            skinchanger::NotifySelectionChanged();
+            break;
+        }
+        case Kind::SkinResetAll:
+            g_cfg.skinMaskIndex = -1;
+            g_cfg.skinBodyIndex = -1;
+            g_cfg.skinFBodyIndex = -1;
+            g_cfg.skinBagIndex = -1;
+            skinchanger::NotifySelectionChanged();
+            break;
     }
 }
 
@@ -1190,13 +1415,15 @@ bool PageHasActiveFeature(int page) {
         case 2: return g_cfg.noclipEnabled;
         case 6: return g_cfg.instantLootReveal || g_cfg.characterModelSpin;
         case 7: return g_cfg.characterModel != 0;
+        case 8: return g_cfg.skinChangerEnabled && (g_cfg.skinMaskIndex >= 0 ||
+            g_cfg.skinBodyIndex >= 0 || g_cfg.skinFBodyIndex >= 0 || g_cfg.skinBagIndex >= 0);
         default: return false;
     }
 }
 
-constexpr std::array<obf::FixedBlob<char, 64>, 8> kNavigation{
+constexpr std::array<obf::FixedBlob<char, 64>, 9> kNavigation{
     RR_TBL("Aimbot"), RR_TBL("Visuals"), RR_TBL("Movement"), RR_TBL("Appearance"),
-    RR_TBL("Profiles"), RR_TBL("System"), RR_TBL("Tools"), RR_TBL("Models")
+    RR_TBL("Profiles"), RR_TBL("System"), RR_TBL("Tools"), RR_TBL("Models"), RR_TBL("Skins")
 };
 
 void Sidebar() {
@@ -1211,15 +1438,17 @@ void Sidebar() {
     Tri(44, 43, 62, 51, 49, 51, Accent(165));
     StrongText(71, 23, "Overlay", TextColor(), 1.26f);
 
-    constexpr int order[] = {0, 1, 2, 6, 7, 3, 4, 5};
-    constexpr float positions[] = {86, 126, 166, 316, 356, 396, 206, 246};
-    StrongText(26, 62, "Gameplay", Muted(), 0.76f);
-    StrongText(26, 292, "Preferences", Muted(), 0.76f);
+    constexpr int order[] = {0, 1, 2, 6, 7, 8, 3, 4, 5};
+    constexpr float positions[] = {80, 114, 148, 316, 356, 396, 182, 216, 250};
+    auto navHeight = [](int page) { return (page == 3 || page == 4 || page == 5) ? 38.0f : 33.0f; };
+    StrongText(26, 60, "Gameplay", Muted(), 0.76f);
+    StrongText(26, 294, "Preferences", Muted(), 0.76f);
     static float selection = positions[0];
     selection = Approach(selection, positions[g_page], 42);
-    Rect(12, selection, kSidebar - 24, 39, Accent(27), 8);
+    Rect(12, selection, kSidebar - 24, navHeight(g_page), Accent(27), 8);
     for (const int page : order) {
-        const Bounds area{12, positions[page], kSidebar - 24, 39};
+        const float h = navHeight(page);
+        const Bounds area{12, positions[page], kSidebar - 24, h};
         const auto motion = Animate(&kNavigation[page], Hover(area));
         const bool active = page == g_page;
         if (!active && motion.hover > 0.01f)
@@ -1227,12 +1456,13 @@ void Sidebar() {
         const auto ink = active ? Accent() : appearance::BlendOver(
             appearance::WithAlpha(TextColor(), static_cast<int>(255 * motion.hover)), Muted());
         constexpr MenuIcons::Icon icons[] = {MenuIcons::Target, MenuIcons::Eye, MenuIcons::Move,
-            MenuIcons::Palette, MenuIcons::Layers, MenuIcons::Sliders, MenuIcons::Case, MenuIcons::Figure};
-        Icon(icons[page], 35, area.y + 19.5f, 20, ink);
+            MenuIcons::Palette, MenuIcons::Layers, MenuIcons::Sliders, MenuIcons::Case, MenuIcons::Figure, MenuIcons::Mask};
+        Icon(icons[page], 35, area.y + h * 0.5f, 19, ink);
         const auto label = kNavigation[page].Dec();
-        if (active) StrongText(56, area.y + 9.5f, label.c_str(), ink, 0.94f);
-        else Text(56, area.y + 9.5f, label.c_str(), ink, 0.94f);
-        if (PageHasActiveFeature(page)) Dot(area.x + area.w - 14, area.y + 19.5f, 2.5f, Accent());
+        const float textY = area.y + (h - renderer::GetTextHeight(0.92f)) * 0.5f - 1.0f;
+        if (active) StrongText(56, textY, label.c_str(), ink, 0.92f);
+        else Text(56, textY, label.c_str(), ink, 0.92f);
+        if (PageHasActiveFeature(page)) Dot(area.x + area.w - 14, area.y + h * 0.5f, 2.5f, Accent());
         Add(area, Kind::Navigation, nullptr, page);
     }
 
@@ -1360,7 +1590,8 @@ void PollInput(HWND window) {
                 snapshot.down[static_cast<size_t>(key)] = keysDown[static_cast<size_t>(key)];
         }
     }
-    snapshot.pointerValid = window && GetCursorPos(&snapshot.cursor) && ScreenToClient(window, &snapshot.cursor);
+    snapshot.pointerValid = (g_cfg.menuOpen || g_menuReveal > 0.0f) && window &&
+        GetCursorPos(&snapshot.cursor) && ScreenToClient(window, &snapshot.cursor);
     ProcessInputSnapshot(window, snapshot);
 }
 
@@ -1442,6 +1673,15 @@ bool HandleWindowMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         static_cast<float>((std::max)(1L, client.bottom - client.top));
     g_hoverX = (px - g_x) / g_scale;
     g_hoverY = (py - g_y) / g_scale;
+    if (message == WM_MOUSEWHEEL && g_page == 8 && In(g_hoverX, g_hoverY, {kLeft, 130.0f, 480.0f, 430.0f})) {
+        const int wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+        const size_t catIdx = static_cast<size_t>(std::clamp(g_subpage, 0, 3));
+        const int total = static_cast<int>(skinchanger::GetCategoryCount(static_cast<skinchanger::Category>(catIdx)));
+        const int pageCount = (std::max)(1, (total + 11) / 12);
+        if (wheelDelta < 0) g_skinPages[catIdx] = (g_skinPages[catIdx] + 1) % pageCount;
+        else if (wheelDelta > 0) g_skinPages[catIdx] = (g_skinPages[catIdx] + pageCount - 1) % pageCount;
+        return true;
+    }
     if (message == WM_MOUSEMOVE) {
         if (g_dragWindow) { g_x = px - g_dragOffsetX; g_y = py - g_dragOffsetY; Layout(); return true; }
         if (g_slider) { ApplySlider(px); return true; }
@@ -1501,6 +1741,7 @@ void RenderFrame() {
             case 5: SystemPage(); break;
             case 6: ToolsPage(); break;
             case 7: ModelsPage(); break;
+            case 8: SkinsPage(); break;
             default: break;
         }
     }

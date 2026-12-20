@@ -114,6 +114,7 @@ struct Runtime {
     const MethodInfo* materialHasProperty = nullptr;
     const MethodInfo* materialSetTexture = nullptr;
     const MethodInfo* materialSetColor = nullptr;
+    const MethodInfo* materialSetFloat = nullptr;
     const MethodInfo* materialGetShader = nullptr;
     const MethodInfo* shaderFind = nullptr;
     const MethodInfo* texture2dCtor = nullptr;
@@ -355,6 +356,7 @@ bool ResolveRuntime() {
     r.materialHasProperty = FindExact(r.materialClass, "HasProperty", 1, {r.stringClass});
     r.materialSetTexture = FindExact(r.materialClass, "SetTexture", 2, {r.stringClass, r.textureClass});
     r.materialSetColor = FindExact(r.materialClass, "SetColor", 2, {r.stringClass, r.colorClass});
+    r.materialSetFloat = FindExact(r.materialClass, RR_S("SetFloat"), 2, {r.stringClass, r.singleClass});
     r.materialGetShader = FindExact(r.materialClass, RR_S("get_shader"), 0, {});
     r.shaderFind = FindExact(r.shaderClass, "Find", 1, {r.stringClass});
     // LoadImage comes from UnityEngine.ImageConversionModule, which the shipped
@@ -515,17 +517,35 @@ bool SetMaterialColorIfPresent(void* material, const char* property, const Color
     return true;
 }
 
+void SetMaterialFloatIfPresent(void* material, const char* property, float value) {
+    auto& r = g_rt;
+    if (!material || !property || !r.materialSetFloat) return;
+    il2cpp::RunGuarded([&]() {
+        void* name = MakeString(property);
+        if (!name) return;
+        auto has = reinterpret_cast<bool (*)(void*, void*, const void*)>(il2cpp::GetMethodPointer(r.materialHasProperty));
+        auto set = reinterpret_cast<void (*)(void*, void*, float, const void*)>(
+            il2cpp::GetMethodPointer(r.materialSetFloat));
+        if (!has || !set || !has(material, name, r.materialHasProperty)) return;
+        set(material, name, value, r.materialSetFloat);
+    });
+}
+
 void* FindModelShader(void* sampleMaterial) {
     auto& r = g_rt;
     auto find = reinterpret_cast<void* (*)(void*, const void*)>(il2cpp::GetMethodPointer(r.shaderFind));
     if (find) {
-        for (const char* candidate : {"Universal Render Pipeline/Lit", "Universal Render Pipeline/Simple Lit",
-                                      "Universal Render Pipeline/Unlit", "Sprites/Default", "Standard",
-                                      "Unlit/Texture"}) {
+        auto tryShader = [&](const char* candidate) -> void* {
             void* name = MakeString(candidate);
             void* shader = nullptr;
-            if (name && il2cpp::RunGuarded([&]() { shader = find(name, r.shaderFind); }) && shader) return shader;
-        }
+            return (name && il2cpp::RunGuarded([&]() { shader = find(name, r.shaderFind); }) && shader) ? shader : nullptr;
+        };
+        if (void* s = tryShader(RR_S("Universal Render Pipeline/Lit"))) return s;
+        if (void* s = tryShader(RR_S("Universal Render Pipeline/Simple Lit"))) return s;
+        if (void* s = tryShader(RR_S("Universal Render Pipeline/Unlit"))) return s;
+        if (void* s = tryShader(RR_S("Sprites/Default"))) return s;
+        if (void* s = tryShader(RR_S("Standard"))) return s;
+        if (void* s = tryShader(RR_S("Unlit/Texture"))) return s;
     }
     if (sampleMaterial && r.materialGetShader) {
         auto getShader = reinterpret_cast<void* (*)(void*, const void*)>(
@@ -540,7 +560,7 @@ void* FindModelShader(void* sampleMaterial) {
 const char* g_buildStage = "start";
 char g_buildDetail[160] = "Model build failed.";
 
-bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial) {
+bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial, bool clampWrap, float smoothness) {
     auto& r = g_rt;
     g_buildStage = "validate part";
     if (!def.vertices || !def.indices || !def.texture || def.vertexCount == 0 || def.indexCount < 3 ||
@@ -586,13 +606,20 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
         il2cpp::GetMethodPointer(r.meshSetTriangles));
     auto recalcBounds = reinterpret_cast<void (*)(void*, const void*)>(
         il2cpp::GetMethodPointer(r.meshRecalcBounds));
-    meshCtor(mesh, r.meshCtor);
-    setIndexFormat(mesh, 1, r.meshSetIndexFormat);   // IndexFormat.UInt32; setter indexes by raw int
-    setVertices(mesh, positions, r.meshSetVertices);
-    setNormals(mesh, normals, r.meshSetNormals);
-    setUvs(mesh, uvs, r.meshSetUv);
-    setTriangles(mesh, indices, r.meshSetTriangles);
-    recalcBounds(mesh, r.meshRecalcBounds);
+    bool meshOk = false;
+    il2cpp::RunGuarded([&]() {
+        meshCtor(mesh, r.meshCtor);
+        if (setIndexFormat && def.vertexCount > 65535u) {
+            setIndexFormat(mesh, 1, r.meshSetIndexFormat);   // IndexFormat.UInt32 when vertices > 65k
+        }
+        setVertices(mesh, positions, r.meshSetVertices);
+        setNormals(mesh, normals, r.meshSetNormals);
+        setUvs(mesh, uvs, r.meshSetUv);
+        setTriangles(mesh, indices, r.meshSetTriangles);
+        recalcBounds(mesh, r.meshRecalcBounds);
+        meshOk = true;
+    });
+    if (!meshOk) return false;
 
     // --- texture ---------------------------------------------------------------
     // The shipped IL2CPP metadata has no ImageConversion.LoadImage, so decode the
@@ -621,13 +648,6 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
         static_cast<uint32_t>(width) == def.textureWidth &&
         static_cast<uint32_t>(height) == def.textureHeight &&
         width <= 4096 && height <= 4096) {
-        texCtor(texture, width, height, 4 /* TextureFormat.RGBA32 */, false, r.texture2dCtor);
-        auto setFilterMode = reinterpret_cast<void (*)(void*, int, const void*)>(
-            il2cpp::GetMethodPointer(r.textureSetFilterMode));
-        auto setWrapMode = reinterpret_cast<void (*)(void*, int, const void*)>(
-            il2cpp::GetMethodPointer(r.textureSetWrapMode));
-        setFilterMode(texture, 1 /* FilterMode.Bilinear */, r.textureSetFilterMode);
-        setWrapMode(texture, 0 /* TextureWrapMode.Repeat: Garam UVs exceed 0..1 */, r.textureSetWrapMode);
         void* bytes = r.arrayNew(r.byteClass, pixelBytes);
         if (bytes) {
             auto* dst = reinterpret_cast<uint8_t*>(bytes) + kArrayDataOffset;
@@ -636,9 +656,20 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
             for (int y = 0; y < height; ++y)
                 std::memcpy(dst + static_cast<size_t>(height - 1 - y) * rowBytes,
                             decoded + static_cast<size_t>(y) * rowBytes, rowBytes);
-            loadRaw(texture, bytes, r.textureLoadRaw);
-            apply(texture, false, false, r.textureApply);
-            textureOk = true;
+            il2cpp::RunGuarded([&]() {
+                // LoadRawTextureData only provides mip 0 bytes; disable mipChain and
+                // mip regeneration so Unity never reads past the 1-mip buffer on Apply.
+                texCtor(texture, width, height, 4 /* TextureFormat.RGBA32 */, false /* mipChain */, r.texture2dCtor);
+                auto setFilterMode = reinterpret_cast<void (*)(void*, int, const void*)>(
+                    il2cpp::GetMethodPointer(r.textureSetFilterMode));
+                auto setWrapMode = reinterpret_cast<void (*)(void*, int, const void*)>(
+                    il2cpp::GetMethodPointer(r.textureSetWrapMode));
+                if (setFilterMode) setFilterMode(texture, 1 /* FilterMode.Bilinear */, r.textureSetFilterMode);
+                if (setWrapMode) setWrapMode(texture, clampWrap ? 1 /* Clamp */ : 0 /* Repeat */, r.textureSetWrapMode);
+                loadRaw(texture, bytes, r.textureLoadRaw);
+                apply(texture, false /* updateMipmaps */, false, r.textureApply);
+                textureOk = true;
+            });
         }
     }
     stbi_image_free(decoded);
@@ -667,6 +698,11 @@ bool BuildPart(const generated::Part& def, PartAsset& out, void* sampleMaterial)
     const Colorf white{1.0f, 1.0f, 1.0f, 1.0f};
     if (!SetMaterialColorIfPresent(material, RR_S("_BaseColor"), white))
         SetMaterialColorIfPresent(material, RR_S("_Color"), white);
+    SetMaterialFloatIfPresent(material, RR_S("_Smoothness"), smoothness);
+    SetMaterialFloatIfPresent(material, RR_S("_Glossiness"), smoothness);
+    SetMaterialFloatIfPresent(material, RR_S("_Metallic"), 0.0f);
+    SetMaterialFloatIfPresent(material, RR_S("_SpecularHighlights"), 0.25f);
+    SetMaterialFloatIfPresent(material, RR_S("_EnvironmentReflections"), 0.0f);
 
     // --- game object -----------------------------------------------------------
     setStage(RR_S("game object create"));
@@ -725,9 +761,11 @@ void BuildModelAsset(int slot, void* sampleMaterial) {
     asset.def = slot == 0 ? &generated::kGaram : &generated::kSahur;
     asset.partCount = (std::min)(asset.def->partCount, kMaxParts);
     bool ok = true;
+    const bool clampWrap = (slot == 1);
+    const float smoothness = (slot == 1) ? 0.06f : 0.25f;
     if (!il2cpp::RunGuarded([&]() {
         for (uint32_t i = 0; i < asset.partCount; ++i) {
-            if (!BuildPart(asset.def->parts[i], asset.parts[i], sampleMaterial)) { ok = false; break; }
+            if (!BuildPart(asset.def->parts[i], asset.parts[i], sampleMaterial, clampWrap, smoothness)) { ok = false; break; }
         }
     })) ok = false;
     if (ok && asset.partCount > 0) {

@@ -40,6 +40,9 @@
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
