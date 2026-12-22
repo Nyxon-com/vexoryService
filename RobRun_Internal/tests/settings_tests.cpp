@@ -395,6 +395,20 @@ int main() {
     Check(!Save(2) && Read(2) == baseline && NoTemporaryFiles(directory.path),
         "nonfinite live equipment scale cannot replace a known-good profile or leave temporary files");
     const Status copiedStatus = GetStatus();
+    Write(3, "[profile]\nversion=1\n[tools]\ninstantLootReveal=1\nrevealShowItemValue=0\n"
+        "[esp]\ninventoryValue=0\n"
+        "[world]\nespItems=1\nespItemIcons=0\nespItemMinValue=2500\nespCargo=1\nespCargoIcons=0\n"
+        "espBases=1\nespBasesHideEmpty=0\nespWorldMaxDistance=600\nespBaseMaxDistance=1800\n");
+    Check(Load(3) && g_cfg.instantLootReveal && !g_cfg.revealShowItemValue && !g_cfg.espInventoryValue &&
+        g_cfg.espItems && !g_cfg.espItemIcons && Near(g_cfg.espItemMinValue, 2500.0f) &&
+        g_cfg.espCargo && !g_cfg.espCargoIcons && g_cfg.espBases && !g_cfg.espBasesHideEmpty &&
+        Near(g_cfg.espWorldMaxDistance, 600.0f) && Near(g_cfg.espBaseMaxDistance, 1800.0f) && Save(3),
+        "world ESP, base ESP, player inventory value and top-left item value settings persist cleanly");
+    const auto savedWorld = Read(3);
+    Check(savedWorld.find("espBases=1") != std::string::npos &&
+          savedWorld.find("revealShowItemValue=0") != std::string::npos,
+        "serialized profile records world and reveal overlay keys");
+
     g_cfg = Config{};
     Check(Save(2) && Read(2) == baseline, "valid atomic replacement succeeds after blocked operation");
     Check(!copiedStatus.success && GetStatus().success, "status snapshots remain owned copies after subsequent operations");

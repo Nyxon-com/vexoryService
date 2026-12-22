@@ -1,75 +1,42 @@
-Start testing: Dec 20 18:06 ora solare Europa occidentale
+Start testing: Dec 22 21:56 ora solare Europa occidentale
 ----------------------------------------------------------
-1/28 Testing: crash_report_format
-1/28 Test: crash_report_format
+1/29 Testing: crash_report_format
+1/29 Test: crash_report_format
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRCrashReportTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"crash_report_format" start time: Dec 20 18:06 ora solare Europa occidentale
+"crash_report_format" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: crash report contains context, stack walk, state and breadcrumbs
 <end of output>
-Test time =   0.07 sec
+Test time =   0.03 sec
 ----------------------------------------------------------
 Test Passed.
-"crash_report_format" end time: Dec 20 18:06 ora solare Europa occidentale
+"crash_report_format" end time: Dec 22 21:56 ora solare Europa occidentale
 "crash_report_format" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-2/28 Testing: loader_isolated_integration
-2/28 Test: loader_isolated_integration
+2/29 Testing: loader_isolated_integration
+2/29 Test: loader_isolated_integration
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRLoaderIntegrationTests.exe" "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunLoader.exe" "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunInternal.dll" "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRLoaderTestPayload.dll"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"loader_isolated_integration" start time: Dec 20 18:06 ora solare Europa occidentale
+"loader_isolated_integration" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 189 loader integration checks. Actual DLL smoke test used an isolated host; no live game validation.
 <end of output>
-Test time =   0.67 sec
+Test time =   0.70 sec
 ----------------------------------------------------------
 Test Passed.
-"loader_isolated_integration" end time: Dec 20 18:06 ora solare Europa occidentale
+"loader_isolated_integration" end time: Dec 22 21:56 ora solare Europa occidentale
 "loader_isolated_integration" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-3/28 Testing: loader_launch_help
-3/28 Test: loader_launch_help
+3/29 Testing: loader_launch_help
+3/29 Test: loader_launch_help
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunLoader.exe" "--help"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"loader_launch_help" start time: Dec 20 18:06 ora solare Europa occidentale
-Output:
-----------------------------------------------------------
-RobRunLoader (x64)
-Usage:
-  RobRunLoader.exe                 Interactive loader UI
-  RobRunLoader.exe --protected     Launch via start_protected_game.exe and inject DLL
-  RobRunLoader.exe --emulator      Launch via start_protected_game.exe in emulator mode (real EAC user-mode handshake, then EAC service stopped) and inject DLL
-  RobRunLoader.exe --launch        Launch ROB RUN directly and attach DLL
-  RobRunLoader.exe --steam         Launch through Steam without DLL injection
-  RobRunLoader.exe --launch-and-attach  Launch through Steam, then attach the DLL
-  RobRunLoader.exe --wait          Wait for ROB RUN.exe and GameAssembly.dll, then attach
-  RobRunLoader.exe --pid <pid>     Inject into a running PID
-  RobRunLoader.exe --dll <path>    Override core_runtime00.dll path
-  RobRunLoader.exe --exe <path>    Override the ROB RUN.exe path
-  RobRunLoader.exe --launcher <path>  Override start_protected_game.exe path
-  RobRunLoader.exe --bootstrap-only Map kernel transport once without launching
-  RobRunLoader.exe --unload-driver Unload the resident kernel transport driver
-  RobRunLoader.exe --no-pause      Exit immediately without ENTER prompt
-  RobRunLoader.exe -h | --help     Show this help
-<end of output>
-Test time =   0.01 sec
-----------------------------------------------------------
-Test Pass Reason:
-Required regular expression found. Regex=[--launch +Launch ROB RUN directly and attach DLL]
-"loader_launch_help" end time: Dec 20 18:06 ora solare Europa occidentale
-"loader_launch_help" time elapsed: 00:00:00
-----------------------------------------------------------
-
-4/28 Testing: loader_protected_help
-4/28 Test: loader_protected_help
-Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunLoader.exe" "--help"
-Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"loader_protected_help" start time: Dec 20 18:06 ora solare Europa occidentale
+"loader_launch_help" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 RobRunLoader (x64)
@@ -93,16 +60,49 @@ Usage:
 Test time =   0.02 sec
 ----------------------------------------------------------
 Test Pass Reason:
+Required regular expression found. Regex=[--launch +Launch ROB RUN directly and attach DLL]
+"loader_launch_help" end time: Dec 22 21:56 ora solare Europa occidentale
+"loader_launch_help" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/29 Testing: loader_protected_help
+4/29 Test: loader_protected_help
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RobRunLoader.exe" "--help"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
+"loader_protected_help" start time: Dec 22 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+RobRunLoader (x64)
+Usage:
+  RobRunLoader.exe                 Interactive loader UI
+  RobRunLoader.exe --protected     Launch via start_protected_game.exe and inject DLL
+  RobRunLoader.exe --emulator      Launch via start_protected_game.exe in emulator mode (real EAC user-mode handshake, then EAC service stopped) and inject DLL
+  RobRunLoader.exe --launch        Launch ROB RUN directly and attach DLL
+  RobRunLoader.exe --steam         Launch through Steam without DLL injection
+  RobRunLoader.exe --launch-and-attach  Launch through Steam, then attach the DLL
+  RobRunLoader.exe --wait          Wait for ROB RUN.exe and GameAssembly.dll, then attach
+  RobRunLoader.exe --pid <pid>     Inject into a running PID
+  RobRunLoader.exe --dll <path>    Override core_runtime00.dll path
+  RobRunLoader.exe --exe <path>    Override the ROB RUN.exe path
+  RobRunLoader.exe --launcher <path>  Override start_protected_game.exe path
+  RobRunLoader.exe --bootstrap-only Map kernel transport once without launching
+  RobRunLoader.exe --unload-driver Unload the resident kernel transport driver
+  RobRunLoader.exe --no-pause      Exit immediately without ENTER prompt
+  RobRunLoader.exe -h | --help     Show this help
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Pass Reason:
 Required regular expression found. Regex=[--protected +Launch via start_protected_game.exe and inject DLL]
-"loader_protected_help" end time: Dec 20 18:06 ora solare Europa occidentale
+"loader_protected_help" end time: Dec 22 21:56 ora solare Europa occidentale
 "loader_protected_help" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-5/28 Testing: runtime_and_hooks
-5/28 Test: runtime_and_hooks
+5/29 Testing: runtime_and_hooks
+5/29 Test: runtime_and_hooks
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRCoreTests.exe" "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/GameAssembly.dll"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"runtime_and_hooks" start time: Dec 20 18:06 ora solare Europa occidentale
+"runtime_and_hooks" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 124 runtime and hook checks
@@ -110,63 +110,63 @@ PASS: 124 runtime and hook checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"runtime_and_hooks" end time: Dec 20 18:06 ora solare Europa occidentale
+"runtime_and_hooks" end time: Dec 22 21:56 ora solare Europa occidentale
 "runtime_and_hooks" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-6/28 Testing: eac_guard_security_surfacing
-6/28 Test: eac_guard_security_surfacing
+6/29 Testing: eac_guard_security_surfacing
+6/29 Test: eac_guard_security_surfacing
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RREacGuardTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"eac_guard_security_surfacing" start time: Dec 20 18:06 ora solare Europa occidentale
+"eac_guard_security_surfacing" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 13 eac_guard checks
 <end of output>
-Test time =   0.06 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"eac_guard_security_surfacing" end time: Dec 20 18:06 ora solare Europa occidentale
+"eac_guard_security_surfacing" end time: Dec 22 21:56 ora solare Europa occidentale
 "eac_guard_security_surfacing" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-7/28 Testing: renderer_lifecycle
-7/28 Test: renderer_lifecycle
+7/29 Testing: renderer_lifecycle
+7/29 Test: renderer_lifecycle
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRRendererTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"renderer_lifecycle" start time: Dec 20 18:06 ora solare Europa occidentale
+"renderer_lifecycle" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 1583 renderer lifecycle checks
 <end of output>
-Test time =   0.88 sec
+Test time =   1.23 sec
 ----------------------------------------------------------
 Test Passed.
-"renderer_lifecycle" end time: Dec 20 18:06 ora solare Europa occidentale
-"renderer_lifecycle" time elapsed: 00:00:00
+"renderer_lifecycle" end time: Dec 22 21:56 ora solare Europa occidentale
+"renderer_lifecycle" time elapsed: 00:00:01
 ----------------------------------------------------------
 
-8/28 Testing: feature_scheduling_and_models
-8/28 Test: feature_scheduling_and_models
+8/29 Testing: feature_scheduling_and_models
+8/29 Test: feature_scheduling_and_models
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRFeatureTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"feature_scheduling_and_models" start time: Dec 20 18:06 ora solare Europa occidentale
+"feature_scheduling_and_models" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 662 isolated feature checks
 <end of output>
-Test time =   0.37 sec
+Test time =   0.32 sec
 ----------------------------------------------------------
 Test Passed.
-"feature_scheduling_and_models" end time: Dec 20 18:06 ora solare Europa occidentale
+"feature_scheduling_and_models" end time: Dec 22 21:56 ora solare Europa occidentale
 "feature_scheduling_and_models" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-9/28 Testing: party_clan_identity
-9/28 Test: party_clan_identity
+9/29 Testing: party_clan_identity
+9/29 Test: party_clan_identity
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRIdentityTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"party_clan_identity" start time: Dec 20 18:06 ora solare Europa occidentale
+"party_clan_identity" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 21 entity identity checks
@@ -174,80 +174,80 @@ PASS: 21 entity identity checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"party_clan_identity" end time: Dec 20 18:06 ora solare Europa occidentale
+"party_clan_identity" end time: Dec 22 21:56 ora solare Europa occidentale
 "party_clan_identity" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-10/28 Testing: rendered_character_pose
-10/28 Test: rendered_character_pose
+10/29 Testing: rendered_character_pose
+10/29 Test: rendered_character_pose
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRPoseTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"rendered_character_pose" start time: Dec 20 18:06 ora solare Europa occidentale
+"rendered_character_pose" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 133 rendered pose checks
 <end of output>
-Test time =   0.03 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"rendered_character_pose" end time: Dec 20 18:06 ora solare Europa occidentale
+"rendered_character_pose" end time: Dec 22 21:56 ora solare Europa occidentale
 "rendered_character_pose" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-11/28 Testing: reflected_pose_collections
-11/28 Test: reflected_pose_collections
+11/29 Testing: reflected_pose_collections
+11/29 Test: reflected_pose_collections
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRPoseReflectionTests.exe" "C:/Users/space/Documents/lo/RobRunInternal/build-protected/pose_reflection/Release/GameAssembly.dll"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"reflected_pose_collections" start time: Dec 20 18:06 ora solare Europa occidentale
+"reflected_pose_collections" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 22 reflected pose-collection checks
 <end of output>
-Test time =   0.06 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"reflected_pose_collections" end time: Dec 20 18:06 ora solare Europa occidentale
+"reflected_pose_collections" end time: Dec 22 21:56 ora solare Europa occidentale
 "reflected_pose_collections" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-12/28 Testing: esp_projection_and_motion
-12/28 Test: esp_projection_and_motion
+12/29 Testing: esp_projection_and_motion
+12/29 Test: esp_projection_and_motion
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRESPGeometryTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"esp_projection_and_motion" start time: Dec 20 18:06 ora solare Europa occidentale
+"esp_projection_and_motion" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
-BENCH: 4608 points/batch, 1000 batches, 92.053 us/batch, 19.977 ns/point, checksum 2980571877.431
+BENCH: 4608 points/batch, 1000 batches, 98.466 us/batch, 21.368 ns/point, checksum 2980571877.431
 PASS: 54 ESP geometry checks
 <end of output>
-Test time =   0.12 sec
+Test time =   0.11 sec
 ----------------------------------------------------------
 Test Passed.
-"esp_projection_and_motion" end time: Dec 20 18:06 ora solare Europa occidentale
+"esp_projection_and_motion" end time: Dec 22 21:56 ora solare Europa occidentale
 "esp_projection_and_motion" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-13/28 Testing: esp_layout_and_styling
-13/28 Test: esp_layout_and_styling
+13/29 Testing: esp_layout_and_styling
+13/29 Test: esp_layout_and_styling
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRESPVisualTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"esp_layout_and_styling" start time: Dec 20 18:06 ora solare Europa occidentale
+"esp_layout_and_styling" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
-PASS: 342 ESP visuals checks
+PASS: 345 ESP visuals checks
 <end of output>
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"esp_layout_and_styling" end time: Dec 20 18:06 ora solare Europa occidentale
+"esp_layout_and_styling" end time: Dec 22 21:56 ora solare Europa occidentale
 "esp_layout_and_styling" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-14/28 Testing: aim_input_consumer
-14/28 Test: aim_input_consumer
+14/29 Testing: aim_input_consumer
+14/29 Test: aim_input_consumer
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRAimControlTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"aim_input_consumer" start time: Dec 20 18:06 ora solare Europa occidentale
+"aim_input_consumer" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 148 aim input control checks
@@ -255,15 +255,15 @@ PASS: 148 aim input control checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"aim_input_consumer" end time: Dec 20 18:06 ora solare Europa occidentale
+"aim_input_consumer" end time: Dec 22 21:56 ora solare Europa occidentale
 "aim_input_consumer" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-15/28 Testing: aim_input_consumer_vtable
-15/28 Test: aim_input_consumer_vtable
+15/29 Testing: aim_input_consumer_vtable
+15/29 Test: aim_input_consumer_vtable
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRAimControlTests.exe" "--vtable"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"aim_input_consumer_vtable" start time: Dec 20 18:06 ora solare Europa occidentale
+"aim_input_consumer_vtable" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 3 aim vtable checks
@@ -271,31 +271,31 @@ PASS: 3 aim vtable checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"aim_input_consumer_vtable" end time: Dec 20 18:06 ora solare Europa occidentale
+"aim_input_consumer_vtable" end time: Dec 22 21:56 ora solare Europa occidentale
 "aim_input_consumer_vtable" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-16/28 Testing: shot_only_input_capture
-16/28 Test: shot_only_input_capture
+16/29 Testing: shot_only_input_capture
+16/29 Test: shot_only_input_capture
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRSilentAimTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"shot_only_input_capture" start time: Dec 20 18:06 ora solare Europa occidentale
+"shot_only_input_capture" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 74 shot-only input consumer checks (30 native calls)
 <end of output>
-Test time =   0.04 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"shot_only_input_capture" end time: Dec 20 18:06 ora solare Europa occidentale
+"shot_only_input_capture" end time: Dec 22 21:56 ora solare Europa occidentale
 "shot_only_input_capture" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-17/28 Testing: shot_only_input_capture_vtable
-17/28 Test: shot_only_input_capture_vtable
+17/29 Testing: shot_only_input_capture_vtable
+17/29 Test: shot_only_input_capture_vtable
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRSilentAimTests.exe" "--vtable"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"shot_only_input_capture_vtable" start time: Dec 20 18:06 ora solare Europa occidentale
+"shot_only_input_capture_vtable" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 62 silent aim vtable checks
@@ -303,15 +303,15 @@ PASS: 62 silent aim vtable checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"shot_only_input_capture_vtable" end time: Dec 20 18:06 ora solare Europa occidentale
+"shot_only_input_capture_vtable" end time: Dec 22 21:56 ora solare Europa occidentale
 "shot_only_input_capture_vtable" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-18/28 Testing: target_shot_obstructions
-18/28 Test: target_shot_obstructions
+18/29 Testing: target_shot_obstructions
+18/29 Test: target_shot_obstructions
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRTargetVisibilityTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"target_shot_obstructions" start time: Dec 20 18:06 ora solare Europa occidentale
+"target_shot_obstructions" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 223 target visibility checks
@@ -319,95 +319,111 @@ PASS: 223 target visibility checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"target_shot_obstructions" end time: Dec 20 18:06 ora solare Europa occidentale
+"target_shot_obstructions" end time: Dec 22 21:56 ora solare Europa occidentale
 "target_shot_obstructions" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-19/28 Testing: noclip_body_lifecycle
-19/28 Test: noclip_body_lifecycle
+19/29 Testing: noclip_body_lifecycle
+19/29 Test: noclip_body_lifecycle
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRNoclipSafetyTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"noclip_body_lifecycle" start time: Dec 20 18:06 ora solare Europa occidentale
+"noclip_body_lifecycle" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 140 noclip safety checks
 <end of output>
-Test time =   0.05 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"noclip_body_lifecycle" end time: Dec 20 18:06 ora solare Europa occidentale
+"noclip_body_lifecycle" end time: Dec 22 21:56 ora solare Europa occidentale
 "noclip_body_lifecycle" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-20/28 Testing: instant_container_reveal
-20/28 Test: instant_container_reveal
+20/29 Testing: instant_container_reveal
+20/29 Test: instant_container_reveal
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRToolsTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"instant_container_reveal" start time: Dec 20 18:06 ora solare Europa occidentale
+"instant_container_reveal" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
-PASS: 34 native inventory opening checks (14 original calls)
-<end of output>
-Test time =   0.10 sec
-----------------------------------------------------------
-Test Passed.
-"instant_container_reveal" end time: Dec 20 18:06 ora solare Europa occidentale
-"instant_container_reveal" time elapsed: 00:00:00
-----------------------------------------------------------
-
-21/28 Testing: instant_container_reveal_vtable
-21/28 Test: instant_container_reveal_vtable
-Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRToolsTests.exe" "--vtable"
-Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"instant_container_reveal_vtable" start time: Dec 20 18:06 ora solare Europa occidentale
-Output:
-----------------------------------------------------------
-PASS: 8 tools vtable checks
+PASS: 15 safe reveal + top-left value checks (direct)
 <end of output>
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"instant_container_reveal_vtable" end time: Dec 20 18:06 ora solare Europa occidentale
+"instant_container_reveal" end time: Dec 22 21:56 ora solare Europa occidentale
+"instant_container_reveal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/29 Testing: instant_container_reveal_vtable
+21/29 Test: instant_container_reveal_vtable
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRToolsTests.exe" "--vtable"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
+"instant_container_reveal_vtable" start time: Dec 22 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 15 safe reveal + top-left value checks (vtable)
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"instant_container_reveal_vtable" end time: Dec 22 21:56 ora solare Europa occidentale
 "instant_container_reveal_vtable" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-22/28 Testing: configuration_profiles
-22/28 Test: configuration_profiles
+22/29 Testing: configuration_profiles
+22/29 Test: configuration_profiles
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRSettingsTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"configuration_profiles" start time: Dec 20 18:06 ora solare Europa occidentale
+"configuration_profiles" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
-PASS: 395 isolated profile checks
+PASS: 402 isolated profile checks
 <end of output>
-Test time =   0.08 sec
+Test time =   0.05 sec
 ----------------------------------------------------------
 Test Passed.
-"configuration_profiles" end time: Dec 20 18:06 ora solare Europa occidentale
+"configuration_profiles" end time: Dec 22 21:56 ora solare Europa occidentale
 "configuration_profiles" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-23/28 Testing: equipped_weapon_metadata
-23/28 Test: equipped_weapon_metadata
+23/29 Testing: equipped_weapon_metadata
+23/29 Test: equipped_weapon_metadata
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRWeaponEspTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"equipped_weapon_metadata" start time: Dec 20 18:06 ora solare Europa occidentale
+"equipped_weapon_metadata" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 166 weapon ESP checks
 <end of output>
-Test time =   0.04 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"equipped_weapon_metadata" end time: Dec 20 18:06 ora solare Europa occidentale
+"equipped_weapon_metadata" end time: Dec 22 21:56 ora solare Europa occidentale
 "equipped_weapon_metadata" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-24/28 Testing: camera_sync_native
-24/28 Test: camera_sync_native
+24/29 Testing: world_esp_and_catalog
+24/29 Test: world_esp_and_catalog
+Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRWorldEspTests.exe"
+Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
+"world_esp_and_catalog" start time: Dec 22 21:56 ora solare Europa occidentale
+Output:
+----------------------------------------------------------
+PASS: 22 world ESP and catalog checks
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"world_esp_and_catalog" end time: Dec 22 21:56 ora solare Europa occidentale
+"world_esp_and_catalog" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/29 Testing: camera_sync_native
+25/29 Test: camera_sync_native
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRFrameSyncTests.exe" "native"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"camera_sync_native" start time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_native" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 28 frame-sync checks (native)
@@ -415,15 +431,15 @@ PASS: 28 frame-sync checks (native)
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"camera_sync_native" end time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_native" end time: Dec 22 21:56 ora solare Europa occidentale
 "camera_sync_native" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-25/28 Testing: camera_sync_metadata
-25/28 Test: camera_sync_metadata
+26/29 Testing: camera_sync_metadata
+26/29 Test: camera_sync_metadata
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRFrameSyncTests.exe" "metadata"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"camera_sync_metadata" start time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_metadata" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 27 frame-sync checks (metadata)
@@ -431,15 +447,15 @@ PASS: 27 frame-sync checks (metadata)
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"camera_sync_metadata" end time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_metadata" end time: Dec 22 21:56 ora solare Europa occidentale
 "camera_sync_metadata" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-26/28 Testing: camera_sync_fallback
-26/28 Test: camera_sync_fallback
+27/29 Testing: camera_sync_fallback
+27/29 Test: camera_sync_fallback
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRFrameSyncTests.exe" "fallback"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"camera_sync_fallback" start time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_fallback" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 28 frame-sync checks (native failure fallback)
@@ -447,15 +463,15 @@ PASS: 28 frame-sync checks (native failure fallback)
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"camera_sync_fallback" end time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_fallback" end time: Dec 22 21:56 ora solare Europa occidentale
 "camera_sync_fallback" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-27/28 Testing: camera_sync_failure
-27/28 Test: camera_sync_failure
+28/29 Testing: camera_sync_failure
+28/29 Test: camera_sync_failure
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRFrameSyncTests.exe" "failure"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"camera_sync_failure" start time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_failure" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
 PASS: 11 failed frame-sync checks
@@ -463,24 +479,24 @@ PASS: 11 failed frame-sync checks
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"camera_sync_failure" end time: Dec 20 18:06 ora solare Europa occidentale
+"camera_sync_failure" end time: Dec 22 21:56 ora solare Europa occidentale
 "camera_sync_failure" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-28/28 Testing: skinchanger_catalog_atlas_and_settings
-28/28 Test: skinchanger_catalog_atlas_and_settings
+29/29 Testing: skinchanger_catalog_atlas_and_settings
+29/29 Test: skinchanger_catalog_atlas_and_settings
 Command: "C:/Users/space/Documents/lo/RobRunInternal/build-protected/Release/RRSkinChangerTests.exe"
 Directory: C:/Users/space/Documents/lo/RobRunInternal/build-protected
-"skinchanger_catalog_atlas_and_settings" start time: Dec 20 18:06 ora solare Europa occidentale
+"skinchanger_catalog_atlas_and_settings" start time: Dec 22 21:56 ora solare Europa occidentale
 Output:
 ----------------------------------------------------------
-PASS: 1362 skinchanger checks
+PASS: 1364 skinchanger checks
 <end of output>
 Test time =   0.04 sec
 ----------------------------------------------------------
 Test Passed.
-"skinchanger_catalog_atlas_and_settings" end time: Dec 20 18:06 ora solare Europa occidentale
+"skinchanger_catalog_atlas_and_settings" end time: Dec 22 21:56 ora solare Europa occidentale
 "skinchanger_catalog_atlas_and_settings" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 20 18:06 ora solare Europa occidentale
+End testing: Dec 22 21:56 ora solare Europa occidentale

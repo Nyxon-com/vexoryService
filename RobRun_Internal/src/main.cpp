@@ -15,6 +15,7 @@
 #include "crash_report.h"
 #include "settings.h"
 #include "tools.h"
+#include "world_esp.h"
 #include "character_models.h"
 #include "skin_changer.h"
 #include "obf_str.h"
@@ -88,6 +89,7 @@ inline void PublishStatus(HandoffView* view, unsigned long result) {
 void MainThreadFeatureTick() {
     // (Memory-access epoch is refreshed once per tick in noclip::OnMainThreadTick.)
     rr::tools::OnMainThreadTick();
+    rr::world_esp::OnMainThreadTick();
     rr::models::OnMainThreadTick();
     rr::skinchanger::OnMainThreadTick();
 }
@@ -139,7 +141,7 @@ void TickWork(bool allowRendererInit) {
             rr::frame_sync::IsActive();
         allFeaturesReady = minimalReady &&
             aimSubsystemReady &&
-            (!rr::g_cfg.instantLootReveal || rr::tools::GetDiagnostics().hooked) &&
+            ((!rr::g_cfg.instantLootReveal && !rr::g_cfg.revealShowItemValue) || rr::tools::GetDiagnostics().hooked) &&
             (!rr::g_cfg.guardEosAntiCheatStartup || rr::g_status.eacGuardHooksActive);
     }
 
@@ -185,7 +187,7 @@ void TickWork(bool allowRendererInit) {
             // Inventory reveal patches RevealContainerModel's heap vtable slots;
             // do not leave those pointers in the private image when the feature is
             // off. Enabling it later retries here within the normal 2 s window.
-            if (rr::g_cfg.instantLootReveal && !rr::tools::GetDiagnostics().hooked) {
+            if ((rr::g_cfg.instantLootReveal || rr::g_cfg.revealShowItemValue) && !rr::tools::GetDiagnostics().hooked) {
                 rr::tools::Initialize();
             }
             rr::runtime::Mark(0xD5);
@@ -321,6 +323,7 @@ DWORD WINAPI InitThread(LPVOID /*param*/) {
     if (rr::g_status.mainTickCount.load() && !rr::g_mainThreadCleanupDone.load())
         rr::diagnostics::Log("Main-thread cleanup timed out; Unity callback is not advancing");
     rr::tools::ShutdownOnMainThread();
+    rr::world_esp::ShutdownOnMainThread();
     rr::models::ShutdownOnMainThread();
     rr::skinchanger::ShutdownOnMainThread();
     rr::noclip::SetMainThreadExtraCallback(nullptr);

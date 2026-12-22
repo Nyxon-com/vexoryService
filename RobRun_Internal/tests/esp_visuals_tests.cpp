@@ -240,5 +240,21 @@ int main() {
     Check(stats.characters == esp::kMaxTargets && Count(Kind::Icon) == esp::kMaxTargets,
         "icon retention covers the bounded target capacity without drawing extra supplied characters");
     CheckIconBounds(640,480);
+
+    // Player inventory value badge renders strictly for players when enabled and non-negative.
+    cfg = Bare();
+    cfg.espInventoryValue = true;
+    c = test::EspCharacter(260,80,220,9);
+    c.isPlayer = true;
+    c.inventoryValue = 42500;
+    Draw(c,cfg);
+    Check(HasText("$42,500"), "player inventory value renders formatted currency badge");
+    c.isPlayer = false;
+    Draw(c,cfg);
+    Check(!HasText("$42,500"), "NPC targets never emit player inventory value badge");
+    c.isPlayer = true;
+    cfg.espInventoryValue = false;
+    Draw(c,cfg);
+    Check(!HasText("$42,500"), "disabling espInventoryValue hides inventory value badge");
     std::printf("PASS: %d ESP visuals checks\n",checks);
 }

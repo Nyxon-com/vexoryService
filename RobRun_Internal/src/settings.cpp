@@ -235,6 +235,7 @@ std::vector<Field> BuildFields() {
     addFloat(&Config::silentAimMaxDistance, 30, 500);
 
     addBool(&Config::instantLootReveal);
+    fields.push_back(Field{RR_S("tools").c_str(), RR_S("revealShowItemValue").c_str(), Kind::Boolean, &Config::revealShowItemValue});
     fields.push_back(Field{RR_S("tools").c_str(), RR_S("characterModelSpin").c_str(), Kind::Boolean, &Config::characterModelSpin});
     fields.push_back({RR_S("tools").c_str(), RR_S("characterModelSpinSpeed").c_str(), Kind::Number, nullptr, nullptr, &Config::characterModelSpinSpeed, 0.1, 5.0});
     fields.push_back({RR_S("appearance").c_str(), RR_S("characterModel").c_str(), Kind::Integer, nullptr, &Config::characterModel, nullptr, 0, 2});
@@ -308,6 +309,19 @@ std::vector<Field> BuildFields() {
     tracerNumber(RR_S("lifetimeMs"), &Config::tracerLifetimeMs, 150, 2000);
     tracerNumber(RR_S("glow"), &Config::tracerGlow, 0, 100);
     tracerNumber(RR_S("intervalMs"), &Config::tracerIntervalMs, 60, 600);
+    fields.push_back({RR_S("esp").c_str(), RR_S("inventoryValue").c_str(), Kind::Boolean, &Config::espInventoryValue});
+    {
+        const auto wSec = RR_S("world");
+        fields.push_back({wSec.c_str(), RR_S("espItems").c_str(), Kind::Boolean, &Config::espItems});
+        fields.push_back({wSec.c_str(), RR_S("espItemIcons").c_str(), Kind::Boolean, &Config::espItemIcons});
+        fields.push_back({wSec.c_str(), RR_S("espItemMinValue").c_str(), Kind::Number, nullptr, nullptr, &Config::espItemMinValue, 0, 50000});
+        fields.push_back({wSec.c_str(), RR_S("espCargo").c_str(), Kind::Boolean, &Config::espCargo});
+        fields.push_back({wSec.c_str(), RR_S("espCargoIcons").c_str(), Kind::Boolean, &Config::espCargoIcons});
+        fields.push_back({wSec.c_str(), RR_S("espBases").c_str(), Kind::Boolean, &Config::espBases});
+        fields.push_back({wSec.c_str(), RR_S("espBasesHideEmpty").c_str(), Kind::Boolean, &Config::espBasesHideEmpty});
+        fields.push_back({wSec.c_str(), RR_S("espWorldMaxDistance").c_str(), Kind::Number, nullptr, nullptr, &Config::espWorldMaxDistance, 50, kEspDistanceLimitM});
+        fields.push_back({wSec.c_str(), RR_S("espBaseMaxDistance").c_str(), Kind::Number, nullptr, nullptr, &Config::espBaseMaxDistance, 100, kEspDistanceLimitM});
+    }
     return fields;
 }
 

@@ -15,6 +15,7 @@ struct Diagnostics {
 
 bool Initialize();
 void OnMainThreadTick();
+void RenderOverlay();
 void ShutdownOnMainThread();
 Diagnostics GetDiagnostics();
 const char* StateName(State state);

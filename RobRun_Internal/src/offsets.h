@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// All RVAs and field offsets verified against ROB RUN (Dec 18 2026 build, Unity 6000.3.18f1 x64 IL2CPP)
+// All RVAs and field offsets verified against ROB RUN (Dec 22 2026 build, Unity 6000.3.18f1 x64 IL2CPP)
 // GameAssembly.dll ImageBase = 0x180000000
 
 namespace rr::offsets {
@@ -22,57 +22,57 @@ namespace il2cpp {
 // Verified GameAssembly.dll RVAs
 namespace rva {
     // Unity Entry & Core Game
-    constexpr uintptr_t UnityEntry_Awake                              = 0x0EA85A0;
-    constexpr uintptr_t UnityEntry_Update                             = 0x0EA8B20;
+    constexpr uintptr_t UnityEntry_Awake                              = 0x0EA85E0;
+    constexpr uintptr_t UnityEntry_Update                             = 0x0EA8B60;
     constexpr uintptr_t UnityEntry_get_Game                           = 0x0708000;
-    constexpr uintptr_t Game_Update                                   = 0x0E98F20;
+    constexpr uintptr_t Game_Update                                   = 0x0E98F60;
     constexpr uintptr_t BuiltInUpdater_UpdateCursorLockMode           = 0x0E915C0;
 
     // Anti-Cheat / Telemetry / Error Handling
-    constexpr uintptr_t EosInitializer_Initialize                     = 0x0EA9D40;
-    constexpr uintptr_t EosPlatformInterfaces_Set                     = 0x2E290E0;
-    constexpr uintptr_t StartGameProcessor_SendViolationType          = 0x0EB7800;
-    constexpr uintptr_t StartGameProcessor_IntegrityCallback          = 0x0EB7A20; // <Process>b__14_0
+    constexpr uintptr_t EosInitializer_Initialize                     = 0x0EA9D80;
+    constexpr uintptr_t EosPlatformInterfaces_Set                     = 0x2E2A010;
+    constexpr uintptr_t StartGameProcessor_SendViolationType          = 0x0EB7900;
+    constexpr uintptr_t StartGameProcessor_IntegrityCallback          = 0x0EB7B20; // <Process>b__14_0
     constexpr uintptr_t EOS_OnClientIntegrityViolated_EntryPoint      = 0x0E886A0;
-    constexpr uintptr_t SecurityViolationCheckUpdater_Update          = 0x0EE5AC0;
-    constexpr uintptr_t UserBanCheckUpdater_Update                    = 0x0EEA260;
-    constexpr uintptr_t PlayerInfoReporter_Report                     = 0x0EE2390;
+    constexpr uintptr_t SecurityViolationCheckUpdater_Update          = 0x0EE6180;
+    constexpr uintptr_t UserBanCheckUpdater_Update                    = 0x0EEA920;
+    constexpr uintptr_t PlayerInfoReporter_Report                     = 0x0EE2A50;
     constexpr uintptr_t AntiCheatBattleUpdater_Update                 = 0x0C9BF80;
     constexpr uintptr_t AntiCheatBattleUpdater_BeginSession           = 0x0C9B330;
 
     // Lazy P/Invoke cached pointers & runtime globals in GameAssembly.dll .data
-    constexpr uintptr_t PInvoke_EOS_AddNotifyClientIntegrityViolated  = 0x78D2900;
-    constexpr uintptr_t PInvoke_EOS_Platform_GetAntiCheatClientInterface = 0x78D33C0;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_GetModuleBuildId  = 0x78D2938;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_BeginSession      = 0x78D2928;
-    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_EndSession        = 0x78D2930;
-    constexpr uintptr_t PInvoke_SteamAPI_RestartAppIfNecessary        = 0x78D06D0;
-    constexpr uintptr_t Il2Cpp_DomainGlobal                           = 0x78F7388;
+    constexpr uintptr_t PInvoke_EOS_AddNotifyClientIntegrityViolated  = 0x78D8D80;
+    constexpr uintptr_t PInvoke_EOS_Platform_GetAntiCheatClientInterface = 0x78D9840;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_GetModuleBuildId  = 0x78D8DB8;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_BeginSession      = 0x78D8DA8;
+    constexpr uintptr_t PInvoke_EOS_AntiCheatClient_EndSession        = 0x78D8DB0;
+    constexpr uintptr_t PInvoke_SteamAPI_RestartAppIfNecessary        = 0x78D6B48;
+    constexpr uintptr_t Il2Cpp_DomainGlobal                           = 0x78FD828;
 
     // BroadPhase Physics Callbacks (IBroadPhaseCallback::HandleContact)
     constexpr uintptr_t ClientShooterBroadPhase_HandleContact         = 0x0D38880;
-    constexpr uintptr_t ShooterBroadPhase_HandleContact               = 0x40E1B90;
-    constexpr uintptr_t HubBroadPhase_HandleContact                   = 0x40BE0D0;
-    constexpr uintptr_t PrisonBroadPhase_HandleContact                = 0x40C0280;
-    constexpr uintptr_t DefaultBroadPhase_HandleContact               = 0x40BDE60;
+    constexpr uintptr_t ShooterBroadPhase_HandleContact               = 0x40E3560;
+    constexpr uintptr_t HubBroadPhase_HandleContact                   = 0x40BFAA0;
+    constexpr uintptr_t PrisonBroadPhase_HandleContact                = 0x40C1C50;
+    constexpr uintptr_t DefaultBroadPhase_HandleContact               = 0x40BF830;
 
     // Character, Physics & Prediction
-    constexpr uintptr_t CharacterTransformModel_SetPosition_XYZ       = 0x4127030;
-    constexpr uintptr_t CharacterTransformModel_SetPosition_Vec3      = 0x4133720;
+    constexpr uintptr_t CharacterTransformModel_SetPosition_XYZ       = 0x4128A00;
+    constexpr uintptr_t CharacterTransformModel_SetPosition_Vec3      = 0x41350F0;
     constexpr uintptr_t CharacterTransformModel_get_X                 = 0x0793110;
     constexpr uintptr_t CharacterTransformModel_get_Y                 = 0x0793120;
     constexpr uintptr_t CharacterTransformModel_get_Z                 = 0x0793130;
-    constexpr uintptr_t TransformModel_SetPosition_XYZ                = 0x4145C70;
-    constexpr uintptr_t TransformModel_SetPosition_Vec3               = 0x4145BD0;
-    constexpr uintptr_t TransformModel_get_X                          = 0x4145F20;
-    constexpr uintptr_t TransformModel_get_Y                          = 0x4145F70;
-    constexpr uintptr_t TransformModel_get_Z                          = 0x4145FC0;
-    constexpr uintptr_t CharacterTransformExt_SetPosition             = 0x313F7D0;
-    constexpr uintptr_t PhysicsSceneModel_Warp                        = 0x41A6050;
-    constexpr uintptr_t PhysicsSceneModel_SetLinearVelocity           = 0x41A5BF0;
-    constexpr uintptr_t PhysicsSceneModel_SetEnabled                  = 0x41A5B00;
-    constexpr uintptr_t PhysicsSceneModel_Awake                       = 0x41A08C0;
-    constexpr uintptr_t BattleCharacterExt_IsDisabledNonStatic        = 0x31313E0;
+    constexpr uintptr_t TransformModel_SetPosition_XYZ                = 0x4147640;
+    constexpr uintptr_t TransformModel_SetPosition_Vec3               = 0x41475A0;
+    constexpr uintptr_t TransformModel_get_X                          = 0x41478F0;
+    constexpr uintptr_t TransformModel_get_Y                          = 0x4147940;
+    constexpr uintptr_t TransformModel_get_Z                          = 0x4147990;
+    constexpr uintptr_t CharacterTransformExt_SetPosition             = 0x31411A0;
+    constexpr uintptr_t PhysicsSceneModel_Warp                        = 0x41A7A20;
+    constexpr uintptr_t PhysicsSceneModel_SetLinearVelocity           = 0x41A75C0;
+    constexpr uintptr_t PhysicsSceneModel_SetEnabled                  = 0x41A74D0;
+    constexpr uintptr_t PhysicsSceneModel_Awake                       = 0x41A2290;
+    constexpr uintptr_t BattleCharacterExt_IsDisabledNonStatic        = 0x3132DB0;
     constexpr uintptr_t SimulatePreviousTicksUpdater_Update           = 0x0D2EDA0;
     constexpr uintptr_t SimulateNewTickUpdater_Update                 = 0x0D2ED00;
     constexpr uintptr_t PredictionSimulationModel_IsNeedRecon         = 0x0D29FA0;
@@ -80,44 +80,64 @@ namespace rva {
     constexpr uintptr_t UpdateCharsRuntimeModelsUpdater_NeedUpdate    = 0x0D32AA0;
     constexpr uintptr_t BattleCharPredictionPosUpdater_Update         = 0x0C059E0;
     constexpr uintptr_t MovementInterpolationUpdater_OnUpdate         = 0x0C0F3D0;
-    constexpr uintptr_t DoorPhysicsStateSystem_Tick                   = 0x386A090;
-    constexpr uintptr_t DoorPhysicsModel_SyncPhysicsWithState         = 0x4211740;
-    constexpr uintptr_t LocationSafeDoorModel_get_IsUnlocked          = 0x41F34A0;
-    constexpr uintptr_t LocationSafeDoorModel_set_IsUnlocked          = 0x41F3550;
+    constexpr uintptr_t DoorPhysicsStateSystem_Tick                   = 0x386BA60;
+    constexpr uintptr_t DoorPhysicsModel_SyncPhysicsWithState         = 0x4213110;
+    constexpr uintptr_t LocationSafeDoorModel_get_IsUnlocked          = 0x41F4E70;
+    constexpr uintptr_t LocationSafeDoorModel_set_IsUnlocked          = 0x41F4F20;
 
-    // UnityEngine.CoreModule (RVAs from Dec 18 installed build).
-    constexpr uintptr_t UnityObject_FindObjectsOfType                 = 0x58A4E70;
-    constexpr uintptr_t Camera_get_main                               = 0x57F8550;
-    constexpr uintptr_t Transform_get_forward                         = 0x58B6F20;
-    constexpr uintptr_t Transform_get_right                           = 0x58B78A0;
-    constexpr uintptr_t Transform_get_position                        = 0x58B7800;
-    constexpr uintptr_t Cursor_set_visible                            = 0x58689A0;
-    constexpr uintptr_t Cursor_get_lockState                          = 0x5868930;
-    constexpr uintptr_t Cursor_set_lockState                          = 0x5868960;
-    constexpr uintptr_t Screen_get_width                              = 0x582BC40;
-    constexpr uintptr_t Screen_get_height                             = 0x582BA90;
-    constexpr uintptr_t Camera_WorldToScreenPoint                     = 0x57F6680;
-    constexpr uintptr_t Camera_get_fieldOfView                        = 0x57F7E70;
-    constexpr uintptr_t Camera_set_fieldOfView                        = 0x57FB3E0;
+    // UnityEngine.CoreModule / UIModule (RVAs from Dec 22 installed build).
+    constexpr uintptr_t UnityObject_FindObjectsOfType                 = 0x58A9780;
+    constexpr uintptr_t Camera_get_main                               = 0x57FCE60;
+    constexpr uintptr_t Transform_get_forward                         = 0x58BB830;
+    constexpr uintptr_t Transform_get_right                           = 0x58BC1B0;
+    constexpr uintptr_t Transform_get_position                        = 0x58BC110;
+    constexpr uintptr_t Cursor_set_visible                            = 0x586D2B0;
+    constexpr uintptr_t Cursor_get_lockState                          = 0x586D240;
+    constexpr uintptr_t Cursor_set_lockState                          = 0x586D270;
+    constexpr uintptr_t Screen_get_width                              = 0x5830550;
+    constexpr uintptr_t Screen_get_height                             = 0x58303A0;
+    constexpr uintptr_t Camera_WorldToScreenPoint                     = 0x57FAF90;
+    constexpr uintptr_t Camera_get_fieldOfView                        = 0x57FC780;
+    constexpr uintptr_t Camera_set_fieldOfView                        = 0x57FFCF0;
+    constexpr uintptr_t Behaviour_set_enabled                         = 0x5898200;
+    constexpr uintptr_t RectTransform_GetWorldCorners                 = 0x58ACC80;
+    constexpr uintptr_t Component_GetComponentInParent                = 0x58987D0;
+    constexpr uintptr_t Canvas_get_renderMode                         = 0x5C58500;
+    constexpr uintptr_t Canvas_get_worldCamera                        = 0x5C58EE0;
+    constexpr uintptr_t Canvas_get_rootCanvas                         = 0x5C58760;
 
     // Combat, Entities, Rotation & Recoil
     constexpr uintptr_t PlayerRotationInput_SetRotation               = 0x0BA10B0;
-    constexpr uintptr_t LookDirection_Set                             = 0x315F830;
+    constexpr uintptr_t LookDirection_Set                             = 0x3161200;
     constexpr uintptr_t SpriteRecoilModelUpdater_Update               = 0x0A5E340;
     constexpr uintptr_t OpticsShootRecoilUpdater_Update               = 0x0BB3770;
     constexpr uintptr_t PlayerCamShotAnimUpdater_Update               = 0x0A57380;
     constexpr uintptr_t PlayerFakeSpreadModelUpdater_Update           = 0x0A57DA0;
-    constexpr uintptr_t CrouchModel_get_IsCrouching                   = 0x4201D60;
-    constexpr uintptr_t HealthModel_get_IsDead                        = 0x41DF5E0;
-    constexpr uintptr_t HealthModel_get_Amount                        = 0x41DF540;
+    constexpr uintptr_t CrouchModel_get_IsCrouching                   = 0x4203730;
+    constexpr uintptr_t HealthModel_get_IsDead                        = 0x41E0FB0;
+    constexpr uintptr_t HealthModel_get_Amount                        = 0x41E0F10;
     constexpr uintptr_t HealthModel_get_MaxAmount                     = 0x0747C20;
-    constexpr uintptr_t PlayerRoleDesc_get_IsCop                      = 0x45732E0;
-    constexpr uintptr_t PlayerRoleDesc_get_IsCitizen                  = 0x45731E0;
-    constexpr uintptr_t PlayerRoleDesc_get_IsPrisoner                 = 0x4573440;
-    constexpr uintptr_t PlayerRoleDesc_get_IsRobber                   = 0x45734C0;
-    constexpr uintptr_t PlayerRoleDesc_get_IsSettler                  = 0x4573540;
-    constexpr uintptr_t PlayerRoleDesc_get_IsClanBattleMember         = 0x4573260;
-    constexpr uintptr_t PlayerRoleDesc_get_IsHubber                   = 0x4573360;
+    constexpr uintptr_t PlayerRoleDesc_get_IsCop                      = 0x3DD7380;
+    constexpr uintptr_t PlayerRoleDesc_get_IsCitizen                  = 0x3DD7280;
+    constexpr uintptr_t PlayerRoleDesc_get_IsPrisoner                 = 0x3DD74E0;
+    constexpr uintptr_t PlayerRoleDesc_get_IsRobber                   = 0x3DD7560;
+    constexpr uintptr_t PlayerRoleDesc_get_IsSettler                  = 0x3DD75E0;
+    constexpr uintptr_t PlayerRoleDesc_get_IsClanBattleMember         = 0x3DD7300;
+    constexpr uintptr_t PlayerRoleDesc_get_IsHubber                   = 0x3DD7400;
+
+    // Economy, World Entities, Base Assets & Reveal
+    constexpr uintptr_t TraderDescription_CountBaseSellPrice          = 0x37FE5B0;
+    constexpr uintptr_t DefenseBlockExt_CalculatePlotDefensePoints    = 0x314C130;
+    constexpr uintptr_t CollectionTableExt_GetAssetsValue             = 0x3142860;
+    constexpr uintptr_t MoneyWorkbench_get_DirtyAmount                = 0x41948B0;
+    constexpr uintptr_t MoneyWorkbench_get_CleanAmount                = 0x4194860;
+    constexpr uintptr_t StaticLootObject_get_Item                     = 0x41FB6E0;
+    constexpr uintptr_t RandomLootObject_get_Item                    = 0x41FB3F0;
+    constexpr uintptr_t RandomLootObject_get_IsEmpty                 = 0x41FB3A0;
+    constexpr uintptr_t RealmAssetsValue_GetInvItemAssetsValue       = 0x316BCD0;
+    constexpr uintptr_t RealmAssetsValue_GetInvAssetsValue           = 0x316B550;
+    constexpr uintptr_t MainBuildingExt_GetBreachedStorages          = 0x33F4910;
+    constexpr uintptr_t OutbuildingExt_GetBreachedStorages           = 0x33FD150;
 }
 
 // Verified managed object field offsets
@@ -154,6 +174,9 @@ namespace field {
     constexpr uint32_t BattleModel_PlayerMovementInput     = 0x48;
     constexpr uint32_t BattleModel_BattleInputModel        = 0x50;
     constexpr uint32_t BattleModel_BattleEntitiesModel     = 0x90;
+    constexpr uint32_t BattleModel_InventoryDialogModel    = 0x178;
+    constexpr uint32_t BattleModel_InventoryModels         = 0x180;
+    constexpr uint32_t BattleModel_LocationPlotSpotsModel  = 0x3B0;
 
     // Game.Battle.EntityModel.Player.PlayerRotationInputModel (angles in radians)
     constexpr uint32_t RotInput_Yaw                        = 0x10;
@@ -162,12 +185,18 @@ namespace field {
     constexpr uint32_t RotInput_Rotation                   = 0x1C;
     constexpr uint32_t RotInput_Look                       = 0x2C;
 
-    // Game.Battle.BattleEntitiesModel
+    // Game.Battle.BattleEntitiesModel & SettlementModel
     constexpr uint32_t BattleEntities_PhysicsSceneModel    = 0x10;
+    constexpr uint32_t BattleEntities_SettlementModel      = 0x38;
     constexpr uint32_t BattleEntities_PhysicsBodiesModel   = 0x40;
     constexpr uint32_t BattleEntities_ModelsDict           = 0x50;
+    constexpr uint32_t BattleEntities_PlotsModels          = 0x58;
+    constexpr uint32_t BattleEntities_WorldEntitiesModel   = 0x60;
+    constexpr uint32_t BattleEntities_LocationPlotSpots    = 0x90;
     constexpr uint32_t BattleEntities_Player               = 0xD0;
     constexpr uint32_t BattleEntities_EntityModels         = 0xE0;
+    constexpr uint32_t BattleModel_SettlementModel         = 0x378;
+    constexpr uint32_t SettlementModel_Slots               = 0x18;
 
     // Game.Battle.EntityModel.Player.PlayerEntityModel
     constexpr uint32_t PlayerEntity_ClientModel            = 0x18;
@@ -287,6 +316,199 @@ namespace field {
 
     // UpdateCharactersRuntimeModelsUpdater
     constexpr uint32_t UpdateCharsUpdater_PlayerEntityId   = 0x20;
+
+    // Additional BattleCharacter fields
+    constexpr uint32_t BattleChar_Weapon                   = 0x150;
+    constexpr uint32_t BattleChar_ItemInHands              = 0x170;
+    constexpr uint32_t BattleChar_HasArmor                 = 0x1B8;
+    constexpr uint32_t BattleChar_Nickname                 = 0x1C0;
+    constexpr uint32_t BattleChar_CustomizationModel       = 0x238;
+    constexpr uint32_t BattleChar_RobberInventoryCostModel = 0x270;
+    constexpr uint32_t BattleChar_CargoModel               = 0x2F0;
+    constexpr uint32_t CharacterCargo_Data                 = 0x10;
+    constexpr uint32_t CharacterCargoData_Prop             = 0x20;
+
+    // Models.Models.RobberInventoryCost.RobberInventoryCostModel
+    constexpr uint32_t RobberInvCost_CharacterEquip        = 0x10;
+    constexpr uint32_t RobberInvCost_CharacterInventoryCash  = 0x14;
+    constexpr uint32_t RobberInvCost_CharacterInventoryItems = 0x18;
+    constexpr uint32_t RobberInvCost_VehicleInventoryCash  = 0x1C;
+    constexpr uint32_t RobberInvCost_VehicleInventoryItems = 0x20;
+
+    // Models.Models.WorldEntities.WorldEntitiesModel
+    constexpr uint32_t WorldEntities_Loots                 = 0x38;
+    constexpr uint32_t WorldEntities_StaticLootObjects     = 0x98;
+    constexpr uint32_t WorldEntities_RandomLootObjects     = 0xA0;
+    constexpr uint32_t WorldEntities_InteractEntities      = 0xA8;
+    constexpr uint32_t WorldEntities_LootNodes             = 0xB0;
+    constexpr uint32_t WorldEntities_Cargos                = 0xC8;
+    constexpr uint32_t WorldEntities_CollectionCargos      = 0xD0;
+    constexpr uint32_t WorldEntities_Collections           = 0xD8;
+    constexpr uint32_t WorldEntities_BuildingCargos        = 0x100;
+    constexpr uint32_t WorldEntities_Storages              = 0x128;
+    constexpr uint32_t WorldEntities_StorageInventories    = 0x130;
+    constexpr uint32_t WorldEntities_PlotContainerInventories = 0x138;
+    constexpr uint32_t WorldEntities_PlotContainers        = 0x140;
+    constexpr uint32_t WorldEntities_Shelvings             = 0x148;
+    constexpr uint32_t WorldEntities_Plots                 = 0x150;
+    constexpr uint32_t WorldEntities_MoneyWorkbenches      = 0x158;
+    constexpr uint32_t WorldEntities_LootInventories       = 0x160;
+    constexpr uint32_t WorldEntities_PlotCars              = 0x1D8;
+    constexpr uint32_t WorldEntities_PlotHelicopters       = 0x1E0;
+    constexpr uint32_t WorldEntities_PlotVehicleTrunks     = 0x1E8;
+    constexpr uint32_t WorldEntities_VehicleTrunkInventories = 0x1F0;
+    constexpr uint32_t WorldEntities_LocationEventCargoSpawnPoints = 0x260;
+    constexpr uint32_t WorldEntities_CashLootNodes         = 0x268;
+    constexpr uint32_t WorldEntities_DefenseBlockPublicModels  = 0x278;
+    constexpr uint32_t WorldEntities_DefenseBlockPrivateModels = 0x280;
+    constexpr uint32_t WorldEntities_CargoProdWorkbenches  = 0x2C0;
+    constexpr uint32_t WorldEntities_CargoProdResultSlots  = 0x2C8;
+    constexpr uint32_t WorldEntities_PlotLoots             = 0x2F0;
+    constexpr uint32_t WorldEntities_Bots                  = 0x318;
+    constexpr uint32_t WorldEntities_SlotPlotModels        = 0x380;
+    constexpr uint32_t WorldEntities_OutbuildingByPlotCar  = 0x400;
+    constexpr uint32_t WorldEntities_OutbuildingByPlotHeli = 0x408;
+    constexpr uint32_t WorldEntities_CargoProdWBByResultSlot = 0x480;
+
+    // HashSet<int> & WorldEntitiesSetModel
+    constexpr uint32_t WorldEntitiesSet_HashSet            = 0x10;
+    constexpr uint32_t HashSet_Buckets                     = 0x10;
+    constexpr uint32_t HashSet_Slots                       = 0x18;
+
+    // InteractEntityModel & PositionModel
+    constexpr uint32_t InteractEntity_Position             = 0x10;
+    constexpr uint32_t PositionModel_Vec3                  = 0x10;
+
+    // Plots, Buildings, Defense, Workbenches & Containers
+    constexpr uint32_t PlotModel_Data                      = 0x10;
+    constexpr uint32_t PlotModel_Id                        = 0x18;
+    constexpr uint32_t PlotModel_PlotSlotDescription       = 0x20;
+    constexpr uint32_t PlotModel_PlotDescription           = 0x28;
+    constexpr uint32_t PlotModel_MainBuilding              = 0x58;
+    constexpr uint32_t PlotModel_CompoundWall              = 0x68;
+    constexpr uint32_t PlotModel_Outbuildings              = 0x78;
+    constexpr uint32_t PlotModel_OutbuildingList           = 0x80;
+    constexpr uint32_t PlotData_OwnerPublicId              = 0x28;
+
+    constexpr uint32_t PlotDesc_Position                   = 0x10;
+    constexpr uint32_t PlotDesc_MainBuildingSlot           = 0xA0;
+    constexpr uint32_t PlotDesc_CompoundWallSlot           = 0xB0;
+    constexpr uint32_t PlotDesc_OutbuildingSlots           = 0xC0;
+
+    constexpr uint32_t PlotSlot_CommonPartData             = 0x30;
+    constexpr uint32_t PlotSlot_ClientPartData             = 0x38;
+    constexpr uint32_t PlotSlot_SlotDescription            = 0x40;
+    constexpr uint32_t PlotCommon_SpotIndex                = 0x20;
+    constexpr uint32_t PlotCommon_IsLocked                 = 0x28;
+    constexpr uint32_t PlotCommon_IsReservedForMove        = 0x30;
+    constexpr uint32_t PlotCommon_OwnerPublicId            = 0x38;
+    constexpr uint32_t PlotCommon_OwnerNickname            = 0x40;
+    constexpr uint32_t PlotCommon_OwnerClanId              = 0x48;
+    constexpr uint32_t PlotCommon_OwnerClanName            = 0x50;
+    constexpr uint32_t PlotCommon_OwnerClanTag             = 0x58;
+    constexpr uint32_t PlotClient_LockedSpotIndex          = 0x20;
+    constexpr uint32_t PlotClient_IsUnderConstruction      = 0x28;
+
+    constexpr uint32_t MainBuilding_DescriptionModel       = 0x10;
+    constexpr uint32_t MainBuilding_CollectionTable        = 0x30;
+    constexpr uint32_t MainBuilding_StorageSlots           = 0x38;
+    constexpr uint32_t MainBuilding_Storages               = 0x40;
+    constexpr uint32_t MainBuilding_ShelvingSlots          = 0x48;
+    constexpr uint32_t MainBuilding_Shelvings              = 0x50;
+    constexpr uint32_t MainBuilding_CarGarage              = 0x58;
+    constexpr uint32_t MainBuilding_MoneyWorkbench         = 0x60;
+    constexpr uint32_t MainBuilding_PlotContainers         = 0x90;
+    constexpr uint32_t MainBuilding_DefenseBlockPublic     = 0xA8;
+
+    constexpr uint32_t Outbuilding_DescriptionModel        = 0x10;
+    constexpr uint32_t Outbuilding_CollectionTable         = 0x30;
+    constexpr uint32_t Outbuilding_CarGarage               = 0x38;
+    constexpr uint32_t Outbuilding_HelicopterGarage        = 0x40;
+    constexpr uint32_t Outbuilding_StorageSlots            = 0x48;
+    constexpr uint32_t Outbuilding_Storages                = 0x50;
+    constexpr uint32_t Outbuilding_ShelvingSlots           = 0x58;
+    constexpr uint32_t Outbuilding_Shelvings               = 0x60;
+    constexpr uint32_t Outbuilding_DefenseBlockPublic      = 0x98;
+
+    constexpr uint32_t CompoundWall_DescriptionModel       = 0x10;
+    constexpr uint32_t CompoundWall_DefenseBlockPublic     = 0x68;
+
+    constexpr uint32_t DefenseBlockPublic_DescModel        = 0x10;
+    constexpr uint32_t DefenseBlockPublic_IsRaided         = 0x20;
+    constexpr uint32_t DefenseBlockPrivate_Id              = 0x10;
+    constexpr uint32_t DefenseBlockPrivate_BasePoints      = 0x14;
+    constexpr uint32_t DefenseBlockDesc_BasePoints         = 0x20;
+
+    constexpr uint32_t MoneyWorkbench_Data                 = 0x10;
+    constexpr uint32_t MoneyWorkbenchData_DirtyAmount      = 0x20;
+    constexpr uint32_t MoneyWorkbenchData_CleanAmount      = 0x28;
+
+    // World Items, Cargo & Inventory UI Reveal
+    constexpr uint32_t InventoryDialog_CurrentInventory    = 0x18;
+    constexpr uint32_t InventoryModel_Description          = 0x10;
+    constexpr uint32_t InventoryModel_Slots                = 0x18;
+    constexpr uint32_t InventorySlot_Description           = 0x10;
+    constexpr uint32_t InventorySlot_ItemModel             = 0x18;
+    constexpr uint32_t InventorySlot_StackModel            = 0x20;
+    constexpr uint32_t InventorySlot_AmmoModel             = 0x28;
+    constexpr uint32_t InventorySlot_DurabilityModel       = 0x30;
+    constexpr uint32_t InventoryItemDesc_Rarity            = 0x30;
+    constexpr uint32_t InventoryItemDesc_Durability        = 0x90;
+    constexpr uint32_t InventoryItemDesc_HasDurability     = 0x94;
+
+    constexpr uint32_t RevealSlotUpdater_Model             = 0x20;
+    constexpr uint32_t RevealSlotUpdater_InventoryView     = 0x30;
+    constexpr uint32_t RevealSlotUpdater_SlotModel         = 0x50;
+    constexpr uint32_t RevealSlotUpdater_SlotIndex         = 0x58;
+    constexpr uint32_t RevealSlotUpdater_Content           = 0x70;
+    constexpr uint32_t RevealSlotUpdater_CurrentItem       = 0x78;
+    constexpr uint32_t RevealSlotUpdater_State             = 0x80;
+    constexpr uint32_t RevealView_SelfRectTransform        = 0x20;
+    constexpr uint32_t RevealView_Background               = 0x28;
+    constexpr uint32_t RevealView_ScanFxView               = 0x30;
+    constexpr uint32_t RevealView_IconRevealFxView         = 0x38;
+    constexpr uint32_t RevealView_ShineFxView              = 0x40;
+
+    constexpr uint32_t CellsSlotUpdater_View               = 0x100;
+    constexpr uint32_t CellsSlotUpdater_Inventory          = 0x120;
+    constexpr uint32_t CellsSlotUpdater_SlotModel          = 0x128;
+    constexpr uint32_t CellsSlotUpdater_CurrentItem        = 0x130;
+    constexpr uint32_t CellsSlotUpdater_DisposableContent  = 0x138;
+    constexpr uint32_t CellsItemView_Transform             = 0x58;
+
+    constexpr uint32_t CargoModel_Id                       = 0x18;
+    constexpr uint32_t CargoModel_Description              = 0x28;
+    constexpr uint32_t CargoModel_Transform                = 0x30;
+    constexpr uint32_t CargoModel_InteractPos              = 0x38;
+    constexpr uint32_t CargoModel_CumulativePoints         = 0x58;
+    constexpr uint32_t CargoDesc_Rare                      = 0x20;
+    constexpr uint32_t CargoDesc_ExchangeCoinsReward       = 0x34;
+    constexpr uint32_t EventCargoSpawn_IsActive            = 0x10;
+    constexpr uint32_t EventCargoSpawn_IsOpened            = 0x18;
+    constexpr uint32_t EventCargoSpawn_Desc                = 0x20;
+    constexpr uint32_t EventCargoDesc_Position             = 0x24;
+    constexpr uint32_t BuildingCargo_StateOrCargo          = 0x10;
+    constexpr uint32_t BuildingCargo_Description           = 0x18;
+    constexpr uint32_t BuildingCargoDesc_Position          = 0x24;
+    constexpr uint32_t CargoProdResultSlot_Cargo           = 0x18;
+    constexpr uint32_t CargoProdWB_Description             = 0x18;
+    constexpr uint32_t CargoProdWBDesc_SpawnLootPoint      = 0x50;
+    constexpr uint32_t CollectionTable_DescModel           = 0x10;
+    constexpr uint32_t CollectionTable_RewardModel         = 0x30;
+    constexpr uint32_t CollectionTableDesc_Position        = 0x3C;
+    constexpr uint32_t CollectionTableDesc_RewardPos       = 0x50;
+
+    constexpr uint32_t LootModel_Id                        = 0x10;
+    constexpr uint32_t LootModel_Transform                 = 0x20;
+    constexpr uint32_t LootModel_InteractPos               = 0x28;
+    constexpr uint32_t LootEntityInv_Inventory             = 0x30;
+    constexpr uint32_t StaticLoot_IsTaken                  = 0x10;
+    constexpr uint32_t StaticLoot_Desc                     = 0x18;
+    constexpr uint32_t StaticLootDesc_Position             = 0x30;
+    constexpr uint32_t RandomLoot_IsTaken                  = 0x10;
+    constexpr uint32_t RandomLoot_Item                     = 0x18;
+    constexpr uint32_t RandomLoot_Desc                     = 0x20;
+    constexpr uint32_t RandomLootDesc_Position             = 0x24;
 }
 
 } // namespace rr::offsets

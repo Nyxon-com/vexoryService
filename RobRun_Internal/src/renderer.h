@@ -49,6 +49,8 @@ bool DrawImageRgba(const uint32_t* pixels, uint32_t textureWidth, uint32_t textu
 float MeasureTextWidth(const char* text, float scale = 1.0f);
 float MeasureTextWidthRegular(const char* text, float scale = 1.0f);
 float GetTextHeight(float scale = 1.0f);
+// Counts failed GPU uploads for RGBA image draws (atlas decode vs. driver).
+uint32_t ImageUploadFailureCount();
 
 // Applies a common fade to a group of already tinted primitives.
 class ScopedOpacity {

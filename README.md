@@ -13,7 +13,8 @@ ROB RUN (Steam AppID 4262460) tooling monorepo: internal cheat DLL + loader, HWI
 - `src/` — DLL source (`RobRunInternal.dll`), `loader/` — `RobRunLoader.exe`
 - `KernelDelivery/` — `WmPort` mapper, `SmxRing` signed driver package, `kernel_inject` client, `rr_mapper`
 - `src/skin_changer.cpp/.h`, `src/skin_icons.inl` — skin changer and its baked icon atlas; source assets in `assets/skin_icons.png/.json`, extracted via `scripts/extract_skin_assets.py`
-- `tests/` — unit + integration suites wired into CTest (includes `skin_changer_tests.cpp` / `RRSkinChangerTests`)
+- `src/world_esp.cpp/.h`, `src/world_catalog.inl` — world/item/cargo/base value ESP with baked item icon catalog (`scripts/extract_world_icons.py`); includes inventory value overlays and per-category distance/value filters
+- `tests/` — unit + integration suites wired into CTest (includes `skin_changer_tests.cpp` / `RRSkinChangerTests`, `world_esp_tests.cpp`)
 - `dump/`, `analysis/`, `docs/analysis/eac/` — IL2CPP dump output, EAC RVA analysis indexes, and EAC security/ban-cause/network research notes
 - `friend/` — ready-to-ship loader package layout (see `friend/README.txt`)
 - `eac_emulator_hj/` — EAC emulator package: `eac-emulator/` (EACServer.exe, EOSSDK wrapper, install/play/uninstall scripts), `wrap/` (EOSSDK wrapper build), `stub/` (eac_stub.exe), `launch_hj.bat`

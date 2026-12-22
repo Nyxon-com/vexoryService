@@ -458,6 +458,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\target_visibility.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\silent_aim.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\tools.cpp" />
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\world_esp.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp" />
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp" />

@@ -71,6 +71,7 @@ struct TargetSnapshot {
     int32_t role = -1;
     int32_t health = -1;
     int32_t maxHealth = -1;
+    int64_t inventoryValue = -1;
     bool isPlayer = false;
     bool isTeammate = false;
     bool isDead = false;
@@ -114,6 +115,8 @@ struct Metadata {
     bool knocked = false;   // knocked/downed but not necessarily dead
     bool crouching = false;
     bool ally = false;
+    bool isPlayer = false;
+    int64_t inventoryValue = -1;
     weapon_esp::Snapshot weapon{};
     double nextWeaponRefresh = 0.0;
     // World-space motion tracking for target velocity lead compensation.
@@ -723,6 +726,141 @@ bool ReadCharacterIsDead(void* battleChar, bool* outKnocked = nullptr) {
         }
     }
     return false;
+}
+
+bool IsEntityInBotSet(void* battleEntities, int32_t entityId) {
+    if (!battleEntities || entityId == 0) return false;
+    void* worldEntities = nullptr;
+    void* botsSetModel = nullptr;
+    void* hashSet = nullptr;
+    if (!il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(battleEntities) + offsets::field::BattleEntities_WorldEntitiesModel, &worldEntities) ||
+        !worldEntities ||
+        !il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(worldEntities) + offsets::field::WorldEntities_Bots, &botsSetModel) ||
+        !botsSetModel ||
+        !il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(botsSetModel) + offsets::field::WorldEntitiesSet_HashSet, &hashSet) ||
+        !hashSet) {
+        return false;
+    }
+
+    void* buckets = nullptr;
+    void* slots = nullptr;
+    uint32_t bucketLen = 0;
+    uint32_t slotLen = 0;
+    if (!il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(hashSet) + offsets::field::HashSet_Buckets, &buckets) || !buckets ||
+        !il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(hashSet) + offsets::field::HashSet_Slots, &slots) || !slots ||
+        !il2cpp::SafeRead<uint32_t>(buckets, offsets::field::Array_Length, &bucketLen) || bucketLen == 0 ||
+        !il2cpp::SafeRead<uint32_t>(slots, offsets::field::Array_Length, &slotLen) || slotLen == 0) {
+        return false;
+    }
+
+    const uint32_t hash = static_cast<uint32_t>(entityId) & 0x7FFFFFFFu;
+    int32_t slotIdx = 0;
+    if (!il2cpp::SafeRead<int32_t>(buckets, offsets::field::Array_Data + (hash % bucketLen) * 4u, &slotIdx)) {
+        return false;
+    }
+    --slotIdx;
+    for (uint32_t step = 0; slotIdx >= 0 && static_cast<uint32_t>(slotIdx) < slotLen && step < 128; ++step) {
+        const size_t baseOff = offsets::field::Array_Data + static_cast<size_t>(slotIdx) * 12u;
+        int32_t slotHash = -1;
+        int32_t slotNext = -1;
+        int32_t slotVal = 0;
+        if (!il2cpp::SafeRead<int32_t>(slots, baseOff, &slotHash) ||
+            !il2cpp::SafeRead<int32_t>(slots, baseOff + 4u, &slotNext) ||
+            !il2cpp::SafeRead<int32_t>(slots, baseOff + 8u, &slotVal)) {
+            break;
+        }
+        if (slotHash == static_cast<int32_t>(hash) && slotVal == entityId) {
+            return true;
+        }
+        if (slotNext == slotIdx) break;
+        slotIdx = slotNext;
+    }
+    return false;
+}
+
+int64_t ComputeRemoteInventoryValue(void* character) {
+    if (!character) return -1;
+
+    int64_t total = 0;
+    void* costModel = nullptr;
+    if (!il2cpp::ReadInstancePointer(character, RR_S("<RobberInventoryCostModel>k__BackingField"), &costModel)) {
+        il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_RobberInventoryCostModel, &costModel);
+    }
+    if (costModel) {
+        int32_t eq = 0, cash = 0, items = 0;
+        il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterEquip, &eq);
+        il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterInventoryCash, &cash);
+        il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterInventoryItems, &items);
+        total = static_cast<int64_t>((std::max)(0, eq)) +
+                static_cast<int64_t>((std::max)(0, cash)) +
+                static_cast<int64_t>((std::max)(0, items));
+    }
+
+    // Add carried cargo exchange value if the remote character has cargo on back.
+    void* cargoModel = nullptr;
+    if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_CargoModel, &cargoModel) &&
+        cargoModel) {
+        void* cargoDesc = nullptr;
+        if (const auto* mCargo = FindObjectMethod(cargoModel, RR_S("get_Cargo"), 0)) {
+            using Fn = void* (*)(void*, const void*);
+            if (auto fn = reinterpret_cast<Fn>(il2cpp::GetMethodPointer(mCargo))) {
+                il2cpp::RunGuarded([&]() { cargoDesc = fn(cargoModel, mCargo); });
+            }
+        }
+        if (!cargoDesc) {
+            void* cData = nullptr;
+            void* cProp = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cargoModel) + offsets::field::CharacterCargo_Data, &cData) && cData &&
+                il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cData) + offsets::field::CharacterCargoData_Prop, &cProp) && cProp) {
+                if (!TryInvokePrimitiveGetter<void*>(cProp, cargoDesc)) {
+                    il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cProp) + 0x18, &cargoDesc);
+                }
+            }
+        }
+        if (cargoDesc) {
+            int32_t coins = 0;
+            if (il2cpp::SafeRead<int32_t>(cargoDesc, offsets::field::CargoDesc_ExchangeCoinsReward, &coins) && coins > 0) {
+                total += coins;
+            }
+        }
+    }
+
+    // Fallback when private inventory cost is un-replicated (0): inspect replicated in-hand InventoryItemDescription.
+    if (total == 0) {
+        void* inHands = nullptr;
+        void* prop = nullptr;
+        void* itemDesc = nullptr;
+        if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_ItemInHands, &inHands) && inHands &&
+            il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(inHands) + 0x10, &prop) && prop) {
+            if (!TryInvokePrimitiveGetter<void*>(prop, itemDesc)) {
+                il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(prop) + 0x18, &itemDesc);
+            }
+        }
+        if (itemDesc) {
+            static const il2cpp::MethodInfo* s_invItemValMethod = nullptr;
+            static uintptr_t s_invItemValBase = 0;
+            if (s_invItemValBase != il2cpp::g_api.base) {
+                s_invItemValBase = il2cpp::g_api.base;
+                s_invItemValMethod = nullptr;
+                if (auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"), RR_S("RealmAssetsValueExtensions"))) {
+                    s_invItemValMethod = il2cpp::FindMethod(cls, RR_S("GetInventoryItemAssetsValue"), 4);
+                }
+            }
+            using InvValFn = int32_t (*)(void*, int32_t, int32_t, int32_t, const void*);
+            void* fnPtr = s_invItemValMethod ? il2cpp::GetMethodPointer(s_invItemValMethod) : nullptr;
+            if (!fnPtr && il2cpp::g_api.base) {
+                fnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::RealmAssetsValue_GetInvItemAssetsValue);
+            }
+            if (auto fn = reinterpret_cast<InvValFn>(fnPtr)) {
+                int32_t price = 0;
+                if (il2cpp::RunGuarded([&]() { price = fn(itemDesc, 1, 0, 0, s_invItemValMethod); }) && price > 0) {
+                    total += price;
+                }
+            }
+        }
+    }
+
+    return total;
 }
 
 bool ReadHiddenModelFlag(void* owner, const char* propName) {
@@ -2186,6 +2324,9 @@ static void CollectTargets(bool renderAligned) {
     }
 
     const auto projection = ReadProjection(g_status.mainCamera, width, height, renderAligned);
+    if (projection.hasMatrix) {
+        esp::PublishCameraProjection(projection.viewProjection, projection.viewport, projection.width, projection.height);
+    }
     acquisition.candidates = static_cast<uint32_t>(g_candidates.size());
 
     {
@@ -2450,12 +2591,24 @@ static void CollectTargets(bool renderAligned) {
         }
 
         auto& metadata = MetadataFor(sourceKey, entityId);
+        // PlayerEntityModel is instantiated ONLY for the local player; remote human players and bots use BattleCharacterEntityModel.
+        const bool isLocalActor = candidate.player ||
+            candidate.entity == g_status.playerEntity ||
+            character == g_status.battleCharacter ||
+            (g_status.playerEntityId != 0 && entityId == g_status.playerEntityId);
         if (now >= metadata.nextRefresh) {
             metadata.role = identity::ReadRole(character);
             metadata.dead = ReadCharacterIsDead(character, &metadata.knocked);
             metadata.crouching = ReadCharacterIsCrouching(character);
             if (g_cfg.espHealthBar || g_cfg.espHealthNumbers)
                 ReadCharacterHealth(character, metadata.health, metadata.maxHealth);
+            const bool isBot = !isLocalActor && IsEntityInBotSet(g_status.battleEntities, entityId);
+            metadata.isPlayer = !isLocalActor && !isBot;
+            if (metadata.isPlayer && g_cfg.espEnabled && g_cfg.espInventoryValue) {
+                metadata.inventoryValue = ComputeRemoteInventoryValue(character);
+            } else {
+                metadata.inventoryValue = -1;
+            }
             if (!membershipsRead) {
                 memberships = identity::BuildContext();
                 membershipsRead = true;
@@ -2649,7 +2802,8 @@ item.passId = passId;
         snapshot.role = metadata.role;
         snapshot.health = metadata.health;
         snapshot.maxHealth = metadata.maxHealth;
-        snapshot.isPlayer = candidate.player;
+        snapshot.inventoryValue = (!metadata.isPlayer || isLocalActor) ? -1 : metadata.inventoryValue;
+        snapshot.isPlayer = metadata.isPlayer && !isLocalActor;
         snapshot.isTeammate = metadata.ally;
         snapshot.isDead = metadata.dead && !metadata.knocked;
         snapshot.isCrouching = metadata.crouching;
@@ -3128,6 +3282,7 @@ void RenderOverlay() {
         visual.role = target.role;
         visual.health = target.health;
         visual.maxHealth = target.maxHealth;
+        visual.inventoryValue = target.isPlayer ? target.inventoryValue : -1;
         visual.isPlayer = target.isPlayer;
         visual.isTeammate = target.isTeammate;
         visual.isDead = target.isDead;

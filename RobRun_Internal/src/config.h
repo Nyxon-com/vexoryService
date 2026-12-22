@@ -114,6 +114,7 @@ struct Config {
 
     // Container presentation; persisted independently from aim and ESP.
     bool instantLootReveal = false;
+    bool revealShowItemValue = true;      // Draws exact item $sellPrice in top-left of every inventory item
 
     // Visuals / ESP
     bool espEnabled = false;
@@ -123,6 +124,7 @@ struct Config {
     bool espCornerBox = true;
     bool espHealthBar = true;
     bool espArmorBar = true;
+    bool espInventoryValue = true;        // Other players' inventory/equip $value (strictly non-local)
     bool espHeadDot = true;
     bool espSnaplines = false;
     bool espDistance = true;
@@ -148,6 +150,17 @@ struct Config {
     float espAllyHue = 147.0f;
     float espPoliceHue = 213.0f;
     float espCriminalHue = 0.0f;
+
+    // World Item, Cargo & Base Value ESP
+    bool espItems = false;
+    bool espItemIcons = true;
+    float espItemMinValue = 0.0f;
+    bool espCargo = false;
+    bool espCargoIcons = true;
+    bool espBases = false;
+    bool espBasesHideEmpty = true;
+    float espWorldMaxDistance = 350.0f;
+    float espBaseMaxDistance = 1200.0f;
 
     // Bullet trace preferences. tracerEnabled draws live shot->impact trails
     // and also animates the style preview.
@@ -229,6 +242,9 @@ struct RuntimeStatus {
     int espEntityCount = 0;
     std::atomic<uint32_t> espRenderedCount{0};
     std::atomic<uint32_t> espSkeletonCount{0};
+    std::atomic<uint32_t> espWorldItemCount{0};
+    std::atomic<uint32_t> espWorldCargoCount{0};
+    std::atomic<uint32_t> espBaseCount{0};
     std::atomic<bool> espCameraSynchronized{false};
     std::atomic<float> lastLocalSpread{0.0f};
     bool running = true;

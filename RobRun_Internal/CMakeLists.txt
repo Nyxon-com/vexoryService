@@ -27,6 +27,7 @@ add_library(RobRunInternal SHARED
     src/target_visibility.cpp
     src/silent_aim.cpp
     src/tools.cpp
+    src/world_esp.cpp
     src/character_models.cpp
     src/skin_changer.cpp
     src/stb_image_impl.cpp
@@ -133,7 +134,7 @@ if(RR_BUILD_TESTS)
     target_include_directories(RREacGuardTests PRIVATE src)
     add_test(NAME eac_guard_security_surfacing COMMAND RREacGuardTests)
         add_executable(RRRendererTests tests/renderer_tests.cpp src/renderer.cpp src/menu.cpp src/input.cpp
-        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/character_models.cpp src/skin_changer.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
+        src/eac_guard.cpp src/noclip.cpp src/aimbot.cpp src/aim_prediction.cpp src/aim_control.cpp src/target_visibility.cpp src/silent_aim.cpp src/tools.cpp src/world_esp.cpp src/character_models.cpp src/skin_changer.cpp src/stb_image_impl.cpp src/weapon_esp.cpp src/esp_visuals.cpp src/settings.cpp src/frame_sync.cpp src/entity_identity.cpp src/entity_pose.cpp
         src/weapon.cpp src/il2cpp.cpp src/hook_engine.cpp)
     target_include_directories(RRRendererTests PRIVATE src)
     target_compile_definitions(RRRendererTests PRIVATE RR_RENDERER_TESTING RR_SETTINGS_TESTING)
@@ -207,6 +208,10 @@ if(RR_BUILD_TESTS)
     target_include_directories(RRWeaponEspTests PRIVATE src)
     target_link_libraries(RRWeaponEspTests PRIVATE user32)
     add_test(NAME equipped_weapon_metadata COMMAND RRWeaponEspTests)
+    add_executable(RRWorldEspTests tests/world_esp_tests.cpp src/world_esp.cpp src/stb_image_impl.cpp src/hook_engine.cpp)
+    target_include_directories(RRWorldEspTests PRIVATE src)
+    target_link_libraries(RRWorldEspTests PRIVATE user32)
+    add_test(NAME world_esp_and_catalog COMMAND RRWorldEspTests)
     add_executable(RRFrameSyncTests tests/frame_sync_tests.cpp src/frame_sync.cpp)
     target_include_directories(RRFrameSyncTests PRIVATE src)
     target_link_libraries(RRFrameSyncTests PRIVATE user32)

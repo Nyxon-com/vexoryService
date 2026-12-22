@@ -37,6 +37,9 @@
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\tools.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\world_esp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="C:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

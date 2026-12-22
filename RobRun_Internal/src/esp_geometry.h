@@ -1,5 +1,6 @@
 #pragma once
 #include "config.h"
+#include <windows.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -105,6 +106,40 @@ inline uint32_t RoleColor(int role, bool ally) {
     if (role == 3) return pack(64, 151, 255);
     if (role == 2 || role == 5) return pack(244, 63, 63);
     return pack(225, 231, 239);
+}
+
+struct SharedCameraProjection {
+    Matrix viewProjection{};
+    Viewport viewport{};
+    int width = 0;
+    int height = 0;
+    ULONGLONG updatedMs = 0;
+    bool valid = false;
+};
+
+namespace detail {
+inline SRWLOCK g_sharedProjLock = SRWLOCK_INIT;
+inline SharedCameraProjection g_sharedProj{};
+} // namespace detail
+
+inline void PublishCameraProjection(const Matrix& viewProjection, const Viewport& viewport,
+                                    int width, int height) {
+    if (width <= 0 || height <= 0 || !Finite(viewProjection)) return;
+    AcquireSRWLockExclusive(&detail::g_sharedProjLock);
+    detail::g_sharedProj.viewProjection = viewProjection;
+    detail::g_sharedProj.viewport = viewport;
+    detail::g_sharedProj.width = width;
+    detail::g_sharedProj.height = height;
+    detail::g_sharedProj.updatedMs = GetTickCount64();
+    detail::g_sharedProj.valid = true;
+    ReleaseSRWLockExclusive(&detail::g_sharedProjLock);
+}
+
+inline bool ReadCameraProjection(SharedCameraProjection& out) {
+    AcquireSRWLockShared(&detail::g_sharedProjLock);
+    out = detail::g_sharedProj;
+    ReleaseSRWLockShared(&detail::g_sharedProjLock);
+    return out.valid && out.width > 0 && out.height > 0;
 }
 
 } // namespace rr::esp

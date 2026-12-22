@@ -12,6 +12,7 @@
 #include "esp_visuals.h"
 #include "il2cpp.h"
 #include "tools.h"
+#include "world_esp.h"
 #include "character_models.h"
 #include "skin_changer.h"
 #include "target_visibility.h"
@@ -644,31 +645,70 @@ void TracePage() {
         : "Enable Animate to draw live bullet trails.");
 }
 
+void WorldEspPage() {
+    constexpr float cw = kCardWidth - 20.0f;
+    Card(kLeft, 124.0f, kCardWidth, 436.0f, RR_S("Items & Cargo"));
+    Card(kRight, 124.0f, kCardWidth, 436.0f, RR_S("Base Value & Stats"));
+
+    Toggle(kLeft + 10.0f, 174.0f, cw, RR_S("World item ESP"), g_cfg.espItems);
+    Toggle(kLeft + 10.0f, 212.0f, cw, RR_S("Item icon images"), g_cfg.espItemIcons);
+    Slider(kLeft + 10.0f, 258.0f, cw, RR_S("Min item value"), g_cfg.espItemMinValue, 0.0f, 10000.0f, RR_S(" $"), 0);
+    Toggle(kLeft + 10.0f, 322.0f, cw, RR_S("World cargo ESP"), g_cfg.espCargo);
+    Toggle(kLeft + 10.0f, 360.0f, cw, RR_S("Cargo icon images"), g_cfg.espCargoIcons);
+    Slider(kLeft + 10.0f, 410.0f, cw, RR_S("World ESP range"), g_cfg.espWorldMaxDistance, 50.0f, kEspDistanceLimitM, RR_S(" m"), 0);
+    Wrapped(kLeft + 20.0f, 482.0f, cw - 20.0f,
+        RR_S("Displays dropped bags, static spawns, random loot, and world/event cargo with thumbnails and values."), Muted(), 0.74f);
+
+    Toggle(kRight + 10.0f, 174.0f, cw, RR_S("Base value ESP"), g_cfg.espBases);
+    Toggle(kRight + 10.0f, 212.0f, cw, RR_S("Hide empty plots"), g_cfg.espBasesHideEmpty);
+    Slider(kRight + 10.0f, 258.0f, cw, RR_S("Base ESP range"), g_cfg.espBaseMaxDistance, 100.0f, kEspDistanceLimitM, RR_S(" m"), 0);
+    Line(kRight + 20.0f, 330.0f, kRight + kCardWidth - 20.0f, 330.0f, Border(110));
+
+    char buf[48]{};
+    std::snprintf(buf, sizeof(buf), "%u", g_status.espWorldItemCount.load());
+    Row(kRight + 10.0f, 348.0f, cw, RR_S("Tracked world items"), buf);
+    std::snprintf(buf, sizeof(buf), "%u", g_status.espWorldCargoCount.load());
+    Row(kRight + 10.0f, 384.0f, cw, RR_S("Tracked cargo crates"), buf);
+    std::snprintf(buf, sizeof(buf), "%u", g_status.espBaseCount.load());
+    Row(kRight + 10.0f, 420.0f, cw, RR_S("Tracked bases"), buf);
+    Wrapped(kRight + 20.0f, 472.0f, cw - 20.0f,
+        RR_S("Shows known value, dirty/clean tables, storage/racks/vehicles, defense points, and decoders per building."), Muted(), 0.74f);
+
+    Banner(RR_S("World overlays"), g_status.hasLocalPlayer
+        ? RR_S("World loot, cargo, and plot base breakdowns update live from match entities.")
+        : RR_S("Enter a match to populate world loot, cargo, and plot base cards."));
+}
+
 void EspPage() {
     if (g_subpage == 1) {
         TracePage();
+        return;
+    }
+    if (g_subpage == 2) {
+        WorldEspPage();
         return;
     }
     constexpr float panel = 422.0f, col = 195.0f;
     constexpr float left = kLeft + 10, right = kLeft + 218;
     Card(kLeft, 124, panel, 436, RR_S("Display options"));
     Toggle(kLeft + panel - 129, 128, 119, RR_S("Enabled"), g_cfg.espEnabled);
-    StrongText(left + 10, 182, RR_S("Character"), Muted(), 0.83f);
-    StrongText(right + 10, 182, RR_S("Details"), Muted(), 0.83f);
-    Toggle(left, 205, col, RR_S("Skeleton"), g_cfg.espSkeleton, true);
-    Toggle(left, 241, col, RR_S("Bounding frame"), g_cfg.espBoxes, true);
-    Toggle(left, 277, col, RR_S("Corner frame"), g_cfg.espCornerBox, true);
-    Toggle(left, 313, col, RR_S("Health bar"), g_cfg.espHealthBar, true);
-    Toggle(left, 349, col, RR_S("Armor bar"), g_cfg.espArmorBar, true);
-    Toggle(left, 385, col, RR_S("Head dot"), g_cfg.espHeadDot, true);
-    Toggle(left, 421, col, RR_S("Motion prediction"), g_cfg.espSmooth, true);
-    Toggle(right, 205, col, RR_S("Role badge"), g_cfg.espRoleTag, true);
-    Toggle(right, 241, col, RR_S("Distance"), g_cfg.espDistance, true);
-    Toggle(right, 277, col, RR_S("Weapon icon"), g_cfg.espWeaponIcon, true);
-    Toggle(right, 313, col, RR_S("Weapon name"), g_cfg.espWeaponName, true);
-    Toggle(right, 349, col, RR_S("Snaplines"), g_cfg.espSnaplines, true);
-    Toggle(right, 385, col, RR_S("Center reticle"), g_cfg.drawCrosshair, true);
-    Toggle(right, 421, col, RR_S("Hide allies"), g_cfg.espHideTeammates, true);
+    StrongText(left + 10, 174, RR_S("Character"), Muted(), 0.83f);
+    StrongText(right + 10, 174, RR_S("Details"), Muted(), 0.83f);
+    Toggle(left, 200, col, RR_S("Skeleton"), g_cfg.espSkeleton, true);
+    Toggle(left, 232, col, RR_S("Bounding frame"), g_cfg.espBoxes, true);
+    Toggle(left, 264, col, RR_S("Corner frame"), g_cfg.espCornerBox, true);
+    Toggle(left, 296, col, RR_S("Health bar"), g_cfg.espHealthBar, true);
+    Toggle(left, 328, col, RR_S("Armor bar"), g_cfg.espArmorBar, true);
+    Toggle(left, 360, col, RR_S("Head dot"), g_cfg.espHeadDot, true);
+    Toggle(left, 392, col, RR_S("Motion prediction"), g_cfg.espSmooth, true);
+    Toggle(right, 200, col, RR_S("Role badge"), g_cfg.espRoleTag, true);
+    Toggle(right, 232, col, RR_S("Distance"), g_cfg.espDistance, true);
+    Toggle(right, 264, col, RR_S("Weapon icon"), g_cfg.espWeaponIcon, true);
+    Toggle(right, 296, col, RR_S("Weapon name"), g_cfg.espWeaponName, true);
+    Toggle(right, 328, col, RR_S("Inventory value"), g_cfg.espInventoryValue, true);
+    Toggle(right, 360, col, RR_S("Snaplines"), g_cfg.espSnaplines, true);
+    Toggle(right, 392, col, RR_S("Center reticle"), g_cfg.drawCrosshair, true);
+    Toggle(right, 424, col, RR_S("Hide allies"), g_cfg.espHideTeammates, true);
     Line(kLeft + 20, 463, kLeft + panel - 20, 463, Border(110));
     Slider(left, 480, col, RR_S("Line weight"), g_cfg.espLineThickness, 0.5f, 5.0f, RR_S(" px"), 2);
     Slider(right, 480, col, RR_S("Sight range"), g_cfg.espMaxDistance, 30.0f, kEspDistanceLimitM, RR_S(" m"), 0);
@@ -829,27 +869,27 @@ void ToolsPage() {
     const auto diagnostic = tools::GetDiagnostics();
     Card(kLeft, 124.0f, kCardWidth, 436.0f, "Container contents");
     Card(kRight, 124.0f, kCardWidth, 436.0f, "Runtime diagnostics");
-    Toggle(kLeft + 10.0f, 176.0f, cw, "Instant container reveal", g_cfg.instantLootReveal);
-    Wrapped(kLeft + 20.0f, 232.0f, cw - 20.0f, "Reveal available container item details immediately as soon as a container opens.", Muted(), 0.80f);
-    Wrapped(kLeft + 20.0f, 312.0f, cw - 20.0f, "Applies on the next container opening. Save your profile to persist this choice.", Muted(), 0.76f);
+    Toggle(kLeft + 10.0f, 174.0f, cw, "Instant visual reveal", g_cfg.instantLootReveal);
+    Toggle(kLeft + 10.0f, 214.0f, cw, "Top-left item $ value", g_cfg.revealShowItemValue);
+    Wrapped(kLeft + 20.0f, 260.0f, cw - 20.0f, "Hides the black cover visually while keeping all reveal timers and animations untouched.", Muted(), 0.78f);
     Toggle(kLeft + 10.0f, 362.0f, cw, "360 spin", g_cfg.characterModelSpin);
     Wrapped(kLeft + 20.0f, 412.0f, cw - 20.0f, "Continuously spins the replacement character model at the chosen rate. The original character is unaffected.", Muted(), 0.76f);
     Slider(kLeft + 10.0f, 466.0f, cw, "360 spin speed", g_cfg.characterModelSpinSpeed, 0.1f, 5.0f, " rev/s", 2);
 
-    Row(kRight + 10.0f, 184.0f, cw, "Reveal hook", diagnostic.hooked ? "CONNECTED" : "WAITING",
+    Row(kRight + 10.0f, 184.0f, cw, "Visual reveal hook", diagnostic.hooked ? "CONNECTED" : "WAITING",
         diagnostic.hooked ? Accent() : Muted());
     char count[48]{};
     std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(diagnostic.callbacks));
     Row(kRight + 10.0f, 226.0f, cw, "Callbacks", count);
     std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(diagnostic.revealed));
-    Row(kRight + 10.0f, 268.0f, cw, "Instant reveals", count);
+    Row(kRight + 10.0f, 268.0f, cw, "Items previewed", count);
     std::snprintf(count, sizeof(count), "%llu", static_cast<unsigned long long>(diagnostic.failures));
     Row(kRight + 10.0f, 310.0f, cw, "Unavailable / invalid", count);
-    Row(kRight + 10.0f, 352.0f, cw, "Feature state", g_cfg.instantLootReveal ? "ENABLED" : "DISABLED",
-        g_cfg.instantLootReveal ? Accent() : Muted());
+    Row(kRight + 10.0f, 352.0f, cw, "Feature state", (g_cfg.instantLootReveal || g_cfg.revealShowItemValue) ? "ENABLED" : "DISABLED",
+        (g_cfg.instantLootReveal || g_cfg.revealShowItemValue) ? Accent() : Muted());
 
     Banner(tools::StateName(diagnostic.state),
-        "Item metadata must arrive from the server before it can be displayed.",
+        "Visual-only overlay: zero changes to game reveal timers or animations.",
         diagnostic.hooked ? Accent() : Muted());
 }
 
@@ -1054,7 +1094,14 @@ void SkinsPage() {
     Button(kRightX + 14.0f, 486.0f, halfBtnW, "Default slot", Kind::SkinClearSlot, false, 0, 32.0f);
     Button(kRightX + 22.0f + halfBtnW, 486.0f, halfBtnW, "Reset all", Kind::SkinResetAll, false, 0, 32.0f);
 
-    const auto diag = skinchanger::GetDiagnostics();
+    auto diag = skinchanger::GetDiagnostics();
+    if (!diag.atlasReady && !atlasPixels) {
+        diag.detail = "Preview atlas unavailable. Use the current DLL build.";
+    } else if (!atlasPixels) {
+        diag.detail = "Preview atlas could not be decoded.";
+    } else if (diag.atlasReady && renderer::ImageUploadFailureCount() != 0) {
+        diag.detail = "Preview atlas decoded, but GPU texture upload failed.";
+    }
     char resolvedBuf[64]{};
     std::snprintf(resolvedBuf, sizeof(resolvedBuf), "Hooks %s  |  Hit %llu",
         diag.hooked ? "OK" : "IDLE", static_cast<unsigned long long>(diag.hookHits));
@@ -1412,9 +1459,9 @@ void Hud() {
 bool PageHasActiveFeature(int page) {
     switch (page) {
         case 0: return g_cfg.aimbotEnabled || g_cfg.silentAimEnabled || g_cfg.noRecoil || g_cfg.noSpread;
-        case 1: return g_cfg.espEnabled || g_cfg.drawCrosshair;
+        case 1: return g_cfg.espEnabled || g_cfg.drawCrosshair || g_cfg.espItems || g_cfg.espCargo || g_cfg.espBases;
         case 2: return g_cfg.noclipEnabled;
-        case 6: return g_cfg.instantLootReveal || g_cfg.characterModelSpin;
+        case 6: return g_cfg.instantLootReveal || g_cfg.revealShowItemValue || g_cfg.characterModelSpin;
         case 7: return g_cfg.characterModel != 0;
         case 8: return g_cfg.skinChangerEnabled && (g_cfg.skinMaskIndex >= 0 ||
             g_cfg.skinBodyIndex >= 0 || g_cfg.skinFBodyIndex >= 0 || g_cfg.skinBagIndex >= 0);
@@ -1495,13 +1542,13 @@ void Header() {
     const auto headerTitle = kNavigation[g_page].Dec();
     StrongText(kLeft, 23 + 4 * travel, headerTitle.c_str(), TextColor(), 1.63f);
     if (g_page == 1) {
-        constexpr const char* tabs[] = {"Characters", "Bullet traces"};
-        constexpr float x = kContentRight - 386, width = 103;
+        constexpr const char* tabs[] = {"Characters", "Bullet traces", "World"};
+        constexpr float x = kContentRight - 462, width = 94;
         static float index = 0;
         index = Approach(index, static_cast<float>(g_subpage), 42);
-        Rect(x - 3, 21, 2 * width + 6, 38, Field(), 9);
+        Rect(x - 3, 21, 3 * width + 6, 38, Field(), 9);
         Rect(x + index * width, 24, width, 32, Accent(34), 7);
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < 3; ++i) {
             const Bounds tab{x + width * i, 24, width - 1, 32};
             const auto ink = g_subpage == i ? Accent() : (Hover(tab) ? TextColor() : Muted());
             StrongText(tab.x + (width - renderer::MeasureTextWidth(tabs[i], 0.85f)) * 0.5f,
@@ -1713,7 +1760,11 @@ bool HandleWindowMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam
 }
 
 void RenderFrame() {
-    ::rr::il2cpp::RunGuarded([]() { aimbot::RenderOverlay(); });
+    ::rr::il2cpp::RunGuarded([]() {
+        world_esp::RenderOverlay();
+        aimbot::RenderOverlay();
+        tools::RenderOverlay();
+    });
     std::lock_guard<std::recursive_mutex> lock(g_mutex);
     UpdateAnimations();
     g_zoneCount = 0;

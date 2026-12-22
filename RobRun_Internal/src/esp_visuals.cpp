@@ -143,7 +143,24 @@ void Fit(char* text, size_t capacity, float width, float scale) {
     while (length && renderer::MeasureTextWidth(text,scale) > width) text[--length] = 0;
     if (length >= 3 && capacity > length) { text[length - 3] = '.'; text[length - 2] = '.'; text[length - 1] = '.'; }
 }
-bool Place(Rect& r, float preferredY, Rect view, const std::array<Rect,esp::kMaxTargets * 2>& used, size_t count, bool declutter) {
+void FormatValuePill(int64_t amount, char* out, size_t capacity) {
+    if (!out || capacity == 0) return;
+    const bool neg = amount < 0;
+    uint64_t absVal = neg ? static_cast<uint64_t>(-(amount + 1)) + 1ULL : static_cast<uint64_t>(amount);
+    char digits[32]{}; size_t n = 0;
+    if (absVal == 0) digits[n++] = '0';
+    else while (absVal > 0 && n < sizeof(digits)) { digits[n++] = static_cast<char>('0' + (absVal % 10ULL)); absVal /= 10ULL; }
+    char tmp[48]{}; size_t pos = 0;
+    if (neg) tmp[pos++] = '-';
+    tmp[pos++] = '$';
+    for (size_t i = n; i > 0; --i) {
+        tmp[pos++] = digits[i - 1];
+        if (i > 1 && ((i - 1) % 3) == 0 && pos + 1 < sizeof(tmp)) tmp[pos++] = ',';
+    }
+    tmp[pos] = '\0';
+    std::snprintf(out, capacity, "%s", tmp);
+}
+bool Place(Rect& r, float preferredY, Rect view, const std::array<Rect,esp::kMaxTargets * 3>& used, size_t count, bool declutter) {
     if (r.w > view.w - 4 || r.h > view.h - 4) return false;
     r.x = std::clamp(r.x,view.x + 2,view.x + view.w - r.w - 2);
     r.y = std::clamp(preferredY,view.y + 2,view.y + view.h - r.h - 2);
@@ -152,7 +169,7 @@ bool Place(Rect& r, float preferredY, Rect view, const std::array<Rect,esp::kMax
     return true;
 }
 bool PlaceEquipmentIcon(Rect& r, const Character& c, Rect view,
-                        const std::array<Rect,esp::kMaxTargets * 2>& used, size_t count) {
+                        const std::array<Rect,esp::kMaxTargets * 3>& used, size_t count) {
     const float center = (c.boxLeft + c.boxRight) * 0.5f;
     constexpr std::array<int,3> columns{0,-1,1};
     for (int row = 0; row < 4; ++row) for (int column : columns) {
@@ -182,7 +199,7 @@ FrameStats Draw(std::span<const Character> characters, Rect view, const Config& 
     });
     stats.characters = static_cast<uint32_t>(count);
     for (size_t i = count; i > 0; --i) Geometry(characters[order[i - 1]],view,cfg,stats);
-    std::array<Rect,esp::kMaxTargets * 2> used{}; size_t usedCount = 0;
+    std::array<Rect,esp::kMaxTargets * 3> used{}; size_t usedCount = 0;
     for (size_t i = 0; i < count; ++i) {
         const auto& c = characters[order[i]]; const float h = c.boxBottom - c.boxTop;
         const float center = (c.boxLeft + c.boxRight) * 0.5f;
@@ -190,6 +207,7 @@ FrameStats Draw(std::span<const Character> characters, Rect view, const Config& 
         const float textHeight = renderer::GetTextHeight(scale);
         const uint32_t accent = RoleColor(c,cfg);
         const uint32_t background = appearance::Rgb(9,12,17,static_cast<int>(118 * std::clamp(cfg.espLabelOpacity,0.0f,1.0f)));
+        float nextTopY = c.boxTop;
         char label[128]{};
         if (cfg.espRoleTag || cfg.espDistance || cfg.espHealthNumbers || c.isHidden) {
             const char* role = cfg.espRoleTag ? Role(c) : "";
@@ -204,9 +222,24 @@ FrameStats Draw(std::span<const Character> characters, Rect view, const Config& 
             if (*label) {
                 const float width = renderer::MeasureTextWidth(label,scale);
                 Rect r{center - width * 0.5f - 4,0,width + 8,textHeight + 5};
-                if (Place(r,c.boxTop - r.h - 5,view,used,usedCount,cfg.espDeclutter)) {
+                if (Place(r,nextTopY - r.h - 5,view,used,usedCount,cfg.espDeclutter)) {
                     Fill(r,view,background); Fill({r.x,r.y + 2,1.5f,r.h - 4},view,accent);
                     Text(r.x + 4,r.y + 2,kInk,label,scale,cfg); used[usedCount++] = r; ++stats.labels;
+                    nextTopY = r.y + 2;
+                } else ++stats.collisionSuppressed;
+            }
+        }
+        if (c.isPlayer && cfg.espInventoryValue && c.inventoryValue >= 0) {
+            char valText[48]{};
+            FormatValuePill(c.inventoryValue,valText,sizeof(valText));
+            Fit(valText,sizeof(valText),view.w - 16,scale);
+            if (*valText) {
+                const float width = renderer::MeasureTextWidth(valText,scale);
+                Rect r{center - width * 0.5f - 4,0,width + 8,textHeight + 5};
+                if (Place(r,nextTopY - r.h - 5,view,used,usedCount,cfg.espDeclutter)) {
+                    const uint32_t valueColor = appearance::Rgb(92,220,152,250);
+                    Fill(r,view,background); Fill({r.x,r.y + 2,1.5f,r.h - 4},view,valueColor);
+                    Text(r.x + 4,r.y + 2,valueColor,valText,scale,cfg); used[usedCount++] = r; ++stats.labels;
                 } else ++stats.collisionSuppressed;
             }
         }
@@ -268,6 +301,7 @@ Character Sample(float center, float top, float height, float cycle) {
     c.maxHealth = 100;
     c.armor = 45;
     c.maxArmor = 75;
+    c.inventoryValue = 42500;
     c.distanceM = 24;
     const float angle = 6.2831853f * cycle;
     const float stride = std::cos(angle);

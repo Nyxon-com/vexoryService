@@ -40,13 +40,15 @@ struct Il2CppExports {
 
 SRWLOCK g_catalogLock = SRWLOCK_INIT;
 std::atomic<bool> g_catalogReady{false};
-std::vector<char> g_stringPool{};
+std::array<char, sizeof(kSkinStringsEnc)> g_stringPool{};
 std::array<ItemInfo, kSkinItemCount> g_items{};
 std::array<std::vector<int>, 4> g_categoryIndices{};
 
 SRWLOCK g_atlasLock = SRWLOCK_INIT;
 std::atomic<bool> g_atlasReady{false};
-std::vector<uint32_t> g_atlasPixels{};
+constexpr size_t kAtlasPixelCount = static_cast<size_t>(kSkinAtlasWidth) * kSkinAtlasHeight;
+std::array<uint32_t, kAtlasPixelCount> g_atlasPixels{};
+std::atomic<ULONGLONG> g_atlasRetryAt{0};
 
 // Runtime IL2CPP state (main thread + hook callbacks).
 Il2CppExports g_exports{};
@@ -132,8 +134,7 @@ void EnsureCatalog() {
     ScopedExclusiveLock lock(g_catalogLock);
     if (g_catalogReady.load(std::memory_order_relaxed)) return;
 
-    const size_t strBytes = sizeof(kSkinStringsEnc);
-    g_stringPool.resize(strBytes);
+    const size_t strBytes = g_stringPool.size();
     const uint8_t zero = static_cast<uint8_t>(obf::g_runtimeZeroMask);
     for (size_t i = 0; i < strBytes; ++i) {
         const uint8_t key = static_cast<uint8_t>(0x5D ^ ((i * 29) & 0xFF));
@@ -850,9 +851,20 @@ bool EnsurePreviewAtlas() {
     if (g_atlasReady.load(std::memory_order_acquire)) return true;
     ScopedExclusiveLock lock(g_atlasLock);
     if (g_atlasReady.load(std::memory_order_relaxed)) return true;
+    const ULONGLONG now = GetTickCount64();
+    if (now < g_atlasRetryAt.load(std::memory_order_relaxed)) return false;
 
+    // No CRT vector/allocator in this path: manual-map threads have no
+    // registered CRT TLS block, and an allocation failure here used to blank
+    // every preview with no diagnostic. VirtualAlloc + stb custom heap keeps
+    // the decode independent of CRT thread state.
     const size_t pngBytes = sizeof(kSkinAtlasPngEnc);
-    std::vector<uint8_t> png(pngBytes);
+    void* pngRaw = VirtualAlloc(nullptr, pngBytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (!pngRaw) {
+        g_atlasRetryAt.store(now + 2000, std::memory_order_relaxed);
+        return false;
+    }
+    uint8_t* png = static_cast<uint8_t*>(pngRaw);
     const uint8_t zero = static_cast<uint8_t>(obf::g_runtimeZeroMask);
     for (size_t i = 0; i < pngBytes; ++i) {
         const uint8_t key = static_cast<uint8_t>(0xA7 ^ ((i * 29) & 0xFF));
@@ -860,19 +872,19 @@ bool EnsurePreviewAtlas() {
     }
 
     int width = 0, height = 0, channels = 0;
-    stbi_uc* decoded = stbi_load_from_memory(png.data(), static_cast<int>(png.size()), &width, &height, &channels, 4);
-    SecureZeroMemory(png.data(), png.size());
-    png.clear();
+    stbi_uc* decoded = stbi_load_from_memory(png, static_cast<int>(pngBytes), &width, &height, &channels, 4);
+    SecureZeroMemory(png, pngBytes);
+    VirtualFree(pngRaw, 0, MEM_RELEASE);
 
     if (!decoded || width != static_cast<int>(kSkinAtlasWidth) || height != static_cast<int>(kSkinAtlasHeight)) {
         if (decoded) stbi_image_free(decoded);
+        g_atlasRetryAt.store(GetTickCount64() + 2000, std::memory_order_relaxed);
         return false;
     }
 
-    const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
-    g_atlasPixels.resize(pixelCount);
-    std::memcpy(g_atlasPixels.data(), decoded, pixelCount * sizeof(uint32_t));
+    std::memcpy(g_atlasPixels.data(), decoded, kAtlasPixelCount * sizeof(uint32_t));
     stbi_image_free(decoded);
+    g_atlasRetryAt.store(0, std::memory_order_relaxed);
     g_atlasReady.store(true, std::memory_order_release);
     return true;
 }
@@ -887,8 +899,8 @@ const uint32_t* GetPreviewAtlasPixels(uint32_t* outWidth, uint32_t* outHeight) {
 void ReleasePreviewAtlas() {
     ScopedExclusiveLock lock(g_atlasLock);
     g_atlasReady.store(false, std::memory_order_release);
-    std::vector<uint32_t> empty;
-    g_atlasPixels.swap(empty);
+    g_atlasRetryAt.store(0, std::memory_order_relaxed);
+    std::memset(g_atlasPixels.data(), 0, sizeof(g_atlasPixels));
 }
 
 void NotifySelectionChanged() {
@@ -968,6 +980,9 @@ Diagnostics GetDiagnostics() {
         case State::Failed:
             diag.detail = "Failed to resolve customization virtual table.";
             break;
+    }
+    if (!diag.atlasReady && g_atlasRetryAt.load(std::memory_order_relaxed) != 0) {
+        diag.detail = "Preview atlas unavailable. Replace with the current build.";
     }
     return diag;
 }

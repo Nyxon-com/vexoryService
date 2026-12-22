@@ -30,6 +30,16 @@ Run
    The loader exits by design once delivery succeeds.
 6. In game, INSERT or F4 toggles the menu.
 
+Build check (21/12/2026)
+- Use only the RobRunInternal.dll inside this package: 4,616,192 bytes,
+  SHA-256 C34C1EE6BC27FE01... (full hash from sender).
+- Delete old copies of RobRunInternal.dll from the game/loader folder before
+  running; the loader picks the DLL next to its own exe first.
+- Skins tab: thumbnails are embedded in the DLL. If the banner shows
+  "Preview atlas unavailable", the loaded DLL is old or the atlas failed to
+  decode. "GPU texture upload failed" means the PC/driver rejected the
+  preview texture.
+
 What [5] does
 - Starts ROB RUN through the real start_protected_game.exe so the real EAC
   user-mode client performs the backend handshake.

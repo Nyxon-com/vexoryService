@@ -94,8 +94,14 @@ void TestAtlasDecodingAndRelease() {
     rr::skinchanger::ReleasePreviewAtlas();
     diag = rr::skinchanger::GetDiagnostics();
     Check(!diag.atlasReady, "ReleasePreviewAtlas frees preview pixel buffer");
-    // Re-decode on demand succeeds cleanly.
+    // Re-decode on demand succeeds cleanly into the stable fixed buffer.
     Check(rr::skinchanger::EnsurePreviewAtlas(), "preview atlas re-decodes cleanly after release");
+    uint32_t w2 = 0, h2 = 0;
+    const uint32_t* again = rr::skinchanger::GetPreviewAtlasPixels(&w2, &h2);
+    Check(again != nullptr && w2 == w && h2 == h && again[0] == pixels[0],
+          "re-decoded atlas matches the original pixels after release");
+    Check(rr::skinchanger::GetPreviewAtlasPixels(&w2, &h2) == again,
+          "preview atlas exposes one stable buffer across frames");
     rr::skinchanger::ReleasePreviewAtlas();
 }
 

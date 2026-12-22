@@ -13,6 +13,7 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include <array>
 
@@ -90,6 +91,7 @@ struct ImageTexture {
     ID3D11ShaderResourceView* view = nullptr;
 };
 std::array<ImageTexture, 32> g_imageTextures{};
+std::atomic<uint32_t> g_imageUploadFailures{0};
 #ifdef RR_RENDERER_TESTING
 void (*g_testDrawCallback)() = nullptr;
 #endif
@@ -254,11 +256,30 @@ ID3D11ShaderResourceView* ImageView(const uint32_t* pixels, uint32_t width, uint
     description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
     const D3D11_SUBRESOURCE_DATA source{pixels, static_cast<UINT>(width * sizeof(uint32_t)), 0};
     ID3D11Texture2D* texture = nullptr;
-    if (FAILED(g_device->CreateTexture2D(&description, &source, &texture)) || !texture) return nullptr;
+    HRESULT createResult = g_device->CreateTexture2D(&description, &source, &texture);
+    if (FAILED(createResult) || !texture) {
+        // Some drivers reject immutable textures created with initial data.
+        // Fall back to a default-usage texture filled through the context.
+        description.Usage = D3D11_USAGE_DEFAULT;
+        createResult = g_device->CreateTexture2D(&description, nullptr, &texture);
+        if (FAILED(createResult) || !texture) {
+            g_imageUploadFailures.fetch_add(1, std::memory_order_relaxed);
+            return nullptr;
+        }
+        if (!g_context) {
+            texture->Release();
+            g_imageUploadFailures.fetch_add(1, std::memory_order_relaxed);
+            return nullptr;
+        }
+        g_context->UpdateSubresource(texture, 0, nullptr, pixels, width * sizeof(uint32_t), 0);
+    }
     ID3D11ShaderResourceView* view = nullptr;
     const HRESULT result = g_device->CreateShaderResourceView(texture, nullptr, &view);
     texture->Release();
-    if (FAILED(result) || !view) return nullptr;
+    if (FAILED(result) || !view) {
+        g_imageUploadFailures.fetch_add(1, std::memory_order_relaxed);
+        return nullptr;
+    }
     if (slot->view) slot->view->Release();
     *slot = {pixels, width, height, g_textureFrame, view};
     return view;
@@ -567,6 +588,8 @@ bool CreateDeviceResources(IDXGISwapChain* pSwapChain) {
     samp.Filter = g_useGdiFont ? D3D11_FILTER_MIN_MAG_MIP_LINEAR : D3D11_FILTER_MIN_MAG_MIP_POINT;
     samp.MaxLOD = highResolutionFont ? 1.0f : 0.0f;
     samp.MipLODBias = highResolutionFont ? -0.75f : 0.0f;
+    samp.MaxAnisotropy = 1;
+    samp.ComparisonFunc = D3D11_COMPARISON_NEVER;
     samp.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
     samp.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
     samp.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
@@ -975,6 +998,7 @@ uint32_t PackColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 int GetScreenWidth() { return g_width.load(); }
 int GetScreenHeight() { return g_height.load(); }
 HWND GetGameWindow() { return g_hwnd.load(); }
+uint32_t ImageUploadFailureCount() { return g_imageUploadFailures.load(std::memory_order_relaxed); }
 #ifdef RR_RENDERER_TESTING
 namespace testing {
 void SetDrawCallback(void (*callback)()) { g_testDrawCallback = callback; }

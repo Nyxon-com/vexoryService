@@ -266,6 +266,10 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
       <Project>{ABC07478-AE67-34DE-84B5-7974679F53CD}</Project>
       <Name>RRWeaponEspTests</Name>
     </ProjectReference>
+    <ProjectReference Include="C:\Users\space\Documents\lo\RobRunInternal\build-protected\RRWorldEspTests.vcxproj">
+      <Project>{D7F87AA7-5BEC-31C5-802B-A56562A1C10C}</Project>
+      <Name>RRWorldEspTests</Name>
+    </ProjectReference>
     <ProjectReference Include="C:\Users\space\Documents\lo\RobRunInternal\build-protected\RobRunInternal.vcxproj">
       <Project>{877B8CF9-8659-35CE-865E-CC0380FC7A7E}</Project>
       <Name>RobRunInternal</Name>
