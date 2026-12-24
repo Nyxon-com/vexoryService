@@ -677,10 +677,13 @@ bool TryInvokePrimitiveGetter(void* obj, T& outVal) {
     il2cpp::Il2CppClass* cls = nullptr;
     if (!il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return false;
 
-    const il2cpp::MethodInfo* m = FindObjectMethod(obj, "get_Value", 0);
+    const il2cpp::MethodInfo* m = FindObjectMethod(obj, RR_S("get_Value").c_str(), 0);
     void* fn = m ? il2cpp::GetMethodPointer(m) : nullptr;
     if (!fn) {
-        il2cpp::GetInterfaceMethodSlot(obj, "IPrimitiveModel", 0, &fn, &m);
+        il2cpp::GetInterfaceMethodSlot(obj, RR_S("IPrimitiveModel").c_str(), 0, &fn, &m);
+    }
+    if (!fn) {
+        il2cpp::GetInterfaceMethodSlot(obj, RR_S("IPrimitiveData`1").c_str(), 0, &fn, &m);
     }
     if (!fn) return false;
 
@@ -760,7 +763,7 @@ bool IsEntityInBotSet(void* battleEntities, int32_t entityId) {
     }
     --slotIdx;
     for (uint32_t step = 0; slotIdx >= 0 && static_cast<uint32_t>(slotIdx) < slotLen && step < 128; ++step) {
-        const size_t baseOff = offsets::field::Array_Data + static_cast<size_t>(slotIdx) * 12u;
+        const uint32_t baseOff = offsets::field::Array_Data + static_cast<uint32_t>(slotIdx) * 12u;
         int32_t slotHash = -1;
         int32_t slotNext = -1;
         int32_t slotVal = 0;
@@ -781,7 +784,242 @@ bool IsEntityInBotSet(void* battleEntities, int32_t entityId) {
 int64_t ComputeRemoteInventoryValue(void* character) {
     if (!character) return -1;
 
-    int64_t total = 0;
+    auto readClassName = [](void* obj, char* buf, size_t cap) -> bool {
+        if (!buf || cap == 0) return false;
+        buf[0] = '\0';
+        if (!obj) return false;
+        il2cpp::Il2CppClass* cls = nullptr;
+        void* nameVoid = nullptr;
+        if (!il2cpp::SafeReadPtr(obj, reinterpret_cast<void**>(&cls)) || !cls) return false;
+        if (!il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cls) + 0x10, &nameVoid) || !nameVoid) {
+            if (il2cpp::g_api.class_get_name) {
+                nameVoid = const_cast<char*>(il2cpp::g_api.class_get_name(cls));
+            }
+            if (!nameVoid) return false;
+        }
+        const char* namePtr = static_cast<const char*>(nameVoid);
+        size_t i = 0;
+        for (; i + 1 < cap; ++i) {
+            char ch = '\0';
+            if (!il2cpp::SafeRead<char>(namePtr, static_cast<uint32_t>(i), &ch)) break;
+            buf[i] = ch;
+            if (ch == '\0') return i > 0;
+        }
+        buf[i] = '\0';
+        return i > 0;
+    };
+
+    auto safeClassContains = [&](void* obj, const char* substr) -> bool {
+        char clsName[128]{};
+        return substr && *substr && readClassName(obj, clsName, sizeof(clsName)) &&
+               std::strstr(clsName, substr) != nullptr;
+    };
+
+    auto readReactivePtr = [&](void* prop) -> void* {
+        if (!prop) return nullptr;
+        void* val = nullptr;
+        if (TryInvokePrimitiveGetter<void*>(prop, val)) {
+            il2cpp::Il2CppClass* vk = nullptr;
+            return (val && il2cpp::SafeReadPtr(val, reinterpret_cast<void**>(&vk)) && vk) ? val : nullptr;
+        }
+        // Only unwrap Model._data (+0x10) -> BasePrimitiveData._value (+0x18), or Data._value (+0x18).
+        // Never read raw prop + 0x10 blindly: on ReferenceData<T>, +0x10 is _serializer (causing phantom prices).
+        if (safeClassContains(prop, RR_S("Data").c_str())) {
+            void* cand = nullptr;
+            il2cpp::Il2CppClass* k = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(prop) + offsets::field::BasePrimitiveData_Value, &cand) &&
+                cand && il2cpp::SafeReadPtr(cand, reinterpret_cast<void**>(&k)) && k) {
+                return cand;
+            }
+            return nullptr;
+        }
+        void* primData = nullptr;
+        if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(prop) + offsets::field::PrimitiveModel_Data, &primData) &&
+            primData) {
+            void* cand = nullptr;
+            il2cpp::Il2CppClass* k = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(primData) + offsets::field::BasePrimitiveData_Value, &cand) &&
+                cand && il2cpp::SafeReadPtr(cand, reinterpret_cast<void**>(&k)) && k) {
+                return cand;
+            }
+        }
+        return nullptr;
+    };
+
+    auto readReactiveInt = [&](void* prop, int32_t& outVal) -> bool {
+        outVal = 0;
+        if (!prop) return false;
+        if (TryInvokePrimitiveGetter<int32_t>(prop, outVal)) {
+            return true;
+        }
+        if (safeClassContains(prop, RR_S("Data").c_str())) {
+            return il2cpp::SafeRead<int32_t>(prop, offsets::field::BasePrimitiveData_Value, &outVal);
+        }
+        void* primData = nullptr;
+        if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(prop) + offsets::field::PrimitiveModel_Data, &primData) &&
+            primData && il2cpp::SafeRead<int32_t>(primData, offsets::field::BasePrimitiveData_Value, &outVal)) {
+            return true;
+        }
+        return il2cpp::SafeRead<int32_t>(prop, offsets::field::BasePrimitiveData_Value, &outVal);
+    };
+
+    auto canPriceInvDesc = [&](void* invDesc) -> bool {
+        if (!invDesc || !safeClassContains(invDesc, RR_S("InventoryItemDescription").c_str())) return false;
+        uint8_t hasDur = 0;
+        int32_t maxDur = 0;
+        if (il2cpp::SafeRead<uint8_t>(invDesc, offsets::field::InventoryItemDesc_HasDurability, &hasDur) && hasDur != 0) {
+            if (!il2cpp::SafeRead<int32_t>(invDesc, offsets::field::InventoryItemDesc_Durability, &maxDur) || maxDur <= 0) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    auto evalInvItemPrice = [&](void* invDesc, int32_t count = 1, int32_t durability = 0) -> int32_t {
+        if (!canPriceInvDesc(invDesc)) return 0;
+        static const il2cpp::MethodInfo* s_invItemValMethod = nullptr;
+        static const il2cpp::MethodInfo* s_itemValMethod = nullptr;
+        static uintptr_t s_invItemValBase = ~uintptr_t{0};
+        if (s_invItemValBase != il2cpp::g_api.base) {
+            s_invItemValBase = il2cpp::g_api.base;
+            s_invItemValMethod = nullptr;
+            s_itemValMethod = nullptr;
+            if (auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"), RR_S("RealmAssetsValueExtensions"))) {
+                s_invItemValMethod = il2cpp::FindMethod(cls, RR_S("GetInventoryItemAssetsValue"), 4);
+                s_itemValMethod = il2cpp::FindMethod(cls, RR_S("GetItemAssetsValue"), 1);
+            }
+        }
+        count = std::clamp(count, 1, 100000);
+        durability = std::clamp(durability, 0, 100000);
+        using InvValFn = int32_t (*)(void*, int32_t, int32_t, int32_t, const void*);
+        void* fnPtr = s_invItemValMethod ? il2cpp::GetMethodPointer(s_invItemValMethod) : nullptr;
+        if (!fnPtr && il2cpp::g_api.base) {
+            fnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::RealmAssetsValue_GetInvItemAssetsValue);
+        }
+        int32_t price = 0;
+        if (auto fn = reinterpret_cast<InvValFn>(fnPtr)) {
+            if (il2cpp::RunGuarded([&]() { price = fn(invDesc, count, 0, durability, s_invItemValMethod); }) && price > 0) {
+                return price;
+            }
+        }
+        using ItemValFn = int32_t (*)(void*, const void*);
+        void* itemFnPtr = s_itemValMethod ? il2cpp::GetMethodPointer(s_itemValMethod) : nullptr;
+        if (!itemFnPtr && il2cpp::g_api.base) {
+            itemFnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::RealmAssetsValue_GetItemAssetsValue);
+        }
+        if (auto fn2 = reinterpret_cast<ItemValFn>(itemFnPtr)) {
+            if (il2cpp::RunGuarded([&]() { price = fn2(invDesc, s_itemValMethod); }) && price > 0) {
+                return price;
+            }
+        }
+        return 0;
+    };
+
+    auto invokeFuncPtr = [&](void* hostObj, uint32_t funcFieldOff) -> void* {
+        if (!hostObj) return nullptr;
+        void* fnObj = nullptr;
+        if (!il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(hostObj) + funcFieldOff, &fnObj) || !fnObj) return nullptr;
+        il2cpp::Il2CppClass* fnCls = nullptr;
+        if (!il2cpp::SafeReadPtr(fnObj, reinterpret_cast<void**>(&fnCls)) || !fnCls) return nullptr;
+        const auto* mInvoke = FindObjectMethod(fnObj, RR_S("Invoke").c_str(), 0);
+        if (!mInvoke) return nullptr;
+        using InvokeFn = void* (*)(void*, const void*);
+        auto fn = reinterpret_cast<InvokeFn>(il2cpp::GetMethodPointer(mInvoke));
+        if (!fn) return nullptr;
+        void* res = nullptr;
+        il2cpp::RunGuarded([&]() { res = fn(fnObj, mInvoke); });
+        return res;
+    };
+
+    auto evalCargoDescCoins = [&](auto& self, void* cargoDesc, int depth) -> int64_t {
+        if (!cargoDesc || depth > 3 || !safeClassContains(cargoDesc, RR_S("CargoDescription").c_str())) return 0;
+        int32_t coins = 0;
+        if (il2cpp::SafeRead<int32_t>(cargoDesc, offsets::field::CargoDesc_ExchangeCoinsReward, &coins) && coins > 0) {
+            return coins;
+        }
+        if (void* impDesc = invokeFuncPtr(cargoDesc, offsets::field::CargoDesc_ImprovedExchangeCargoFunc)) {
+            if (impDesc != cargoDesc) {
+                const int64_t v = self(self, impDesc, depth + 1);
+                if (v > 0) return v;
+            }
+        }
+        if (void* exchDesc = invokeFuncPtr(cargoDesc, offsets::field::CargoDesc_ExchangeCargoFunc)) {
+            if (exchDesc != cargoDesc) {
+                const int64_t v = self(self, exchDesc, depth + 1);
+                if (v > 0) return v;
+            }
+        }
+        if (void* rewardDesc = invokeFuncPtr(cargoDesc, offsets::field::CargoDesc_ChargedCollectRewardFunc)) {
+            if (void* rewardItem = invokeFuncPtr(rewardDesc, offsets::field::ChargedReward_RewardItemFunc)) {
+                int32_t minItems = 1;
+                il2cpp::SafeRead<int32_t>(rewardDesc, offsets::field::ChargedReward_MinItems, &minItems);
+                minItems = std::clamp(minItems, 1, 100);
+                const int32_t price = evalInvItemPrice(rewardItem, minItems, 0);
+                if (price > 0) return price;
+            }
+        }
+        return 0;
+    };
+
+    auto weaponDescToInvItem = [&](void* weaponDesc) -> void* {
+        if (!weaponDesc || !safeClassContains(weaponDesc, RR_S("WeaponDescription").c_str())) return nullptr;
+        static const il2cpp::MethodInfo* s_getItemMethod = nullptr;
+        static uintptr_t s_getItemBase = 0;
+        if (s_getItemBase != il2cpp::g_api.base) {
+            s_getItemBase = il2cpp::g_api.base;
+            s_getItemMethod = nullptr;
+            if (auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"), RR_S("WeaponDescriptionExtensions"))) {
+                s_getItemMethod = il2cpp::FindMethod(cls, RR_S("GetItem"), 1);
+            }
+        }
+        using GetItemFn = void* (*)(void*, const void*);
+        void* fnPtr = s_getItemMethod ? il2cpp::GetMethodPointer(s_getItemMethod) : nullptr;
+        if (!fnPtr && il2cpp::g_api.base) {
+            fnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::WeaponDescExt_GetItem);
+        }
+        if (auto fn = reinterpret_cast<GetItemFn>(fnPtr)) {
+            void* invDesc = nullptr;
+            if (il2cpp::RunGuarded([&]() { invDesc = fn(weaponDesc, s_getItemMethod); }) && invDesc) {
+                return invDesc;
+            }
+        }
+        return nullptr;
+    };
+
+    // Moved above evalCargoDescCoins so cargo collect-rewards can price items cleanly.
+
+    auto evalInventoryModelTotal = [&](void* invModel) -> int64_t {
+        if (!invModel || !safeClassContains(invModel, RR_S("InventoryModel").c_str())) return 0;
+        void* slotsObj = nullptr;
+        if (!il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(invModel) + offsets::field::InventoryModel_Slots, &slotsObj) ||
+            !slotsObj) {
+            return 0;
+        }
+        static const il2cpp::MethodInfo* s_invTotalMethod = nullptr;
+        static uintptr_t s_invTotalBase = 0;
+        if (s_invTotalBase != il2cpp::g_api.base) {
+            s_invTotalBase = il2cpp::g_api.base;
+            s_invTotalMethod = nullptr;
+            if (auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"), RR_S("RealmAssetsValueExtensions"))) {
+                s_invTotalMethod = il2cpp::FindMethod(cls, RR_S("GetInventoryAssetsValue"), 1);
+            }
+        }
+        using InvTotalFn = int32_t (*)(void*, const void*);
+        void* fnPtr = s_invTotalMethod ? il2cpp::GetMethodPointer(s_invTotalMethod) : nullptr;
+        if (!fnPtr && il2cpp::g_api.base) {
+            fnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::RealmAssetsValue_GetInvAssetsValue);
+        }
+        int32_t totalInv = 0;
+        if (auto fn = reinterpret_cast<InvTotalFn>(fnPtr)) {
+            if (il2cpp::RunGuarded([&]() { totalInv = fn(invModel, s_invTotalMethod); }) && totalInv > 0) {
+                return totalInv;
+            }
+        }
+        return 0;
+    };
+
+    // 1. Server-replicated robber cost summary (equipped gear + ammo + pockets + inventory cash + inventory items).
+    int64_t replicatedTotal = 0;
     void* costModel = nullptr;
     if (!il2cpp::ReadInstancePointer(character, RR_S("<RobberInventoryCostModel>k__BackingField"), &costModel)) {
         il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_RobberInventoryCostModel, &costModel);
@@ -791,17 +1029,18 @@ int64_t ComputeRemoteInventoryValue(void* character) {
         il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterEquip, &eq);
         il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterInventoryCash, &cash);
         il2cpp::SafeRead<int32_t>(costModel, offsets::field::RobberInvCost_CharacterInventoryItems, &items);
-        total = static_cast<int64_t>((std::max)(0, eq)) +
-                static_cast<int64_t>((std::max)(0, cash)) +
-                static_cast<int64_t>((std::max)(0, items));
+        replicatedTotal = static_cast<int64_t>((std::max)(0, eq)) +
+                          static_cast<int64_t>((std::max)(0, cash)) +
+                          static_cast<int64_t>((std::max)(0, items));
     }
 
-    // Add carried cargo exchange value if the remote character has cargo on back.
+    // 2. Carried back cargo (excluded from RobberInventoryCostModel).
+    void* cargoDesc = nullptr;
+    int64_t cargoTotal = 0;
     void* cargoModel = nullptr;
     if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_CargoModel, &cargoModel) &&
         cargoModel) {
-        void* cargoDesc = nullptr;
-        if (const auto* mCargo = FindObjectMethod(cargoModel, RR_S("get_Cargo"), 0)) {
+        if (const auto* mCargo = FindObjectMethod(cargoModel, RR_S("get_Cargo").c_str(), 0)) {
             using Fn = void* (*)(void*, const void*);
             if (auto fn = reinterpret_cast<Fn>(il2cpp::GetMethodPointer(mCargo))) {
                 il2cpp::RunGuarded([&]() { cargoDesc = fn(cargoModel, mCargo); });
@@ -812,55 +1051,227 @@ int64_t ComputeRemoteInventoryValue(void* character) {
             void* cProp = nullptr;
             if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cargoModel) + offsets::field::CharacterCargo_Data, &cData) && cData &&
                 il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cData) + offsets::field::CharacterCargoData_Prop, &cProp) && cProp) {
-                if (!TryInvokePrimitiveGetter<void*>(cProp, cargoDesc)) {
-                    il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(cProp) + 0x18, &cargoDesc);
+                cargoDesc = readReactivePtr(cProp);
+            }
+        }
+        cargoTotal = evalCargoDescCoins(evalCargoDescCoins, cargoDesc, 0);
+    }
+
+    // 3. When RobberInventoryCostModel is 0 (not replicated by server for remote players), inspect PrivateModel
+    //    if present AND always check visible held/usable/throwable items & bribe offer without double-counting.
+    int64_t fallbackGear = 0;
+    if (replicatedTotal == 0) {
+        void* privModel = nullptr;
+        if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_PrivateModel, &privModel) &&
+            privModel && safeClassContains(privModel, RR_S("BattleCharacterPrivateModel").c_str())) {
+            void* privInv = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(privModel) + offsets::field::BattleCharPrivate_Inventory, &privInv) &&
+                privInv) {
+                fallbackGear += evalInventoryModelTotal(privInv);
+            }
+            void* equipSlots = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(privModel) + offsets::field::BattleCharPrivate_EquipSlots, &equipSlots) &&
+                equipSlots) {
+                void* innerDict = nullptr;
+                il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(equipSlots) + 0x10, &innerDict);
+                void* dict = safeClassContains(equipSlots, RR_S("Dictionary`2").c_str()) ? equipSlots : innerDict;
+                if (dict && safeClassContains(dict, RR_S("Dictionary`2").c_str())) {
+                    void* entries = nullptr;
+                    int32_t cnt = 0;
+                    uint32_t cap = 0;
+                    if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(dict) + offsets::field::Dict_Entries, &entries) && entries &&
+                        il2cpp::SafeRead<int32_t>(dict, offsets::field::Dict_Count, &cnt) && cnt > 0 && cnt <= 64 &&
+                        il2cpp::SafeRead<uint32_t>(entries, offsets::field::Array_Length, &cap) && cap > 0) {
+                        const size_t lim = (std::min)(static_cast<size_t>(cnt), static_cast<size_t>(cap));
+                        for (size_t i = 0; i < lim; ++i) {
+                            const uint8_t* entry = reinterpret_cast<const uint8_t*>(entries) + offsets::field::Array_Data +
+                                                   i * offsets::field::DictIntObj_Stride;
+                            int32_t hash = -1;
+                            void* eqSlot = nullptr;
+                            if (!il2cpp::SafeRead<int32_t>(entry, offsets::field::DictIntObj_EntryHash, &hash) || hash < 0 ||
+                                !il2cpp::SafeReadPtr(entry + offsets::field::DictIntObj_EntryValue, &eqSlot) || !eqSlot) {
+                                continue;
+                            }
+                            void* itemM = nullptr;
+                            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(eqSlot) + offsets::field::EquipSlotModel_ItemModel, &itemM) &&
+                                itemM) {
+                                if (void* itemD = readReactivePtr(itemM)) {
+                                    int32_t dur = 0;
+                                    void* durM = nullptr;
+                                    if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(eqSlot) + offsets::field::EquipSlotModel_DurabilityModel, &durM) &&
+                                        durM) {
+                                        readReactiveInt(durM, dur);
+                                    }
+                                    fallbackGear += evalInvItemPrice(itemD, 1, dur);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            void* equipAmmo = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(privModel) + offsets::field::BattleCharPrivate_EquipAmmo, &equipAmmo) &&
+                equipAmmo) {
+                fallbackGear += evalInventoryModelTotal(equipAmmo);
+            }
+            void* pockets = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(privModel) + offsets::field::BattleCharPrivate_Pockets, &pockets) &&
+                pockets) {
+                void* beltItemM = nullptr;
+                if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(pockets) + offsets::field::PocketsModel_BeltItem, &beltItemM) &&
+                    beltItemM) {
+                    if (void* beltDesc = readReactivePtr(beltItemM)) {
+                        fallbackGear += evalInvItemPrice(beltDesc);
+                    }
+                }
+                void* pocketSlots = nullptr;
+                if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(pockets) + offsets::field::PocketsModel_Slots, &pocketSlots) &&
+                    pocketSlots) {
+                    void* itemsArr = nullptr;
+                    int32_t sz = 0;
+                    uint32_t arrLen = 0;
+                    if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(pocketSlots) + 0x10, &itemsArr) && itemsArr &&
+                        il2cpp::SafeRead<int32_t>(pocketSlots, 0x18, &sz) && sz > 0 && sz <= 32 &&
+                        il2cpp::SafeRead<uint32_t>(itemsArr, offsets::field::Array_Length, &arrLen) && arrLen > 0) {
+                        const size_t lim = (std::min)({static_cast<size_t>(sz), static_cast<size_t>(arrLen), size_t{32}});
+                        for (size_t i = 0; i < lim; ++i) {
+                            void* pSlot = nullptr;
+                            void* pItem = nullptr;
+                            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(itemsArr) + offsets::field::Array_Data + i * sizeof(void*), &pSlot) &&
+                                pSlot && il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(pSlot) + offsets::field::InventorySlot_ItemModel, &pItem) &&
+                                pItem) {
+                                if (void* pDesc = readReactivePtr(pItem)) {
+                                    fallbackGear += evalInvItemPrice(pDesc);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        if (cargoDesc) {
-            int32_t coins = 0;
-            if (il2cpp::SafeRead<int32_t>(cargoDesc, offsets::field::CargoDesc_ExchangeCoinsReward, &coins) && coins > 0) {
-                total += coins;
+
+        auto evalHeldItemDesc = [&](void* desc, void* skipA, void* skipB, void* skipC) -> int64_t {
+            if (!desc || desc == cargoDesc || desc == skipA || desc == skipB || desc == skipC) return 0;
+            if (safeClassContains(desc, RR_S("EmptyItem").c_str())) return 0;
+            if (safeClassContains(desc, RR_S("CargoDescription").c_str())) {
+                return evalCargoDescCoins(evalCargoDescCoins, desc, 0);
+            }
+            if (safeClassContains(desc, RR_S("WeaponDescription").c_str())) {
+                void* invD = weaponDescToInvItem(desc);
+                return (invD && invD != skipB && invD != skipC) ? evalInvItemPrice(invD) : 0;
+            }
+            int32_t price = evalInvItemPrice(desc);
+            if (price <= 0) {
+                void* invD = weaponDescToInvItem(desc);
+                if (invD && invD != skipB && invD != skipC) price = evalInvItemPrice(invD);
+            }
+            return price;
+        };
+
+        auto readHandsModelValue = [&](void* handsModel, bool checkHasValue) -> void* {
+            if (!handsModel) return nullptr;
+            if (checkHasValue) {
+                if (const auto* mHas = FindObjectMethod(handsModel, RR_S("get_HasValue").c_str(), 0)) {
+                    using HasFn = bool (*)(void*, const void*);
+                    if (auto fn = reinterpret_cast<HasFn>(il2cpp::GetMethodPointer(mHas))) {
+                        bool hasVal = false;
+                        if (!il2cpp::RunGuarded([&]() { hasVal = fn(handsModel, mHas); }) || !hasVal) {
+                            return nullptr;
+                        }
+                    }
+                }
+            }
+            void* val = nullptr;
+            if (const auto* mVal = FindObjectMethod(handsModel, RR_S("get_Value").c_str(), 0)) {
+                using ValFn = void* (*)(void*, const void*);
+                if (auto fn = reinterpret_cast<ValFn>(il2cpp::GetMethodPointer(mVal))) {
+                    il2cpp::RunGuarded([&]() { val = fn(handsModel, mVal); });
+                }
+            }
+            if (val && safeClassContains(val, RR_S("EmptyItem").c_str())) return nullptr;
+            return val;
+        };
+
+        if (fallbackGear == 0) {
+            void* weaponDesc = nullptr;
+            void* weaponInvDesc = nullptr;
+            void* weaponModel = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_Weapon, &weaponModel) &&
+                weaponModel) {
+                weaponDesc = readHandsModelValue(weaponModel, true);
+                if (weaponDesc) {
+                    weaponInvDesc = weaponDescToInvItem(weaponDesc);
+                    fallbackGear += evalInvItemPrice(weaponInvDesc);
+                }
+            }
+
+            void* inHands = nullptr;
+            void* prop = nullptr;
+            void* itemDesc = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_ItemInHands, &inHands) && inHands &&
+                il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(inHands) + offsets::field::ItemInHands_Current, &prop) && prop) {
+                itemDesc = readReactivePtr(prop);
+                // Fallback for ItemInHandsData whose _value sits directly inside the IPrimitiveModel<IItem>.
+                if (!itemDesc && safeClassContains(prop, RR_S("ItemInHands").c_str())) {
+                    itemDesc = readHandsModelValue(prop, false);
+                }
+            }
+            fallbackGear += evalHeldItemDesc(itemDesc, weaponDesc, weaponInvDesc, nullptr);
+
+            void* usableModel = nullptr;
+            void* usableDesc = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_UsableItem, &usableModel) && usableModel) {
+                usableDesc = readHandsModelValue(usableModel, true);
+            }
+            fallbackGear += evalHeldItemDesc(usableDesc, itemDesc, weaponDesc, weaponInvDesc);
+
+            void* throwModel = nullptr;
+            void* throwDesc = nullptr;
+            if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_ThrowableItem, &throwModel) && throwModel) {
+                throwDesc = readHandsModelValue(throwModel, true);
+            }
+            fallbackGear += evalHeldItemDesc(throwDesc, usableDesc, itemDesc, weaponInvDesc);
+        }
+    }
+
+    int64_t bribeTotal = 0;
+    void* bribeModel = nullptr;
+    if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_BribeModel, &bribeModel) &&
+        bribeModel) {
+        bool hasOffer = true;
+        if (const auto* mHasOffer = FindObjectMethod(bribeModel, RR_S("get_HasOffer").c_str(), 0)) {
+            using HasOfferFn = bool (*)(void*, const void*);
+            if (auto fn = reinterpret_cast<HasOfferFn>(il2cpp::GetMethodPointer(mHasOffer))) {
+                bool v = false;
+                if (il2cpp::RunGuarded([&]() { v = fn(bribeModel, mHasOffer); })) {
+                    hasOffer = v;
+                }
+            }
+        }
+        if (hasOffer) {
+            int32_t bribeCoins = 0;
+            bool gotCoins = false;
+            if (const auto* mCoins = FindObjectMethod(bribeModel, RR_S("get_CoinsAmount").c_str(), 0)) {
+                using CoinsFn = int32_t (*)(void*, const void*);
+                if (auto fn = reinterpret_cast<CoinsFn>(il2cpp::GetMethodPointer(mCoins))) {
+                    gotCoins = il2cpp::RunGuarded([&]() { bribeCoins = fn(bribeModel, mCoins); });
+                }
+            }
+            if (!gotCoins) {
+                // BribeModel + 0x10 is IPrimitiveData<int>* (_coinsAmount), NOT raw int32_t.
+                void* coinsData = nullptr;
+                if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(bribeModel) + offsets::field::BribeModel_CoinsAmountData, &coinsData) &&
+                    coinsData) {
+                    gotCoins = readReactiveInt(coinsData, bribeCoins);
+                }
+            }
+            if (gotCoins && bribeCoins > 0) {
+                bribeTotal = bribeCoins;
             }
         }
     }
 
-    // Fallback when private inventory cost is un-replicated (0): inspect replicated in-hand InventoryItemDescription.
-    if (total == 0) {
-        void* inHands = nullptr;
-        void* prop = nullptr;
-        void* itemDesc = nullptr;
-        if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(character) + offsets::field::BattleChar_ItemInHands, &inHands) && inHands &&
-            il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(inHands) + 0x10, &prop) && prop) {
-            if (!TryInvokePrimitiveGetter<void*>(prop, itemDesc)) {
-                il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(prop) + 0x18, &itemDesc);
-            }
-        }
-        if (itemDesc) {
-            static const il2cpp::MethodInfo* s_invItemValMethod = nullptr;
-            static uintptr_t s_invItemValBase = 0;
-            if (s_invItemValBase != il2cpp::g_api.base) {
-                s_invItemValBase = il2cpp::g_api.base;
-                s_invItemValMethod = nullptr;
-                if (auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Utils.Extensions"), RR_S("RealmAssetsValueExtensions"))) {
-                    s_invItemValMethod = il2cpp::FindMethod(cls, RR_S("GetInventoryItemAssetsValue"), 4);
-                }
-            }
-            using InvValFn = int32_t (*)(void*, int32_t, int32_t, int32_t, const void*);
-            void* fnPtr = s_invItemValMethod ? il2cpp::GetMethodPointer(s_invItemValMethod) : nullptr;
-            if (!fnPtr && il2cpp::g_api.base) {
-                fnPtr = reinterpret_cast<void*>(il2cpp::g_api.base + offsets::rva::RealmAssetsValue_GetInvItemAssetsValue);
-            }
-            if (auto fn = reinterpret_cast<InvValFn>(fnPtr)) {
-                int32_t price = 0;
-                if (il2cpp::RunGuarded([&]() { price = fn(itemDesc, 1, 0, 0, s_invItemValMethod); }) && price > 0) {
-                    total += price;
-                }
-            }
-        }
-    }
-
-    return total;
+    return replicatedTotal + cargoTotal + bribeTotal + fallbackGear;
 }
 
 bool ReadHiddenModelFlag(void* owner, const char* propName) {
@@ -1525,10 +1936,10 @@ bool HookUpdaterClass(
     void* hookFn,
     void** origPtr)
 {
-    auto* cls = il2cpp::FindClass("Battle.dll", ns, clsName);
+    auto* cls = il2cpp::FindClass(RR_S("Battle.dll"), ns, clsName);
     bool hooked = false;
     if (cls) {
-        const auto* mUpd = il2cpp::FindMethod(cls, "Update", 0);
+        const auto* mUpd = il2cpp::FindMethod(cls, RR_S("Update"), 0);
         if (mUpd && il2cpp::PatchClassVirtualSlot(cls, mUpd, hookFn, origPtr)) {
             hooked = true;
         }
@@ -1839,8 +2250,8 @@ bool ReadShotArgsPosition(void* shotArgs, Vec3& out) {
         s_base = il2cpp::g_api.base;
         s_class = nullptr; s_method = nullptr; s_function = nullptr;
     }
-    if (!s_class) s_class = il2cpp::FindClass("Models.dll", "Models.Models.ShotArgs", "ShotArgsModel");
-    if (s_class && !s_method) s_method = il2cpp::FindMethod(s_class, "get_Position", 0);
+    if (!s_class) s_class = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.Models.ShotArgs"), RR_S("ShotArgsModel"));
+    if (s_class && !s_method) s_method = il2cpp::FindMethod(s_class, RR_S("get_Position"), 0);
     if (s_method && !s_function) s_function = il2cpp::GetMethodPointer(s_method);
     if (!s_function) return false;
     using FnVec3Sret = Vec3* (*)(Vec3*, void*, const void*);

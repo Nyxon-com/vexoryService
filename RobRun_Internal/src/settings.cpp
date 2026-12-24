@@ -317,6 +317,10 @@ std::vector<Field> BuildFields() {
         fields.push_back({wSec.c_str(), RR_S("espItemMinValue").c_str(), Kind::Number, nullptr, nullptr, &Config::espItemMinValue, 0, 50000});
         fields.push_back({wSec.c_str(), RR_S("espCargo").c_str(), Kind::Boolean, &Config::espCargo});
         fields.push_back({wSec.c_str(), RR_S("espCargoIcons").c_str(), Kind::Boolean, &Config::espCargoIcons});
+        fields.push_back({wSec.c_str(), RR_S("espCargoShowEventSpawns").c_str(), Kind::Boolean, &Config::espCargoShowEventSpawns});
+        fields.push_back({wSec.c_str(), RR_S("espCargoFilterMask0").c_str(), Kind::Integer, nullptr, &Config::espCargoFilterMask0, nullptr, 0, 0x3FFFFFFF});
+        fields.push_back({wSec.c_str(), RR_S("espCargoFilterMask1").c_str(), Kind::Integer, nullptr, &Config::espCargoFilterMask1, nullptr, 0, 0x3FFFFFFF});
+        fields.push_back({wSec.c_str(), RR_S("espCargoFilterMask2").c_str(), Kind::Integer, nullptr, &Config::espCargoFilterMask2, nullptr, 0, 0x3FFFFFFF});
         fields.push_back({wSec.c_str(), RR_S("espBases").c_str(), Kind::Boolean, &Config::espBases});
         fields.push_back({wSec.c_str(), RR_S("espBasesHideEmpty").c_str(), Kind::Boolean, &Config::espBasesHideEmpty});
         fields.push_back({wSec.c_str(), RR_S("espWorldMaxDistance").c_str(), Kind::Number, nullptr, nullptr, &Config::espWorldMaxDistance, 50, kEspDistanceLimitM});

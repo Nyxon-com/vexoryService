@@ -398,16 +398,22 @@ int main() {
     Write(3, "[profile]\nversion=1\n[tools]\ninstantLootReveal=1\nrevealShowItemValue=0\n"
         "[esp]\ninventoryValue=0\n"
         "[world]\nespItems=1\nespItemIcons=0\nespItemMinValue=2500\nespCargo=1\nespCargoIcons=0\n"
+        "espCargoShowEventSpawns=0\nespCargoFilterMask0=12345\nespCargoFilterMask1=67890\nespCargoFilterMask2=54321\n"
         "espBases=1\nespBasesHideEmpty=0\nespWorldMaxDistance=600\nespBaseMaxDistance=1800\n");
     Check(Load(3) && g_cfg.instantLootReveal && !g_cfg.revealShowItemValue && !g_cfg.espInventoryValue &&
         g_cfg.espItems && !g_cfg.espItemIcons && Near(g_cfg.espItemMinValue, 2500.0f) &&
-        g_cfg.espCargo && !g_cfg.espCargoIcons && g_cfg.espBases && !g_cfg.espBasesHideEmpty &&
+        g_cfg.espCargo && !g_cfg.espCargoIcons && !g_cfg.espCargoShowEventSpawns &&
+        g_cfg.espCargoFilterMask0 == 12345 && g_cfg.espCargoFilterMask1 == 67890 &&
+        g_cfg.espCargoFilterMask2 == 54321 &&
+        g_cfg.espBases && !g_cfg.espBasesHideEmpty &&
         Near(g_cfg.espWorldMaxDistance, 600.0f) && Near(g_cfg.espBaseMaxDistance, 1800.0f) && Save(3),
-        "world ESP, base ESP, player inventory value and top-left item value settings persist cleanly");
+        "world ESP, cargo filters, base ESP, player inventory value and top-left item value settings persist cleanly");
     const auto savedWorld = Read(3);
     Check(savedWorld.find("espBases=1") != std::string::npos &&
+          savedWorld.find("espCargoFilterMask0=12345") != std::string::npos &&
+          savedWorld.find("espCargoShowEventSpawns=0") != std::string::npos &&
           savedWorld.find("revealShowItemValue=0") != std::string::npos,
-        "serialized profile records world and reveal overlay keys");
+        "serialized profile records world, cargo filter, and reveal overlay keys");
 
     g_cfg = Config{};
     Check(Save(2) && Read(2) == baseline, "valid atomic replacement succeeds after blocked operation");

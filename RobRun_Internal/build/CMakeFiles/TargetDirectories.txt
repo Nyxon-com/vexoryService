@@ -21,7 +21,9 @@ C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRNoclipSafetyTests.
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRToolsTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRSettingsTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRWeaponEspTests.dir
+C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRWorldEspTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRFrameSyncTests.dir
+C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/RRSkinChangerTests.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/test.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/edit_cache.dir
 C:/Users/space/Documents/lo/RobRunInternal/build/CMakeFiles/rebuild_cache.dir

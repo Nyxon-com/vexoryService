@@ -51,8 +51,8 @@ build cmake_object_order_depends_target_RobRunInternal: phony || .
 
 build CMakeFiles\RobRunInternal.dir\src\main.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\main.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -62,8 +62,8 @@ build CMakeFiles\RobRunInternal.dir\src\main.cpp.obj: CXX_COMPILER__RobRunIntern
 
 build CMakeFiles\RobRunInternal.dir\src\il2cpp.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\il2cpp.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -73,8 +73,8 @@ build CMakeFiles\RobRunInternal.dir\src\il2cpp.cpp.obj: CXX_COMPILER__RobRunInte
 
 build CMakeFiles\RobRunInternal.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\hook_engine.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -84,8 +84,8 @@ build CMakeFiles\RobRunInternal.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RobRu
 
 build CMakeFiles\RobRunInternal.dir\src\eac_guard.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\eac_guard.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -95,8 +95,8 @@ build CMakeFiles\RobRunInternal.dir\src\eac_guard.cpp.obj: CXX_COMPILER__RobRunI
 
 build CMakeFiles\RobRunInternal.dir\src\noclip.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\noclip.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -106,8 +106,8 @@ build CMakeFiles\RobRunInternal.dir\src\noclip.cpp.obj: CXX_COMPILER__RobRunInte
 
 build CMakeFiles\RobRunInternal.dir\src\aimbot.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\aimbot.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -117,8 +117,8 @@ build CMakeFiles\RobRunInternal.dir\src\aimbot.cpp.obj: CXX_COMPILER__RobRunInte
 
 build CMakeFiles\RobRunInternal.dir\src\aim_prediction.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\aim_prediction.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -128,8 +128,8 @@ build CMakeFiles\RobRunInternal.dir\src\aim_prediction.cpp.obj: CXX_COMPILER__Ro
 
 build CMakeFiles\RobRunInternal.dir\src\aim_control.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\aim_control.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -139,8 +139,8 @@ build CMakeFiles\RobRunInternal.dir\src\aim_control.cpp.obj: CXX_COMPILER__RobRu
 
 build CMakeFiles\RobRunInternal.dir\src\target_visibility.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\target_visibility.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -150,8 +150,8 @@ build CMakeFiles\RobRunInternal.dir\src\target_visibility.cpp.obj: CXX_COMPILER_
 
 build CMakeFiles\RobRunInternal.dir\src\silent_aim.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\silent_aim.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -161,8 +161,19 @@ build CMakeFiles\RobRunInternal.dir\src\silent_aim.cpp.obj: CXX_COMPILER__RobRun
 
 build CMakeFiles\RobRunInternal.dir\src\tools.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\tools.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RobRunInternal.dir
+  OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RobRunInternal.dir\
+  TARGET_PDB = RobRunInternal.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RobRunInternal.dir
+
+build CMakeFiles\RobRunInternal.dir\src\world_esp.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\world_esp.cpp || cmake_object_order_depends_target_RobRunInternal
+  CONFIG = Release
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -172,8 +183,19 @@ build CMakeFiles\RobRunInternal.dir\src\tools.cpp.obj: CXX_COMPILER__RobRunInter
 
 build CMakeFiles\RobRunInternal.dir\src\character_models.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RobRunInternal.dir
+  OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RobRunInternal.dir\
+  TARGET_PDB = RobRunInternal.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RobRunInternal.dir
+
+build CMakeFiles\RobRunInternal.dir\src\skin_changer.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp || cmake_object_order_depends_target_RobRunInternal
+  CONFIG = Release
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -183,8 +205,8 @@ build CMakeFiles\RobRunInternal.dir\src\character_models.cpp.obj: CXX_COMPILER__
 
 build CMakeFiles\RobRunInternal.dir\src\stb_image_impl.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -194,8 +216,8 @@ build CMakeFiles\RobRunInternal.dir\src\stb_image_impl.cpp.obj: CXX_COMPILER__Ro
 
 build CMakeFiles\RobRunInternal.dir\src\weapon_esp.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\weapon_esp.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -205,8 +227,8 @@ build CMakeFiles\RobRunInternal.dir\src\weapon_esp.cpp.obj: CXX_COMPILER__RobRun
 
 build CMakeFiles\RobRunInternal.dir\src\esp_visuals.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\esp_visuals.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -216,8 +238,8 @@ build CMakeFiles\RobRunInternal.dir\src\esp_visuals.cpp.obj: CXX_COMPILER__RobRu
 
 build CMakeFiles\RobRunInternal.dir\src\settings.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\settings.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -227,8 +249,8 @@ build CMakeFiles\RobRunInternal.dir\src\settings.cpp.obj: CXX_COMPILER__RobRunIn
 
 build CMakeFiles\RobRunInternal.dir\src\frame_sync.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\frame_sync.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -238,8 +260,8 @@ build CMakeFiles\RobRunInternal.dir\src\frame_sync.cpp.obj: CXX_COMPILER__RobRun
 
 build CMakeFiles\RobRunInternal.dir\src\entity_identity.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\entity_identity.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -249,8 +271,8 @@ build CMakeFiles\RobRunInternal.dir\src\entity_identity.cpp.obj: CXX_COMPILER__R
 
 build CMakeFiles\RobRunInternal.dir\src\entity_pose.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\entity_pose.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -260,8 +282,8 @@ build CMakeFiles\RobRunInternal.dir\src\entity_pose.cpp.obj: CXX_COMPILER__RobRu
 
 build CMakeFiles\RobRunInternal.dir\src\weapon.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\weapon.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -271,8 +293,8 @@ build CMakeFiles\RobRunInternal.dir\src\weapon.cpp.obj: CXX_COMPILER__RobRunInte
 
 build CMakeFiles\RobRunInternal.dir\src\renderer.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\renderer.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -282,8 +304,19 @@ build CMakeFiles\RobRunInternal.dir\src\renderer.cpp.obj: CXX_COMPILER__RobRunIn
 
 build CMakeFiles\RobRunInternal.dir\src\menu.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\menu.cpp || cmake_object_order_depends_target_RobRunInternal
   CONFIG = Release
-  DEFINES = -DRobRunInternal_EXPORTS
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /Brepro
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RobRunInternal.dir
+  OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RobRunInternal.dir\
+  TARGET_PDB = RobRunInternal.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RobRunInternal.dir
+
+build CMakeFiles\RobRunInternal.dir\src\input.cpp.obj: CXX_COMPILER__RobRunInternal_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\input.cpp || cmake_object_order_depends_target_RobRunInternal
+  CONFIG = Release
+  DEFINES = -DRR_QUIET_DIAGNOSTICS -DRobRunInternal_EXPORTS
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Zc:threadSafeInit- /GR- /Brepro /GL
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunInternal.dir\src
@@ -299,10 +332,10 @@ build CMakeFiles\RobRunInternal.dir\src\menu.cpp.obj: CXX_COMPILER__RobRunIntern
 #############################################
 # Link the shared library RobRunInternal.dll
 
-build RobRunInternal.dll RobRunInternal.lib: CXX_SHARED_LIBRARY_LINKER__RobRunInternal_Release CMakeFiles\RobRunInternal.dir\src\main.cpp.obj CMakeFiles\RobRunInternal.dir\src\il2cpp.cpp.obj CMakeFiles\RobRunInternal.dir\src\hook_engine.cpp.obj CMakeFiles\RobRunInternal.dir\src\eac_guard.cpp.obj CMakeFiles\RobRunInternal.dir\src\noclip.cpp.obj CMakeFiles\RobRunInternal.dir\src\aimbot.cpp.obj CMakeFiles\RobRunInternal.dir\src\aim_prediction.cpp.obj CMakeFiles\RobRunInternal.dir\src\aim_control.cpp.obj CMakeFiles\RobRunInternal.dir\src\target_visibility.cpp.obj CMakeFiles\RobRunInternal.dir\src\silent_aim.cpp.obj CMakeFiles\RobRunInternal.dir\src\tools.cpp.obj CMakeFiles\RobRunInternal.dir\src\character_models.cpp.obj CMakeFiles\RobRunInternal.dir\src\stb_image_impl.cpp.obj CMakeFiles\RobRunInternal.dir\src\weapon_esp.cpp.obj CMakeFiles\RobRunInternal.dir\src\esp_visuals.cpp.obj CMakeFiles\RobRunInternal.dir\src\settings.cpp.obj CMakeFiles\RobRunInternal.dir\src\frame_sync.cpp.obj CMakeFiles\RobRunInternal.dir\src\entity_identity.cpp.obj CMakeFiles\RobRunInternal.dir\src\entity_pose.cpp.obj CMakeFiles\RobRunInternal.dir\src\weapon.cpp.obj CMakeFiles\RobRunInternal.dir\src\renderer.cpp.obj CMakeFiles\RobRunInternal.dir\src\menu.cpp.obj
+build RobRunInternal.dll RobRunInternal.lib: CXX_SHARED_LIBRARY_LINKER__RobRunInternal_Release CMakeFiles\RobRunInternal.dir\src\main.cpp.obj CMakeFiles\RobRunInternal.dir\src\il2cpp.cpp.obj CMakeFiles\RobRunInternal.dir\src\hook_engine.cpp.obj CMakeFiles\RobRunInternal.dir\src\eac_guard.cpp.obj CMakeFiles\RobRunInternal.dir\src\noclip.cpp.obj CMakeFiles\RobRunInternal.dir\src\aimbot.cpp.obj CMakeFiles\RobRunInternal.dir\src\aim_prediction.cpp.obj CMakeFiles\RobRunInternal.dir\src\aim_control.cpp.obj CMakeFiles\RobRunInternal.dir\src\target_visibility.cpp.obj CMakeFiles\RobRunInternal.dir\src\silent_aim.cpp.obj CMakeFiles\RobRunInternal.dir\src\tools.cpp.obj CMakeFiles\RobRunInternal.dir\src\world_esp.cpp.obj CMakeFiles\RobRunInternal.dir\src\character_models.cpp.obj CMakeFiles\RobRunInternal.dir\src\skin_changer.cpp.obj CMakeFiles\RobRunInternal.dir\src\stb_image_impl.cpp.obj CMakeFiles\RobRunInternal.dir\src\weapon_esp.cpp.obj CMakeFiles\RobRunInternal.dir\src\esp_visuals.cpp.obj CMakeFiles\RobRunInternal.dir\src\settings.cpp.obj CMakeFiles\RobRunInternal.dir\src\frame_sync.cpp.obj CMakeFiles\RobRunInternal.dir\src\entity_identity.cpp.obj CMakeFiles\RobRunInternal.dir\src\entity_pose.cpp.obj CMakeFiles\RobRunInternal.dir\src\weapon.cpp.obj CMakeFiles\RobRunInternal.dir\src\renderer.cpp.obj CMakeFiles\RobRunInternal.dir\src\menu.cpp.obj CMakeFiles\RobRunInternal.dir\src\input.cpp.obj
   CONFIG = Release
   LANGUAGE_COMPILE_FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
-  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /DEF:C:/Users/space/Documents/lo/RobRunInternal/src/exports.def /DEBUG:NONE /Brepro /MANIFEST:NO /MAP:C:/Users/space/Documents/lo/RobRunInternal/build/RobRunInternal.map /MAPINFO:EXPORTS
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /DEF:C:/Users/space/Documents/lo/RobRunInternal/src/exports.def /DEBUG:NONE /Brepro /LTCG /MANIFEST:NO /MAP:C:/Users/space/Documents/lo/RobRunInternal/build/RobRunInternal.map /MAPINFO:EXPORTS
   LINK_LIBRARIES = kernel32.lib  user32.lib  gdi32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
   OBJECT_DIR = CMakeFiles\RobRunInternal.dir
   POST_BUILD = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\space\Documents\lo\RobRunInternal\build && C:\Users\space\AppData\Local\Programs\Python\Python315\python.exe C:/Users/space/Documents/lo/RobRunInternal/scripts/strip_pe_debug.py C:/Users/space/Documents/lo/RobRunInternal/build/RobRunInternal.dll"
@@ -325,7 +358,7 @@ build cmake_object_order_depends_target_RobRunLoader: phony || .
 
 build CMakeFiles\RobRunLoader.dir\loader\loader_main.cpp.obj: CXX_COMPILER__RobRunLoader_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\loader\loader_main.cpp || cmake_object_order_depends_target_RobRunLoader
   CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /Brepro
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /GR- /Brepro
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\KernelDelivery\inject
   OBJECT_DIR = CMakeFiles\RobRunLoader.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunLoader.dir\loader
@@ -335,7 +368,7 @@ build CMakeFiles\RobRunLoader.dir\loader\loader_main.cpp.obj: CXX_COMPILER__RobR
 
 build CMakeFiles\RobRunLoader.dir\loader\dll_loader.cpp.obj: CXX_COMPILER__RobRunLoader_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\loader\dll_loader.cpp || cmake_object_order_depends_target_RobRunLoader
   CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /Brepro
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /GR- /Brepro
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\KernelDelivery\inject
   OBJECT_DIR = CMakeFiles\RobRunLoader.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunLoader.dir\loader
@@ -345,7 +378,7 @@ build CMakeFiles\RobRunLoader.dir\loader\dll_loader.cpp.obj: CXX_COMPILER__RobRu
 
 build CMakeFiles\RobRunLoader.dir\loader\driver_bootstrap.cpp.obj: CXX_COMPILER__RobRunLoader_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\loader\driver_bootstrap.cpp || cmake_object_order_depends_target_RobRunLoader
   CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /Brepro
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /GR- /Brepro
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\KernelDelivery\inject
   OBJECT_DIR = CMakeFiles\RobRunLoader.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunLoader.dir\loader
@@ -355,7 +388,7 @@ build CMakeFiles\RobRunLoader.dir\loader\driver_bootstrap.cpp.obj: CXX_COMPILER_
 
 build CMakeFiles\RobRunLoader.dir\KernelDelivery\inject\kernel_inject.cpp.obj: CXX_COMPILER__RobRunLoader_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\KernelDelivery\inject\kernel_inject.cpp || cmake_object_order_depends_target_RobRunLoader
   CONFIG = Release
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /Brepro
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /WX /GR- /Brepro
   INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\KernelDelivery\inject
   OBJECT_DIR = CMakeFiles\RobRunLoader.dir
   OBJECT_FILE_DIR = CMakeFiles\RobRunLoader.dir\KernelDelivery\inject
@@ -374,7 +407,7 @@ build CMakeFiles\RobRunLoader.dir\KernelDelivery\inject\kernel_inject.cpp.obj: C
 build RobRunLoader.exe: CXX_EXECUTABLE_LINKER__RobRunLoader_Release CMakeFiles\RobRunLoader.dir\loader\loader_main.cpp.obj CMakeFiles\RobRunLoader.dir\loader\dll_loader.cpp.obj CMakeFiles\RobRunLoader.dir\loader\driver_bootstrap.cpp.obj CMakeFiles\RobRunLoader.dir\KernelDelivery\inject\kernel_inject.cpp.obj
   CONFIG = Release
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
-  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console /Brepro
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console /DEBUG:NONE /MANIFEST:NO /Brepro
   LINK_LIBRARIES = kernel32.lib  user32.lib  advapi32.lib  shell32.lib  psapi.lib  d3d11.lib  dxgi.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
   OBJECT_DIR = CMakeFiles\RobRunLoader.dir
   POST_BUILD = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\space\Documents\lo\RobRunInternal\build && C:\Users\space\AppData\Local\Programs\Python\Python315\python.exe C:/Users/space/Documents/lo/RobRunInternal/scripts/strip_pe_debug.py C:/Users/space/Documents/lo/RobRunInternal/build/RobRunLoader.exe"
@@ -714,6 +747,17 @@ build CMakeFiles\RRRendererTests.dir\src\menu.cpp.obj: CXX_COMPILER__RRRendererT
   TARGET_PDB = RRRendererTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRRendererTests.dir
 
+build CMakeFiles\RRRendererTests.dir\src\input.cpp.obj: CXX_COMPILER__RRRendererTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\input.cpp || cmake_object_order_depends_target_RRRendererTests
+  CONFIG = Release
+  DEFINES = -DRR_RENDERER_TESTING -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRRendererTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRRendererTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRRendererTests.dir\
+  TARGET_PDB = RRRendererTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRRendererTests.dir
+
 build CMakeFiles\RRRendererTests.dir\src\eac_guard.cpp.obj: CXX_COMPILER__RRRendererTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\eac_guard.cpp || cmake_object_order_depends_target_RRRendererTests
   CONFIG = Release
   DEFINES = -DRR_RENDERER_TESTING -DRR_SETTINGS_TESTING
@@ -802,7 +846,29 @@ build CMakeFiles\RRRendererTests.dir\src\tools.cpp.obj: CXX_COMPILER__RRRenderer
   TARGET_PDB = RRRendererTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRRendererTests.dir
 
+build CMakeFiles\RRRendererTests.dir\src\world_esp.cpp.obj: CXX_COMPILER__RRRendererTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\world_esp.cpp || cmake_object_order_depends_target_RRRendererTests
+  CONFIG = Release
+  DEFINES = -DRR_RENDERER_TESTING -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRRendererTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRRendererTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRRendererTests.dir\
+  TARGET_PDB = RRRendererTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRRendererTests.dir
+
 build CMakeFiles\RRRendererTests.dir\src\character_models.cpp.obj: CXX_COMPILER__RRRendererTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\character_models.cpp || cmake_object_order_depends_target_RRRendererTests
+  CONFIG = Release
+  DEFINES = -DRR_RENDERER_TESTING -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRRendererTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRRendererTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRRendererTests.dir\
+  TARGET_PDB = RRRendererTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRRendererTests.dir
+
+build CMakeFiles\RRRendererTests.dir\src\skin_changer.cpp.obj: CXX_COMPILER__RRRendererTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp || cmake_object_order_depends_target_RRRendererTests
   CONFIG = Release
   DEFINES = -DRR_RENDERER_TESTING -DRR_SETTINGS_TESTING
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
@@ -931,7 +997,7 @@ build CMakeFiles\RRRendererTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RRRe
 #############################################
 # Link the executable RRRendererTests.exe
 
-build RRRendererTests.exe: CXX_EXECUTABLE_LINKER__RRRendererTests_Release CMakeFiles\RRRendererTests.dir\tests\renderer_tests.cpp.obj CMakeFiles\RRRendererTests.dir\src\renderer.cpp.obj CMakeFiles\RRRendererTests.dir\src\menu.cpp.obj CMakeFiles\RRRendererTests.dir\src\eac_guard.cpp.obj CMakeFiles\RRRendererTests.dir\src\noclip.cpp.obj CMakeFiles\RRRendererTests.dir\src\aimbot.cpp.obj CMakeFiles\RRRendererTests.dir\src\aim_prediction.cpp.obj CMakeFiles\RRRendererTests.dir\src\aim_control.cpp.obj CMakeFiles\RRRendererTests.dir\src\target_visibility.cpp.obj CMakeFiles\RRRendererTests.dir\src\silent_aim.cpp.obj CMakeFiles\RRRendererTests.dir\src\tools.cpp.obj CMakeFiles\RRRendererTests.dir\src\character_models.cpp.obj CMakeFiles\RRRendererTests.dir\src\stb_image_impl.cpp.obj CMakeFiles\RRRendererTests.dir\src\weapon_esp.cpp.obj CMakeFiles\RRRendererTests.dir\src\esp_visuals.cpp.obj CMakeFiles\RRRendererTests.dir\src\settings.cpp.obj CMakeFiles\RRRendererTests.dir\src\frame_sync.cpp.obj CMakeFiles\RRRendererTests.dir\src\entity_identity.cpp.obj CMakeFiles\RRRendererTests.dir\src\entity_pose.cpp.obj CMakeFiles\RRRendererTests.dir\src\weapon.cpp.obj CMakeFiles\RRRendererTests.dir\src\il2cpp.cpp.obj CMakeFiles\RRRendererTests.dir\src\hook_engine.cpp.obj
+build RRRendererTests.exe: CXX_EXECUTABLE_LINKER__RRRendererTests_Release CMakeFiles\RRRendererTests.dir\tests\renderer_tests.cpp.obj CMakeFiles\RRRendererTests.dir\src\renderer.cpp.obj CMakeFiles\RRRendererTests.dir\src\menu.cpp.obj CMakeFiles\RRRendererTests.dir\src\input.cpp.obj CMakeFiles\RRRendererTests.dir\src\eac_guard.cpp.obj CMakeFiles\RRRendererTests.dir\src\noclip.cpp.obj CMakeFiles\RRRendererTests.dir\src\aimbot.cpp.obj CMakeFiles\RRRendererTests.dir\src\aim_prediction.cpp.obj CMakeFiles\RRRendererTests.dir\src\aim_control.cpp.obj CMakeFiles\RRRendererTests.dir\src\target_visibility.cpp.obj CMakeFiles\RRRendererTests.dir\src\silent_aim.cpp.obj CMakeFiles\RRRendererTests.dir\src\tools.cpp.obj CMakeFiles\RRRendererTests.dir\src\world_esp.cpp.obj CMakeFiles\RRRendererTests.dir\src\character_models.cpp.obj CMakeFiles\RRRendererTests.dir\src\skin_changer.cpp.obj CMakeFiles\RRRendererTests.dir\src\stb_image_impl.cpp.obj CMakeFiles\RRRendererTests.dir\src\weapon_esp.cpp.obj CMakeFiles\RRRendererTests.dir\src\esp_visuals.cpp.obj CMakeFiles\RRRendererTests.dir\src\settings.cpp.obj CMakeFiles\RRRendererTests.dir\src\frame_sync.cpp.obj CMakeFiles\RRRendererTests.dir\src\entity_identity.cpp.obj CMakeFiles\RRRendererTests.dir\src\entity_pose.cpp.obj CMakeFiles\RRRendererTests.dir\src\weapon.cpp.obj CMakeFiles\RRRendererTests.dir\src\il2cpp.cpp.obj CMakeFiles\RRRendererTests.dir\src\hook_engine.cpp.obj
   CONFIG = Release
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
   LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
@@ -1130,6 +1196,17 @@ build CMakeFiles\RRFeatureTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RRFea
   TARGET_PDB = RRFeatureTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRFeatureTests.dir
 
+build CMakeFiles\RRFeatureTests.dir\src\input.cpp.obj: CXX_COMPILER__RRFeatureTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\input.cpp || cmake_object_order_depends_target_RRFeatureTests
+  CONFIG = Release
+  DEFINES = -DRR_AIM_CONTROL_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRFeatureTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRFeatureTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRFeatureTests.dir\
+  TARGET_PDB = RRFeatureTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRFeatureTests.dir
+
 
 # =============================================================================
 # Link build statements for EXECUTABLE target RRFeatureTests
@@ -1138,7 +1215,7 @@ build CMakeFiles\RRFeatureTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RRFea
 #############################################
 # Link the executable RRFeatureTests.exe
 
-build RRFeatureTests.exe: CXX_EXECUTABLE_LINKER__RRFeatureTests_Release CMakeFiles\RRFeatureTests.dir\tests\feature_tests.cpp.obj CMakeFiles\RRFeatureTests.dir\tests\feature_stubs.cpp.obj CMakeFiles\RRFeatureTests.dir\src\noclip.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aimbot.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aim_prediction.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aim_control.cpp.obj CMakeFiles\RRFeatureTests.dir\src\target_visibility.cpp.obj CMakeFiles\RRFeatureTests.dir\src\silent_aim.cpp.obj CMakeFiles\RRFeatureTests.dir\src\weapon_esp.cpp.obj CMakeFiles\RRFeatureTests.dir\src\esp_visuals.cpp.obj CMakeFiles\RRFeatureTests.dir\src\frame_sync.cpp.obj CMakeFiles\RRFeatureTests.dir\src\entity_identity.cpp.obj CMakeFiles\RRFeatureTests.dir\src\entity_pose.cpp.obj CMakeFiles\RRFeatureTests.dir\src\weapon.cpp.obj CMakeFiles\RRFeatureTests.dir\src\il2cpp.cpp.obj CMakeFiles\RRFeatureTests.dir\src\hook_engine.cpp.obj
+build RRFeatureTests.exe: CXX_EXECUTABLE_LINKER__RRFeatureTests_Release CMakeFiles\RRFeatureTests.dir\tests\feature_tests.cpp.obj CMakeFiles\RRFeatureTests.dir\tests\feature_stubs.cpp.obj CMakeFiles\RRFeatureTests.dir\src\noclip.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aimbot.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aim_prediction.cpp.obj CMakeFiles\RRFeatureTests.dir\src\aim_control.cpp.obj CMakeFiles\RRFeatureTests.dir\src\target_visibility.cpp.obj CMakeFiles\RRFeatureTests.dir\src\silent_aim.cpp.obj CMakeFiles\RRFeatureTests.dir\src\weapon_esp.cpp.obj CMakeFiles\RRFeatureTests.dir\src\esp_visuals.cpp.obj CMakeFiles\RRFeatureTests.dir\src\frame_sync.cpp.obj CMakeFiles\RRFeatureTests.dir\src\entity_identity.cpp.obj CMakeFiles\RRFeatureTests.dir\src\entity_pose.cpp.obj CMakeFiles\RRFeatureTests.dir\src\weapon.cpp.obj CMakeFiles\RRFeatureTests.dir\src\il2cpp.cpp.obj CMakeFiles\RRFeatureTests.dir\src\hook_engine.cpp.obj CMakeFiles\RRFeatureTests.dir\src\input.cpp.obj
   CONFIG = Release
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
   LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
@@ -1501,6 +1578,17 @@ build CMakeFiles\RRAimControlTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RR
   TARGET_PDB = RRAimControlTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRAimControlTests.dir
 
+build CMakeFiles\RRAimControlTests.dir\src\input.cpp.obj: CXX_COMPILER__RRAimControlTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\input.cpp || cmake_object_order_depends_target_RRAimControlTests
+  CONFIG = Release
+  DEFINES = -DRR_AIM_CONTROL_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRAimControlTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRAimControlTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRAimControlTests.dir\
+  TARGET_PDB = RRAimControlTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRAimControlTests.dir
+
 
 # =============================================================================
 # Link build statements for EXECUTABLE target RRAimControlTests
@@ -1509,7 +1597,7 @@ build CMakeFiles\RRAimControlTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RR
 #############################################
 # Link the executable RRAimControlTests.exe
 
-build RRAimControlTests.exe: CXX_EXECUTABLE_LINKER__RRAimControlTests_Release CMakeFiles\RRAimControlTests.dir\tests\aim_control_tests.cpp.obj CMakeFiles\RRAimControlTests.dir\src\aim_control.cpp.obj CMakeFiles\RRAimControlTests.dir\src\hook_engine.cpp.obj
+build RRAimControlTests.exe: CXX_EXECUTABLE_LINKER__RRAimControlTests_Release CMakeFiles\RRAimControlTests.dir\tests\aim_control_tests.cpp.obj CMakeFiles\RRAimControlTests.dir\src\aim_control.cpp.obj CMakeFiles\RRAimControlTests.dir\src\hook_engine.cpp.obj CMakeFiles\RRAimControlTests.dir\src\input.cpp.obj
   CONFIG = Release
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
   LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
@@ -1667,6 +1755,16 @@ build CMakeFiles\RRNoclipSafetyTests.dir\src\noclip.cpp.obj: CXX_COMPILER__RRNoc
   TARGET_PDB = RRNoclipSafetyTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRNoclipSafetyTests.dir
 
+build CMakeFiles\RRNoclipSafetyTests.dir\src\input.cpp.obj: CXX_COMPILER__RRNoclipSafetyTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\input.cpp || cmake_object_order_depends_target_RRNoclipSafetyTests
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRNoclipSafetyTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRNoclipSafetyTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRNoclipSafetyTests.dir\
+  TARGET_PDB = RRNoclipSafetyTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRNoclipSafetyTests.dir
+
 
 # =============================================================================
 # Link build statements for EXECUTABLE target RRNoclipSafetyTests
@@ -1675,7 +1773,7 @@ build CMakeFiles\RRNoclipSafetyTests.dir\src\noclip.cpp.obj: CXX_COMPILER__RRNoc
 #############################################
 # Link the executable RRNoclipSafetyTests.exe
 
-build RRNoclipSafetyTests.exe: CXX_EXECUTABLE_LINKER__RRNoclipSafetyTests_Release CMakeFiles\RRNoclipSafetyTests.dir\tests\noclip_safety_tests.cpp.obj CMakeFiles\RRNoclipSafetyTests.dir\src\noclip.cpp.obj
+build RRNoclipSafetyTests.exe: CXX_EXECUTABLE_LINKER__RRNoclipSafetyTests_Release CMakeFiles\RRNoclipSafetyTests.dir\tests\noclip_safety_tests.cpp.obj CMakeFiles\RRNoclipSafetyTests.dir\src\noclip.cpp.obj CMakeFiles\RRNoclipSafetyTests.dir\src\input.cpp.obj
   CONFIG = Release
   FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
   LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
@@ -1858,6 +1956,77 @@ build RRWeaponEspTests.exe: CXX_EXECUTABLE_LINKER__RRWeaponEspTests_Release CMak
   TARGET_SUPPORT_DIR = CMakeFiles\RRWeaponEspTests.dir
 
 # =============================================================================
+# Object build statements for EXECUTABLE target RRWorldEspTests
+
+
+#############################################
+# Order-only phony target for RRWorldEspTests
+
+build cmake_object_order_depends_target_RRWorldEspTests: phony || .
+
+build CMakeFiles\RRWorldEspTests.dir\tests\world_esp_tests.cpp.obj: CXX_COMPILER__RRWorldEspTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\tests\world_esp_tests.cpp || cmake_object_order_depends_target_RRWorldEspTests
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRWorldEspTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRWorldEspTests.dir\tests
+  TARGET_COMPILE_PDB = CMakeFiles\RRWorldEspTests.dir\
+  TARGET_PDB = RRWorldEspTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRWorldEspTests.dir
+
+build CMakeFiles\RRWorldEspTests.dir\src\world_esp.cpp.obj: CXX_COMPILER__RRWorldEspTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\world_esp.cpp || cmake_object_order_depends_target_RRWorldEspTests
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRWorldEspTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRWorldEspTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRWorldEspTests.dir\
+  TARGET_PDB = RRWorldEspTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRWorldEspTests.dir
+
+build CMakeFiles\RRWorldEspTests.dir\src\stb_image_impl.cpp.obj: CXX_COMPILER__RRWorldEspTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp || cmake_object_order_depends_target_RRWorldEspTests
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRWorldEspTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRWorldEspTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRWorldEspTests.dir\
+  TARGET_PDB = RRWorldEspTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRWorldEspTests.dir
+
+build CMakeFiles\RRWorldEspTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RRWorldEspTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\hook_engine.cpp || cmake_object_order_depends_target_RRWorldEspTests
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRWorldEspTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRWorldEspTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRWorldEspTests.dir\
+  TARGET_PDB = RRWorldEspTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRWorldEspTests.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target RRWorldEspTests
+
+
+#############################################
+# Link the executable RRWorldEspTests.exe
+
+build RRWorldEspTests.exe: CXX_EXECUTABLE_LINKER__RRWorldEspTests_Release CMakeFiles\RRWorldEspTests.dir\tests\world_esp_tests.cpp.obj CMakeFiles\RRWorldEspTests.dir\src\world_esp.cpp.obj CMakeFiles\RRWorldEspTests.dir\src\stb_image_impl.cpp.obj CMakeFiles\RRWorldEspTests.dir\src\hook_engine.cpp.obj
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = user32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\RRWorldEspTests.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\RRWorldEspTests.dir\
+  TARGET_FILE = RRWorldEspTests.exe
+  TARGET_IMPLIB = RRWorldEspTests.lib
+  TARGET_PDB = RRWorldEspTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRWorldEspTests.dir
+
+# =============================================================================
 # Object build statements for EXECUTABLE target RRFrameSyncTests
 
 
@@ -1907,6 +2076,103 @@ build RRFrameSyncTests.exe: CXX_EXECUTABLE_LINKER__RRFrameSyncTests_Release CMak
   TARGET_IMPLIB = RRFrameSyncTests.lib
   TARGET_PDB = RRFrameSyncTests.pdb
   TARGET_SUPPORT_DIR = CMakeFiles\RRFrameSyncTests.dir
+
+# =============================================================================
+# Object build statements for EXECUTABLE target RRSkinChangerTests
+
+
+#############################################
+# Order-only phony target for RRSkinChangerTests
+
+build cmake_object_order_depends_target_RRSkinChangerTests: phony || .
+
+build CMakeFiles\RRSkinChangerTests.dir\tests\skin_changer_tests.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\tests\skin_changer_tests.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\tests
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+build CMakeFiles\RRSkinChangerTests.dir\src\skin_changer.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\skin_changer.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+build CMakeFiles\RRSkinChangerTests.dir\src\stb_image_impl.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\stb_image_impl.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+build CMakeFiles\RRSkinChangerTests.dir\src\settings.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\settings.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+build CMakeFiles\RRSkinChangerTests.dir\src\il2cpp.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\il2cpp.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+build CMakeFiles\RRSkinChangerTests.dir\src\hook_engine.cpp.obj: CXX_COMPILER__RRSkinChangerTests_unscanned_Release C$:\Users\space\Documents\lo\RobRunInternal\src\hook_engine.cpp || cmake_object_order_depends_target_RRSkinChangerTests
+  CONFIG = Release
+  DEFINES = -DRR_SETTINGS_TESTING
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MT /W4 /EHsc /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS
+  INCLUDES = -IC:\Users\space\Documents\lo\RobRunInternal\src
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  OBJECT_FILE_DIR = CMakeFiles\RRSkinChangerTests.dir\src
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target RRSkinChangerTests
+
+
+#############################################
+# Link the executable RRSkinChangerTests.exe
+
+build RRSkinChangerTests.exe: CXX_EXECUTABLE_LINKER__RRSkinChangerTests_Release CMakeFiles\RRSkinChangerTests.dir\tests\skin_changer_tests.cpp.obj CMakeFiles\RRSkinChangerTests.dir\src\skin_changer.cpp.obj CMakeFiles\RRSkinChangerTests.dir\src\stb_image_impl.cpp.obj CMakeFiles\RRSkinChangerTests.dir\src\settings.cpp.obj CMakeFiles\RRSkinChangerTests.dir\src\il2cpp.cpp.obj CMakeFiles\RRSkinChangerTests.dir\src\hook_engine.cpp.obj
+  CONFIG = Release
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = user32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\RRSkinChangerTests.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\RRSkinChangerTests.dir\
+  TARGET_FILE = RRSkinChangerTests.exe
+  TARGET_IMPLIB = RRSkinChangerTests.lib
+  TARGET_PDB = RRSkinChangerTests.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles\RRSkinChangerTests.dir
 
 
 #############################################
@@ -1983,6 +2249,8 @@ build RRSettingsTests: phony RRSettingsTests.exe
 
 build RRSilentAimTests: phony RRSilentAimTests.exe
 
+build RRSkinChangerTests: phony RRSkinChangerTests.exe
+
 build RRTargetVisibilityTests: phony RRTargetVisibilityTests.exe
 
 build RRTestRuntime: phony GameAssembly.dll
@@ -1990,6 +2258,8 @@ build RRTestRuntime: phony GameAssembly.dll
 build RRToolsTests: phony RRToolsTests.exe
 
 build RRWeaponEspTests: phony RRWeaponEspTests.exe
+
+build RRWorldEspTests: phony RRWorldEspTests.exe
 
 build RobRunInternal: phony RobRunInternal.dll
 
@@ -2003,7 +2273,7 @@ build RobRunLoader: phony RobRunLoader.exe
 #############################################
 # Folder: C:/Users/space/Documents/lo/RobRunInternal/build
 
-build all: phony RobRunInternal.dll RobRunLoader.exe RRLoaderTestPayload.dll RRCrashReportTests.exe RRLoaderIntegrationTests.exe GameAssembly.dll RRCoreTests.exe RREacGuardTests.exe RRRendererTests.exe RRFeatureTests.exe RRIdentityTests.exe RRPoseTests.exe pose_reflection\GameAssembly.dll RRPoseReflectionTests.exe RRESPGeometryTests.exe RRESPVisualTests.exe RRAimControlTests.exe RRSilentAimTests.exe RRTargetVisibilityTests.exe RRNoclipSafetyTests.exe RRToolsTests.exe RRSettingsTests.exe RRWeaponEspTests.exe RRFrameSyncTests.exe
+build all: phony RobRunInternal.dll RobRunLoader.exe RRLoaderTestPayload.dll RRCrashReportTests.exe RRLoaderIntegrationTests.exe GameAssembly.dll RRCoreTests.exe RREacGuardTests.exe RRRendererTests.exe RRFeatureTests.exe RRIdentityTests.exe RRPoseTests.exe pose_reflection\GameAssembly.dll RRPoseReflectionTests.exe RRESPGeometryTests.exe RRESPVisualTests.exe RRAimControlTests.exe RRSilentAimTests.exe RRTargetVisibilityTests.exe RRNoclipSafetyTests.exe RRToolsTests.exe RRSettingsTests.exe RRWeaponEspTests.exe RRWorldEspTests.exe RRFrameSyncTests.exe RRSkinChangerTests.exe
 
 # =============================================================================
 # Built-in targets

@@ -149,9 +149,9 @@ int main() {
     role = -1;
     Check(identity::ReadRole(character.ptr()) == -1 && identity::ReadRole(nullptr) == -1,
         "unknown and missing roles stay unknown");
-    Check(identity::IsCivilianRole(0) && identity::IsCivilianRole(1) && identity::IsCivilianRole(6) &&
+    Check(!identity::IsCivilianRole(0) && identity::IsCivilianRole(1) && identity::IsCivilianRole(6) &&
         !identity::IsCivilianRole(2) && !identity::IsCivilianRole(3) && !identity::IsCivilianRole(4) &&
         !identity::IsCivilianRole(5) && !identity::IsCivilianRole(-1),
-        "civilian filter includes only settler, citizen, and hubber roles");
+        "civilian filter excludes settlers (0) and covers citizen (1) and hubber (6)");
     std::printf("PASS: %d entity identity checks\n", checks);
 }

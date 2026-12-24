@@ -1682,6 +1682,15 @@ inline constexpr CatalogItemEntry kCargoCatalog[] = {
     {15128, 13188, 62, 69, 56, 42},
 };
 
+inline constexpr uint8_t kCargoRarity[] = {
+    5, 2, 4, 5, 2, 4, 5, 2, 4, 5, 4, 2, 4, 2, 4, 2,
+    4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 2, 5, 6, 5, 5, 5,
+    5, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 2, 4,
+    4, 4, 4, 5, 5, 5, 5, 5, 5, 2, 5, 5, 5, 5, 2, 2,
+    2, 2, 2, 2, 2, 4, 5, 2, 4, 5, 2, 4, 2, 4, 5, 2,
+    2, 2, 5, 6, 5,
+};
+
 inline constexpr CatalogNamedEntry kWorldNamedCatalog[] = {
     {0, 15141, 7491},
     {0, 7484, 7506},

@@ -152,9 +152,9 @@ bool PreparePhysicsMovement(PhysicsMovement& movement, const char*& reason) {
         !il2cpp::SafeRead<void*>(scene,offsets::field::PhysicsSceneModel_Scene,&implementation) || !implementation) {
         reason = "physics scene is not initialized"; return false;
     }
-    const auto* vehicleMethod = FindObjectMethod(character,"get_InVehicleModel",0);
-    const auto* containsMethod = FindObjectMethod(scene,"ContainsBody",1);
-    const auto* enabledMethod = FindObjectMethod(scene,"IsEnabled",1);
+    const auto* vehicleMethod = FindObjectMethod(character,RR_S("get_InVehicleModel").c_str(),0);
+    const auto* containsMethod = FindObjectMethod(scene,RR_S("ContainsBody").c_str(),1);
+    const auto* enabledMethod = FindObjectMethod(scene,RR_S("IsEnabled").c_str(),1);
     using GetObject = void* (*)(void*,const void*);
     using GetBool = bool (*)(void*,const void*);
     using BodyPredicate = bool (*)(void*,uint64_t,const void*);
@@ -235,7 +235,7 @@ void SetPrimitiveObjectValue(void* model, void* value) {
     const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
-        il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
+        il2cpp::GetInterfaceMethodSlot(model, RR_S("IPrimitiveModel").c_str(), 1, &setFn, &setMethod);
     }
     if (!setFn) return;
     using SetObjFn = void (*)(void*, void*, const void*);
@@ -247,7 +247,7 @@ void SetPrimitiveFloatValue(void* model, float value) {
     const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
-        il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
+        il2cpp::GetInterfaceMethodSlot(model, RR_S("IPrimitiveModel").c_str(), 1, &setFn, &setMethod);
     }
     if (!setFn) return;
     using SetFloatFn = void (*)(void*, float, const void*);
@@ -259,7 +259,7 @@ void SetPrimitiveBoolValue(void* model, bool value) {
     const il2cpp::MethodInfo* setMethod = FindObjectMethod(model, RR_S("set_Value"), 1);
     void* setFn = setMethod ? il2cpp::GetMethodPointer(setMethod) : nullptr;
     if (!setFn) {
-        il2cpp::GetInterfaceMethodSlot(model, "IPrimitiveModel", 1, &setFn, &setMethod);
+        il2cpp::GetInterfaceMethodSlot(model, RR_S("IPrimitiveModel").c_str(), 1, &setFn, &setMethod);
     }
     if (!setFn) return;
     using SetBoolFn = void (*)(void*, bool, const void*);
@@ -288,7 +288,7 @@ bool ReadReplicatedServerPosition(void* battleChar, Vec3& outPos) {
             offsets::field::BattleChar_ReplicatedTransform, &repTr) || !repTr) {
         return false;
     }
-    const auto* mGetPos = FindObjectMethod(repTr, "get_Position", 0);
+    const auto* mGetPos = FindObjectMethod(repTr, RR_S("get_Position").c_str(), 0);
     void* fn = il2cpp::GetMethodPointer(mGetPos);
     if (!fn) return false;
     // System.Numerics.Vector3 (12 bytes) uses x64 sret pointer in rcx.
@@ -314,7 +314,7 @@ bool QueryProlongedInteractionState(void* battleChar, bool& outActive, int32_t& 
             offsets::field::BattleChar_ProlongedInteraction, &prolonged) || !prolonged) {
         return false;
     }
-    const auto* mInAny = FindObjectMethod(prolonged, "get_IsInAnyProcess", 0);
+    const auto* mInAny = FindObjectMethod(prolonged, RR_S("get_IsInAnyProcess").c_str(), 0);
     void* fnInAny = il2cpp::GetMethodPointer(mInAny);
     if (!fnInAny) return false;
     using GetBoolFn = bool (*)(void*, const void*);
@@ -322,7 +322,7 @@ bool QueryProlongedInteractionState(void* battleChar, bool& outActive, int32_t& 
     if (!il2cpp::RunGuarded([&]() {
         outActive = reinterpret_cast<GetBoolFn>(fnInAny)(prolonged, mInAny);
         if (outActive) {
-            const auto* mEnt = FindObjectMethod(prolonged, "get_EntityId", 0);
+            const auto* mEnt = FindObjectMethod(prolonged, RR_S("get_EntityId").c_str(), 0);
             void* fnEnt = il2cpp::GetMethodPointer(mEnt);
             if (fnEnt) outEntityId = reinterpret_cast<GetIntFn>(fnEnt)(prolonged, mEnt);
         }
@@ -351,16 +351,16 @@ void* GetSprintDescription(bool enable) {
     const ULONGLONG now = GetTickCount64();
     if (lastAttemptMs != 0 && now - lastAttemptMs < 500) return nullptr;
     lastAttemptMs = now;
-    auto* cls = il2cpp::FindClass("Models.dll", "Models.References.Input", "SprintInputDescription");
+    auto* cls = il2cpp::FindClass(RR_S("Models.dll"), RR_S("Models.References.Input"), RR_S("SprintInputDescription"));
     if (!cls) return nullptr;
     using GetDescFn = void* (*)(const void*);
-    if (const auto* mEn = il2cpp::FindMethod(cls, "get_Enable", 0)) {
+    if (const auto* mEn = il2cpp::FindMethod(cls, RR_S("get_Enable"), 0)) {
         if (void* fn = il2cpp::GetMethodPointer(mEn)) {
             if (!il2cpp::RunGuarded([&]() { cachedEnable = reinterpret_cast<GetDescFn>(fn)(mEn); }))
                 cachedEnable = nullptr;
         }
     }
-    if (const auto* mDis = il2cpp::FindMethod(cls, "get_Disable", 0)) {
+    if (const auto* mDis = il2cpp::FindMethod(cls, RR_S("get_Disable"), 0)) {
         if (void* fn = il2cpp::GetMethodPointer(mDis)) {
             if (!il2cpp::RunGuarded([&]() { cachedDisable = reinterpret_cast<GetDescFn>(fn)(mDis); }))
                 cachedDisable = nullptr;
@@ -518,7 +518,7 @@ void SyncLocalLastPosition(const Vec3& pos) {
     if (!battleChar || !g_status.hasLocalPlayer) return;
     void* lastPos = nullptr;
     if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(battleChar) + offsets::field::BattleChar_LastPosition, &lastPos) &&
-        lastPos && FindObjectMethod(lastPos, "get_X", 0)) {
+        lastPos && FindObjectMethod(lastPos, RR_S("get_X").c_str(), 0)) {
         il2cpp::SafeWrite<Vec3>(lastPos, offsets::field::LastPosition_X, pos);
     }
 }
@@ -541,7 +541,7 @@ void StabilizeLocalGroundedState(const Vec3& pos) {
     // handlers, and target providers never treat the player as falling/airborne.
     void* groundModel = nullptr;
     if (il2cpp::SafeReadPtr(reinterpret_cast<const uint8_t*>(battleChar) + offsets::field::BattleChar_GroundModel, &groundModel) &&
-        groundModel && FindObjectMethod(groundModel, "get_GroundFound", 0)) {
+        groundModel && FindObjectMethod(groundModel, RR_S("get_GroundFound").c_str(), 0)) {
         uint8_t found = 0;
         if (!il2cpp::SafeRead<uint8_t>(groundModel, offsets::field::CharGround_Found, &found) || found == 0) {
             const Vec3 up{0.0f, 1.0f, 0.0f};
@@ -558,7 +558,7 @@ void StabilizeLocalGroundedState(const Vec3& pos) {
         }
     }
 
-    if (void* timeFallingModel = InvokeZeroArgGetter(battleChar, "get_TimeFalling")) {
+    if (void* timeFallingModel = InvokeZeroArgGetter(battleChar, RR_S("get_TimeFalling").c_str())) {
         SetPrimitiveFloatValue(timeFallingModel, 0.0f);
     }
 }
@@ -802,7 +802,7 @@ void Hook_StopActionsOnMoveTick(void* thisPtr, void* tick, const void* method) {
             const Vec3 pos = g_hasNoclipPos ? g_noclipPos : g_status.playerPos;
             SyncLocalLastPosition(pos);
             StabilizeLocalGroundedState(pos);
-            if (void* movIntent = InvokeZeroArgGetter(g_status.battleCharacter, "get_HasMovementIntention")) {
+            if (void* movIntent = InvokeZeroArgGetter(g_status.battleCharacter, RR_S("get_HasMovementIntention").c_str())) {
                 SetPrimitiveBoolValue(movIntent, false);
             }
             if (g_status.interactionActive && g_cfg.noclipServerSync && g_status.battleModel) {
@@ -1067,8 +1067,8 @@ void InstallNoclipFeatureHooks() {
                 reinterpret_cast<void**>(&oNeedUpdateCharacter));
         }
 
-        auto* predSimCls = il2cpp::FindClass("Client.dll", "ClientCore.Prediction", "PredictionSimulationModel");
-        const auto* mIsRecon = predSimCls ? il2cpp::FindMethod(predSimCls, "IsNeedReconciliation", 0) : nullptr;
+        auto* predSimCls = il2cpp::FindClass(RR_S("Client.dll"), RR_S("ClientCore.Prediction"), RR_S("PredictionSimulationModel"));
+        const auto* mIsRecon = predSimCls ? il2cpp::FindMethod(predSimCls, RR_S("IsNeedReconciliation"), 0) : nullptr;
         uintptr_t isReconTarget = mIsRecon && il2cpp::GetMethodPointer(mIsRecon)
             ? reinterpret_cast<uintptr_t>(il2cpp::GetMethodPointer(mIsRecon))
             : (gaBase + offsets::rva::PredictionSimulationModel_IsNeedRecon);
@@ -1252,7 +1252,7 @@ bool TeleportTo(const Vec3& pos) {
 void SetLocalSafeDoorUnlocked(bool unlocked) {
     if (!il2cpp::g_api.base || !g_status.locationSafeDoorModel) return;
     using fnSetBool = void (*)(void*, bool, const void*);
-    const auto* method = FindObjectMethod(g_status.locationSafeDoorModel, "set_IsUnlocked", 1);
+    const auto* method = FindObjectMethod(g_status.locationSafeDoorModel, RR_S("set_IsUnlocked").c_str(), 1);
     auto pSet = reinterpret_cast<fnSetBool>(il2cpp::GetMethodPointer(method));
     if (!pSet) {
         diagnostics::Log("Safe-door state failed: set_IsUnlocked method unavailable");

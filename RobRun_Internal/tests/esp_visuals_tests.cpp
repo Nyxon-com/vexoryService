@@ -256,5 +256,19 @@ int main() {
     cfg.espInventoryValue = false;
     Draw(c,cfg);
     Check(!HasText("$42,500"), "disabling espInventoryValue hides inventory value badge");
+
+    // Both WalkPreview (308x184+) and Appearance Preview (316x176) render sample $42,500 without clipping or dropping.
+    cfg = Config{};
+    cfg.espEnabled = true;
+    cfg.espInventoryValue = true;
+    cfg.espRoleTag = true;
+    cfg.espDistance = true;
+    cfg.espDeclutter = true;
+    calls.clear();
+    DrawPreview(30, 40, 308, 184, cfg);
+    Check(HasText("$42,500"), "walk preview shows sample $42,500 badge when espInventoryValue is enabled");
+    calls.clear();
+    DrawPreview(30, 40, 316, 176, cfg);
+    Check(HasText("$42,500"), "appearance preview shows sample $42,500 badge when espInventoryValue is enabled");
     std::printf("PASS: %d ESP visuals checks\n",checks);
 }

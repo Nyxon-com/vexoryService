@@ -899,10 +899,16 @@ HRESULT STDMETHODCALLTYPE Hook_Present(IDXGISwapChain* pSwapChain, UINT syncInte
                 // A window-message backend owns its events exclusively.
                 if (!oWndProc) menu::PollInput(g_hwnd.load());
 #ifndef RR_RENDERER_TESTING
-                const bool menuFocused = rr::g_cfg.menuOpen && menu::HasInputFocus(g_hwnd.load());
+                const HWND curHwnd = g_hwnd.load();
+                const bool menuFocused = rr::g_cfg.menuOpen && menu::HasInputFocus(curHwnd);
                 static bool pointerReleased = false;
                 if (menuFocused) {
-                    if (!pointerReleased) {
+                    RECT clip{};
+                    RECT client{};
+                    const bool clippedTight = curHwnd && GetClientRect(curHwnd, &client) && GetClipCursor(&clip) &&
+                        ((clip.right - clip.left) + 4 < (client.right - client.left) ||
+                         (clip.bottom - clip.top) + 4 < (client.bottom - client.top));
+                    if (!pointerReleased || clippedTight) {
                         // The software pointer covers a hidden native cursor without
                         // changing the thread's ShowCursor counter or another app's clip.
                         ClipCursor(nullptr);

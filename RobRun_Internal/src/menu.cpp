@@ -58,6 +58,8 @@ float g_dragOffsetX = 0.0f, g_dragOffsetY = 0.0f;
 int g_page = 0, g_subpage = 0, g_profile = 0, g_focus = -1;
 std::array<int, 9> g_pageSubpages{};
 std::array<int, 4> g_skinPages{};
+bool g_cargoFilterOpen = false;
+int g_cargoFilterPage = 0;
 int* g_keyCapture = nullptr;
 bool g_keyCaptureMouseRejected = false;
 float* g_slider = nullptr;
@@ -71,11 +73,13 @@ POINT g_lastPointer{};
 enum class Kind {
     Navigation, Subpage, Close, Toggle, Slider, Choice, Bind, Profile,
     Save, Load, Reset, SaveAnchor, ReturnAnchor, SyncServer, SafeDoor, Unload, EspStyle,
-    SkinSelect, SkinPage, SkinClearSlot, SkinResetAll
+    SkinSelect, SkinPage, SkinClearSlot, SkinResetAll,
+    CargoFilterOpen, CargoFilterClose, CargoFilterToggleItem,
+    CargoFilterAll, CargoFilterNone, CargoFilterRarity, CargoFilterPage
 };
 struct Bounds { float x, y, w, h; };
 struct Zone { Bounds bounds{}; Kind kind{}; void* value = nullptr; int argument = 0; float low = 0.0f, high = 1.0f; };
-std::array<Zone, 96> g_zones{};
+std::array<Zone, 128> g_zones{};
 size_t g_zoneCount = 0;
 
 float SmoothStep(float value) {
@@ -95,7 +99,7 @@ struct WidgetMotion {
     float hover = 0;
     float selected = 0;
 };
-std::array<WidgetMotion, 96> g_motion{};
+std::array<WidgetMotion, 128> g_motion{};
 
 // Widget motion follows the order of the hit regions. Reset on page change.
 WidgetMotion Animate(const void* key, bool hovered, bool selected = false) {
@@ -544,11 +548,16 @@ void WalkPreview(float x, float width) {
     if (g_cfg.espHealthBar) {
         Dot(legendX + 3, row + 48, 3, appearance::Hsv(115, 0.64f, IsLightTheme() ? 0.48f : 0.91f));
         Text(legendX + 12, row + 40, RR_S("Health"), Muted(), 0.75f);
-        legendX += 64;
+        legendX += 58;
     }
     if (g_cfg.espArmorBar) {
         Dot(legendX + 3, row + 48, 3, IsLightTheme() ? Color(43, 122, 171) : Color(106, 192, 246));
         Text(legendX + 12, row + 40, RR_S("Armor"), Muted(), 0.75f);
+        legendX += 54;
+    }
+    if (g_cfg.espInventoryValue) {
+        Dot(legendX + 3, row + 48, 3, appearance::Rgb(92, 220, 152, 250));
+        Text(legendX + 12, row + 40, RR_S("Value"), Muted(), 0.75f);
     }
     char time[32]{};
     std::snprintf(time, sizeof(time), "%.2f / 1.60 s", g_walkCycle * kWalkPeriodMs / 1000.0f);
@@ -645,7 +654,152 @@ void TracePage() {
         : "Enable Animate to draw live bullet trails.");
 }
 
+void CargoFilterView() {
+    const size_t totalCargos = world_esp::GetCargoCatalogCount();
+    const size_t selectedCount = world_esp::CountSelectedCargoFilters(g_cfg);
+
+    Card(kLeft, 124.0f, kContentWidth, 436.0f, RR_S("Cargo filter"));
+
+    // Header actions
+    Button(kContentRight - 96.0f, 130.0f, 82.0f, RR_S("Back"), Kind::CargoFilterClose, true, 0, 26.0f);
+    Button(kContentRight - 166.0f, 130.0f, 62.0f, RR_S("All"), Kind::CargoFilterAll, false, 1, 26.0f);
+    Button(kContentRight - 236.0f, 130.0f, 62.0f, RR_S("None"), Kind::CargoFilterNone, false, 0, 26.0f);
+
+    char countMsg[64]{};
+    std::snprintf(countMsg, sizeof(countMsg), "%zu / %zu active", selectedCount, totalCargos);
+    RightStrong(kContentRight - 248.0f, 136.0f, countMsg,
+        selectedCount > 0 ? Accent() : Color(235, 110, 110), 0.78f);
+
+    // Filter toolbar: Event spawns pill + rarity quick-toggle pills + pagination
+    float px = kLeft + 14.0f;
+    {
+        const Bounds evArea{px, 172.0f, 114.0f, 26.0f};
+        const bool on = g_cfg.espCargoShowEventSpawns;
+        const auto m = Animate(&g_cfg.espCargoShowEventSpawns, Hover(evArea), on);
+        Rect(evArea.x, evArea.y, evArea.w, evArea.h,
+            on ? Accent(28) : appearance::BlendOver(Accent(static_cast<int>(18 * m.hover)), Field()), 6.0f);
+        Outline(evArea.x, evArea.y, evArea.w, evArea.h, on ? Accent(195) : Border(140), 6.0f);
+        const float cbX = evArea.x + 7.0f, cbY = evArea.y + 6.0f;
+        Rect(cbX, cbY, 14.0f, 14.0f, on ? Accent() : Field(), 3.0f);
+        Outline(cbX, cbY, 14.0f, 14.0f, on ? Accent() : Border(155), 3.0f);
+        if (on) Icon(MenuIcons::Check, cbX + 7.0f, cbY + 7.0f, 11.0f, OnAccent(Accent(), CardColor()));
+        Text(evArea.x + 26.0f, evArea.y + 5.5f, RR_S("Events").c_str(), on ? TextColor() : Muted(), 0.74f);
+        Add(evArea, Kind::Toggle, &g_cfg.espCargoShowEventSpawns);
+        px += evArea.w + 8.0f;
+    }
+
+    for (uint8_t rarity = 0; rarity <= 6; ++rarity) {
+        bool exists = false;
+        for (size_t i = 0; i < totalCargos; ++i) {
+            if (world_esp::GetCargoCatalogRarity(i) == rarity) { exists = true; break; }
+        }
+        if (!exists) continue;
+
+        const char* rName = world_esp::CargoRarityName(rarity);
+        const uint32_t rCol = world_esp::CargoRarityColorRgba(rarity);
+        const float pw = (std::max)(66.0f, renderer::MeasureTextWidth(rName, 0.72f) + 22.0f);
+        if (px + pw > kContentRight - 140.0f) break;
+
+        const Bounds rArea{px, 172.0f, pw, 26.0f};
+        const bool allOn = world_esp::HasAllRarityCargoSelected(g_cfg, rarity);
+        const auto m = Animate(reinterpret_cast<const void*>(0xCF00ULL + rarity), Hover(rArea), allOn);
+        Rect(rArea.x, rArea.y, rArea.w, rArea.h,
+            allOn ? appearance::WithAlpha(rCol, 38) : appearance::BlendOver(Accent(static_cast<int>(16 * m.hover)), Field()), 6.0f);
+        Outline(rArea.x, rArea.y, rArea.w, rArea.h,
+            appearance::WithAlpha(rCol, allOn ? 210 : (m.hover > 0.05f ? 150 : 85)), 6.0f);
+        Rect(rArea.x + 7.0f, rArea.y + 9.0f, 7.0f, 8.0f, appearance::WithAlpha(rCol, Opacity()), 2.0f);
+        Text(rArea.x + 18.0f, rArea.y + 5.5f, rName,
+            allOn ? TextColor() : Muted(), 0.72f);
+        Add(rArea, Kind::CargoFilterRarity, nullptr, static_cast<int>(rarity));
+        px += pw + 6.0f;
+    }
+
+    constexpr int kCols = 3;
+    constexpr int kRows = 5;
+    constexpr int kPerPage = kCols * kRows;
+    const int pageCount = (std::max)(1, static_cast<int>((totalCargos + kPerPage - 1) / kPerPage));
+    g_cargoFilterPage = std::clamp(g_cargoFilterPage, 0, pageCount - 1);
+
+    Button(kContentRight - 40.0f, 172.0f, 26.0f, ">", Kind::CargoFilterPage, false, 1, 26.0f);
+    Button(kContentRight - 134.0f, 172.0f, 26.0f, "<", Kind::CargoFilterPage, false, -1, 26.0f);
+    char pageMsg[24]{};
+    std::snprintf(pageMsg, sizeof(pageMsg), "%d / %d", g_cargoFilterPage + 1, pageCount);
+    const float pmW = renderer::MeasureTextWidth(pageMsg, 0.76f);
+    StrongText(kContentRight - 108.0f + (68.0f - pmW) * 0.5f, 177.5f, pageMsg, TextColor(), 0.76f);
+
+    const int startIdx = g_cargoFilterPage * kPerPage;
+    const int endIdx = (std::min)(static_cast<int>(totalCargos), startIdx + kPerPage);
+    constexpr float kGridX = kLeft + 14.0f;
+    constexpr float kGridY = 208.0f;
+    constexpr float kGapX = 8.0f;
+    constexpr float kGapY = 7.0f;
+    constexpr float kTileW = (kContentWidth - 28.0f - kGapX * (kCols - 1)) / static_cast<float>(kCols);
+    constexpr float kTileH = 58.0f;
+
+    // Pass 1: containers, rarity accents, names, rarity labels, checkboxes
+    for (int slot = 0; slot < (endIdx - startIdx); ++slot) {
+        const size_t itemIdx = static_cast<size_t>(startIdx + slot);
+        const int col = slot % kCols;
+        const int row = slot / kCols;
+        const float tx = kGridX + static_cast<float>(col) * (kTileW + kGapX);
+        const float ty = kGridY + static_cast<float>(row) * (kTileH + kGapY);
+        const Bounds area{tx, ty, kTileW, kTileH};
+        const bool selected = world_esp::IsCargoCatalogSelected(g_cfg, itemIdx);
+        const uint8_t rarity = world_esp::GetCargoCatalogRarity(itemIdx);
+        const uint32_t rCol = world_esp::CargoRarityColorRgba(rarity);
+        const bool hov = Hover(area);
+
+        RectGradV(tx, ty, kTileW, kTileH,
+            selected ? Accent(30) : (hov ? Accent(16) : Field()),
+            selected ? Accent(12) : Field(), 6.0f);
+        Outline(tx, ty, kTileW, kTileH,
+            appearance::WithAlpha(rCol, selected ? 205 : (hov ? 150 : 75)), 6.0f, selected ? 1.25f : 1.0f);
+        Rect(tx + 3.0f, ty + 8.0f, 3.0f, kTileH - 16.0f, appearance::WithAlpha(rCol, Opacity()), 1.5f);
+        Rect(tx + 9.0f, ty + 8.0f, 42.0f, 42.0f, Color(14, 16, 24, Opacity(175)), 5.0f);
+
+        Wrapped(tx + 57.0f, ty + 7.0f, kTileW - 86.0f, world_esp::GetCargoCatalogName(itemIdx),
+            selected ? TextColor() : Muted(), 0.69f);
+        Text(tx + 57.0f, ty + kTileH - 16.0f, world_esp::CargoRarityName(rarity),
+            appearance::WithAlpha(rCol, Opacity(235)), 0.63f);
+
+        const float cbX = tx + kTileW - 22.0f, cbY = ty + 21.0f;
+        Rect(cbX, cbY, 15.0f, 15.0f, selected ? Accent() : Side(), 3.5f);
+        Outline(cbX, cbY, 15.0f, 15.0f, selected ? Accent() : Border(140), 3.5f);
+        if (selected) Icon(MenuIcons::Check, cbX + 7.5f, cbY + 7.5f, 11.0f, OnAccent(Accent(), CardColor()));
+
+        Add(area, Kind::CargoFilterToggleItem, nullptr, static_cast<int>(itemIdx));
+    }
+
+    // Pass 2: cargo sprite atlas thumbnails
+    for (int slot = 0; slot < (endIdx - startIdx); ++slot) {
+        const size_t itemIdx = static_cast<size_t>(startIdx + slot);
+        const int col = slot % kCols;
+        const int row = slot / kCols;
+        const float tx = kGridX + static_cast<float>(col) * (kTileW + kGapX);
+        const float ty = kGridY + static_cast<float>(row) * (kTileH + kGapY);
+        world_esp::DrawCargoIconByIndex(itemIdx, tx + 11.0f, ty + 10.0f, 38.0f, 38.0f);
+    }
+
+    if (totalCargos > 0) {
+        char rangeMsg[64]{};
+        std::snprintf(rangeMsg, sizeof(rangeMsg), "Showing %d-%d of %zu cargos", startIdx + 1, endIdx, totalCargos);
+        Text(kLeft + 16.0f, 536.0f, rangeMsg, Muted(), 0.72f);
+        RightStrong(kContentRight - 16.0f, 536.0f, RR_S("Click rarity chips or cards to toggle").c_str(), Muted(), 0.70f);
+    }
+
+    char summaryMsg[112]{};
+    std::snprintf(summaryMsg, sizeof(summaryMsg),
+        "%zu of %zu cargo types active  |  Event spawns: %s  (persisted in profile).",
+        selectedCount, totalCargos, g_cfg.espCargoShowEventSpawns ? "Shown" : "Hidden");
+    Banner(RR_S("Cargo visibility filter"), summaryMsg);
+}
+
 void WorldEspPage() {
+    if (g_cargoFilterOpen) {
+        CargoFilterView();
+        return;
+    }
+
     constexpr float cw = kCardWidth - 20.0f;
     Card(kLeft, 124.0f, kCardWidth, 436.0f, RR_S("Items & Cargo"));
     Card(kRight, 124.0f, kCardWidth, 436.0f, RR_S("Base Value & Stats"));
@@ -656,8 +810,13 @@ void WorldEspPage() {
     Toggle(kLeft + 10.0f, 322.0f, cw, RR_S("World cargo ESP"), g_cfg.espCargo);
     Toggle(kLeft + 10.0f, 360.0f, cw, RR_S("Cargo icon images"), g_cfg.espCargoIcons);
     Slider(kLeft + 10.0f, 410.0f, cw, RR_S("World ESP range"), g_cfg.espWorldMaxDistance, 50.0f, kEspDistanceLimitM, RR_S(" m"), 0);
-    Wrapped(kLeft + 20.0f, 482.0f, cw - 20.0f,
-        RR_S("Displays dropped bags, static spawns, random loot, and world/event cargo with thumbnails and values."), Muted(), 0.74f);
+
+    char filterBtn[64]{};
+    std::snprintf(filterBtn, sizeof(filterBtn), "Cargo filter (%zu / %zu)",
+        world_esp::CountSelectedCargoFilters(g_cfg), world_esp::GetCargoCatalogCount());
+    Button(kLeft + 20.0f, 468.0f, cw - 20.0f, filterBtn, Kind::CargoFilterOpen, false, 0, 32.0f);
+    Wrapped(kLeft + 20.0f, 510.0f, cw - 20.0f,
+        RR_S("Displays world loot, rarity-colored cargo & custom filter selection."), Muted(), 0.72f);
 
     Toggle(kRight + 10.0f, 174.0f, cw, RR_S("Base value ESP"), g_cfg.espBases);
     Toggle(kRight + 10.0f, 212.0f, cw, RR_S("Hide empty plots"), g_cfg.espBasesHideEmpty);
@@ -1331,21 +1490,26 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
             g_page = zone.argument;
             g_subpage = g_pageSubpages[static_cast<size_t>(g_page)];
             if (g_page == 7) g_subpage = std::clamp(g_cfg.characterModel, 0, models::kSelectionCount - 1);
+            g_cargoFilterOpen = false;
             g_focus = -1;
             g_zoneCount = 0;
             break;
         case Kind::EspStyle:
             g_pageSubpages[static_cast<size_t>(g_page)] = g_subpage;
-            g_page = 3; g_subpage = 1; g_pageSubpages[3] = 1; g_focus = -1;
+            g_page = 3; g_subpage = 1; g_pageSubpages[3] = 1;
+            g_cargoFilterOpen = false;
+            g_focus = -1;
             g_zoneCount = 0;
             break;
         case Kind::Subpage:
             g_subpage = zone.argument; g_pageSubpages[static_cast<size_t>(g_page)] = g_subpage; g_focus = -1;
+            g_cargoFilterOpen = false;
             g_zoneCount = 0;
             // The Models page tabs are the live model selector.
             if (g_page == 7) g_cfg.characterModel = std::clamp(g_subpage, 0, models::kSelectionCount - 1);
             break;
         case Kind::Close:
+            g_cargoFilterOpen = false;
             g_cfg.menuOpen = false;
             CancelCapture(window);
             break;
@@ -1420,6 +1584,40 @@ void Activate(const Zone& zone, HWND window, float pixelX, int direction = 1) {
             g_cfg.skinBagIndex = -1;
             skinchanger::NotifySelectionChanged();
             break;
+        case Kind::CargoFilterOpen:
+            g_cargoFilterOpen = true;
+            g_focus = -1;
+            g_zoneCount = 0;
+            break;
+        case Kind::CargoFilterClose:
+            g_cargoFilterOpen = false;
+            g_focus = -1;
+            g_zoneCount = 0;
+            break;
+        case Kind::CargoFilterToggleItem:
+            if (zone.argument >= 0) {
+                const size_t idx = static_cast<size_t>(zone.argument);
+                const bool cur = world_esp::IsCargoCatalogSelected(g_cfg, idx);
+                world_esp::SetCargoCatalogSelected(g_cfg, idx, !cur);
+            }
+            break;
+        case Kind::CargoFilterAll:
+            world_esp::SetAllCargoFilters(g_cfg, true);
+            break;
+        case Kind::CargoFilterNone:
+            world_esp::SetAllCargoFilters(g_cfg, false);
+            break;
+        case Kind::CargoFilterRarity:
+            if (zone.argument >= 0 && zone.argument <= 6) {
+                world_esp::ToggleRarityCargoFilters(g_cfg, static_cast<uint8_t>(zone.argument));
+            }
+            break;
+        case Kind::CargoFilterPage: {
+            const int total = static_cast<int>(world_esp::GetCargoCatalogCount());
+            const int pageCount = (std::max)(1, (total + 14) / 15);
+            g_cargoFilterPage = (g_cargoFilterPage + zone.argument + pageCount) % pageCount;
+            break;
+        }
     }
 }
 
@@ -1721,6 +1919,15 @@ bool HandleWindowMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         static_cast<float>((std::max)(1L, client.bottom - client.top));
     g_hoverX = (px - g_x) / g_scale;
     g_hoverY = (py - g_y) / g_scale;
+    if (message == WM_MOUSEWHEEL && g_page == 1 && g_subpage == 2 && g_cargoFilterOpen &&
+        In(g_hoverX, g_hoverY, {kLeft, 124.0f, kContentWidth, 436.0f})) {
+        const int wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+        const int total = static_cast<int>(world_esp::GetCargoCatalogCount());
+        const int pageCount = (std::max)(1, (total + 14) / 15);
+        if (wheelDelta < 0) g_cargoFilterPage = (g_cargoFilterPage + 1) % pageCount;
+        else if (wheelDelta > 0) g_cargoFilterPage = (g_cargoFilterPage + pageCount - 1) % pageCount;
+        return true;
+    }
     if (message == WM_MOUSEWHEEL && g_page == 8 && In(g_hoverX, g_hoverY, {kLeft, 130.0f, 480.0f, 430.0f})) {
         const int wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
         const size_t catIdx = static_cast<size_t>(std::clamp(g_subpage, 0, 3));

@@ -29,4 +29,7 @@ bool IsThreadShiftDown();
 // Clears cached input snapshot state (useful when resetting tests or detaching).
 void Reset();
 
+// Test-only override for the dynamic async fallback query.
+void SetAsyncQueryForTest(SHORT(WINAPI* fn)(int));
+
 } // namespace rr::input

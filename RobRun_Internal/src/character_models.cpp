@@ -193,11 +193,11 @@ T ExportFn(const char* name) {
 }
 
 Il2CppClass* UnityClass(const char* name) {
-    return il2cpp::FindClass("UnityEngine.CoreModule.dll", "UnityEngine", name);
+    return il2cpp::FindClass(RR_S("UnityEngine.CoreModule.dll"), RR_S("UnityEngine"), name);
 }
 
 Il2CppClass* SystemClass(const char* name) {
-    return il2cpp::FindClass("mscorlib.dll", "System", name);
+    return il2cpp::FindClass(RR_S("mscorlib.dll"), RR_S("System"), name);
 }
 
 char g_missingMethod[96] = {};
@@ -333,43 +333,43 @@ bool ResolveRuntime() {
     r.byteArray = r.arrayClassGet(r.byteClass, 1);
     if (!r.vector3Array || !r.vector2Array || !r.intArray || !r.byteArray) return ResolveFail("array classes");
 
-    r.goCtor = FindExact(r.gameObjectClass, ".ctor", 1, {r.stringClass});
-    r.goAddComponent = FindExact(r.gameObjectClass, "AddComponent", 1, {r.systemTypeClass});
-    r.goGetTransform = FindExact(r.gameObjectClass, "get_transform", 0, {});
-    r.goSetActive = FindExact(r.gameObjectClass, "SetActive", 1, {r.booleanClass});
-    r.trSetPosition = FindExact(r.transformClass, "set_position", 1, {r.vector3Class});
-    r.trSetRotation = FindExact(r.transformClass, "set_rotation", 1, {r.quaternionClass});
-    r.trSetLocalScale = FindExact(r.transformClass, "set_localScale", 1, {r.vector3Class});
-    r.trGetRotation = FindExact(r.transformClass, "get_rotation", 0, {});
-    r.meshCtor = FindExact(r.meshClass, ".ctor", 0, {});
-    r.meshSetVertices = FindExact(r.meshClass, "set_vertices", 1, {r.vector3Array});
-    r.meshSetNormals = FindExact(r.meshClass, "set_normals", 1, {r.vector3Array});
-    r.meshSetUv = FindExact(r.meshClass, "set_uv", 1, {r.vector2Array});
-    r.meshSetTriangles = FindExact(r.meshClass, "set_triangles", 1, {r.intArray});
-    r.meshRecalcBounds = FindExact(r.meshClass, "RecalculateBounds", 0, {});
-    r.meshSetIndexFormat = FindExact(r.meshClass, "set_indexFormat", 1, {r.indexFormatClass});
-    r.filterSetSharedMesh = FindExact(r.meshFilterClass, "set_sharedMesh", 1, {r.meshClass});
-    r.rendererSetSharedMaterial = FindExact(r.rendererClass, "set_sharedMaterial", 1, {r.materialClass});
-    r.rendererGetSharedMaterial = FindExact(r.rendererClass, "get_sharedMaterial", 0, {});
-    r.rendererSetForceRenderingOff = FindExact(r.rendererClass, "set_forceRenderingOff", 1, {r.booleanClass});
-    r.materialCtor = FindExact(r.materialClass, ".ctor", 1, {r.shaderClass});
-    r.materialHasProperty = FindExact(r.materialClass, "HasProperty", 1, {r.stringClass});
-    r.materialSetTexture = FindExact(r.materialClass, "SetTexture", 2, {r.stringClass, r.textureClass});
-    r.materialSetColor = FindExact(r.materialClass, "SetColor", 2, {r.stringClass, r.colorClass});
-    r.materialSetFloat = FindExact(r.materialClass, RR_S("SetFloat"), 2, {r.stringClass, r.singleClass});
-    r.materialGetShader = FindExact(r.materialClass, RR_S("get_shader"), 0, {});
-    r.shaderFind = FindExact(r.shaderClass, "Find", 1, {r.stringClass});
+    r.goCtor = FindExact(r.gameObjectClass, RR_S(".ctor").c_str(), 1, {r.stringClass});
+    r.goAddComponent = FindExact(r.gameObjectClass, RR_S("AddComponent").c_str(), 1, {r.systemTypeClass});
+    r.goGetTransform = FindExact(r.gameObjectClass, RR_S("get_transform").c_str(), 0, {});
+    r.goSetActive = FindExact(r.gameObjectClass, RR_S("SetActive").c_str(), 1, {r.booleanClass});
+    r.trSetPosition = FindExact(r.transformClass, RR_S("set_position").c_str(), 1, {r.vector3Class});
+    r.trSetRotation = FindExact(r.transformClass, RR_S("set_rotation").c_str(), 1, {r.quaternionClass});
+    r.trSetLocalScale = FindExact(r.transformClass, RR_S("set_localScale").c_str(), 1, {r.vector3Class});
+    r.trGetRotation = FindExact(r.transformClass, RR_S("get_rotation").c_str(), 0, {});
+    r.meshCtor = FindExact(r.meshClass, RR_S(".ctor").c_str(), 0, {});
+    r.meshSetVertices = FindExact(r.meshClass, RR_S("set_vertices").c_str(), 1, {r.vector3Array});
+    r.meshSetNormals = FindExact(r.meshClass, RR_S("set_normals").c_str(), 1, {r.vector3Array});
+    r.meshSetUv = FindExact(r.meshClass, RR_S("set_uv").c_str(), 1, {r.vector2Array});
+    r.meshSetTriangles = FindExact(r.meshClass, RR_S("set_triangles").c_str(), 1, {r.intArray});
+    r.meshRecalcBounds = FindExact(r.meshClass, RR_S("RecalculateBounds").c_str(), 0, {});
+    r.meshSetIndexFormat = FindExact(r.meshClass, RR_S("set_indexFormat").c_str(), 1, {r.indexFormatClass});
+    r.filterSetSharedMesh = FindExact(r.meshFilterClass, RR_S("set_sharedMesh").c_str(), 1, {r.meshClass});
+    r.rendererSetSharedMaterial = FindExact(r.rendererClass, RR_S("set_sharedMaterial").c_str(), 1, {r.materialClass});
+    r.rendererGetSharedMaterial = FindExact(r.rendererClass, RR_S("get_sharedMaterial").c_str(), 0, {});
+    r.rendererSetForceRenderingOff = FindExact(r.rendererClass, RR_S("set_forceRenderingOff").c_str(), 1, {r.booleanClass});
+    r.materialCtor = FindExact(r.materialClass, RR_S(".ctor").c_str(), 1, {r.shaderClass});
+    r.materialHasProperty = FindExact(r.materialClass, RR_S("HasProperty").c_str(), 1, {r.stringClass});
+    r.materialSetTexture = FindExact(r.materialClass, RR_S("SetTexture").c_str(), 2, {r.stringClass, r.textureClass});
+    r.materialSetColor = FindExact(r.materialClass, RR_S("SetColor").c_str(), 2, {r.stringClass, r.colorClass});
+    r.materialSetFloat = FindExact(r.materialClass, RR_S("SetFloat").c_str(), 2, {r.stringClass, r.singleClass});
+    r.materialGetShader = FindExact(r.materialClass, RR_S("get_shader").c_str(), 0, {});
+    r.shaderFind = FindExact(r.shaderClass, RR_S("Find").c_str(), 1, {r.stringClass});
     // LoadImage comes from UnityEngine.ImageConversionModule, which the shipped
     // metadata does not include (only EncodeToJPG survived stripping). The
     // baked JPEG bytes are decoded with stb_image and uploaded as raw RGBA32.
-    r.texture2dCtor = FindExact(r.texture2dClass, ".ctor", 4, {r.int32Class, r.int32Class, r.textureFormatClass, r.booleanClass});
-    r.textureLoadRaw = FindExact(r.texture2dClass, "LoadRawTextureData", 1, {r.byteArray});
-    r.textureApply = FindExact(r.texture2dClass, "Apply", 2, {r.booleanClass, r.booleanClass});
+    r.texture2dCtor = FindExact(r.texture2dClass, RR_S(".ctor").c_str(), 4, {r.int32Class, r.int32Class, r.textureFormatClass, r.booleanClass});
+    r.textureLoadRaw = FindExact(r.texture2dClass, RR_S("LoadRawTextureData").c_str(), 1, {r.byteArray});
+    r.textureApply = FindExact(r.texture2dClass, RR_S("Apply").c_str(), 2, {r.booleanClass, r.booleanClass});
     // Declared on UnityEngine.Texture (base of Texture2D). Explicit Bilinear + Repeat.
-    r.textureSetFilterMode = FindExact(r.textureClass, "set_filterMode", 1, {r.filterModeClass});
-    r.textureSetWrapMode = FindExact(r.textureClass, "set_wrapMode", 1, {r.textureWrapModeClass});
-    r.objectDestroy = FindExact(r.unityObjectClass, "Destroy", 1, {r.unityObjectClass});
-    r.objectDontDestroy = FindExact(r.unityObjectClass, "DontDestroyOnLoad", 1, {r.unityObjectClass});
+    r.textureSetFilterMode = FindExact(r.textureClass, RR_S("set_filterMode").c_str(), 1, {r.filterModeClass});
+    r.textureSetWrapMode = FindExact(r.textureClass, RR_S("set_wrapMode").c_str(), 1, {r.textureWrapModeClass});
+    r.objectDestroy = FindExact(r.unityObjectClass, RR_S("Destroy").c_str(), 1, {r.unityObjectClass});
+    r.objectDontDestroy = FindExact(r.unityObjectClass, RR_S("DontDestroyOnLoad").c_str(), 1, {r.unityObjectClass});
 
     const MethodInfo* required[] = {
         r.goCtor, r.goAddComponent, r.goGetTransform, r.goSetActive, r.trSetPosition,

@@ -236,10 +236,28 @@ FrameStats Draw(std::span<const Character> characters, Rect view, const Config& 
             if (*valText) {
                 const float width = renderer::MeasureTextWidth(valText,scale);
                 Rect r{center - width * 0.5f - 4,0,width + 8,textHeight + 5};
-                if (Place(r,nextTopY - r.h - 5,view,used,usedCount,cfg.espDeclutter)) {
+                bool placed = Place(r,nextTopY - r.h - 5,view,used,usedCount,cfg.espDeclutter);
+                if (!placed) {
+                    const float sideY = (std::max)(view.y + 2.0f, nextTopY - 2.0f);
+                    const std::array<std::pair<float,float>,3> fallbacks{{
+                        {c.boxRight + 6.0f, sideY},
+                        {c.boxLeft - r.w - 6.0f, sideY},
+                        {center - width * 0.5f - 4.0f, c.boxBottom + 28.0f}
+                    }};
+                    for (const auto& [fx, fy] : fallbacks) {
+                        Rect cand{fx, 0, width + 8, textHeight + 5};
+                        if (Place(cand, fy, view, used, usedCount, cfg.espDeclutter)) {
+                            r = cand;
+                            placed = true;
+                            break;
+                        }
+                    }
+                }
+                if (placed) {
                     const uint32_t valueColor = appearance::Rgb(92,220,152,250);
                     Fill(r,view,background); Fill({r.x,r.y + 2,1.5f,r.h - 4},view,valueColor);
                     Text(r.x + 4,r.y + 2,valueColor,valText,scale,cfg); used[usedCount++] = r; ++stats.labels;
+                    nextTopY = (std::min)(nextTopY, r.y + 2);
                 } else ++stats.collisionSuppressed;
             }
         }
@@ -396,9 +414,10 @@ FrameStats DrawFrame(std::span<const Character> characters, int viewportWidth, i
 void DrawPreview(float x, float y, float width, float height, const Config& config, float walkCycle) {
     if (!Finite(x) || !Finite(y) || !Finite(width) || !Finite(height) || width < 16 || height < 16) return;
     const Rect view{x + 3,y + 3,width - 6,height - 6};
-    const float reserved = height >= 110.0f ? 60.0f : 30.0f;
+    const bool tall = height >= 140.0f;
+    const float reserved = tall ? 82.0f : (height >= 110.0f ? 60.0f : 30.0f);
     const float bodyHeight = (std::min)(width * 1.6f, (std::max)(8.0f, height - reserved));
-    const float top = y + (height - bodyHeight) * 0.46f;
+    const float top = y + (tall ? (std::max)(48.0f, (height - bodyHeight) * 0.56f) : (height - bodyHeight) * 0.46f);
     const Character sample = Sample(x + width * 0.5f, top, bodyHeight,
         Finite(walkCycle) ? std::fmod(walkCycle, 1.0f) : 0.0f);
     DrawMannequin(sample, bodyHeight);

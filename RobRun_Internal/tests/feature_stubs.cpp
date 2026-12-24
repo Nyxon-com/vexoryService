@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "eac_guard.h"
+#include <cstdio>
 #include <cstring>
 #include <array>
 
@@ -13,9 +14,16 @@ size_t lineCount = 0;
 std::array<float, 4> lastOutline{};
 uint32_t lastOutlineColor = 0;
 bool hasOutline = false;
+std::array<std::array<char, 96>, 512> drawnTexts{};
+size_t drawnTextCount = 0;
+void RecordText(const char* text) {
+    if (!text || !*text || drawnTextCount >= drawnTexts.size()) return;
+    std::snprintf(drawnTexts[drawnTextCount].data(), drawnTexts[drawnTextCount].size(), "%s", text);
+    ++drawnTextCount;
+}
 }
 
-extern "C" void RRTestResetDrawCalls() { drawCalls = 0; lineCount = 0; hasOutline = false; }
+extern "C" void RRTestResetDrawCalls() { drawCalls = 0; lineCount = 0; hasOutline = false; drawnTextCount = 0; }
 extern "C" int RRTestDrawCalls() { return drawCalls; }
 extern "C" void RRTestSetViewport(int width, int height) { screenWidth = width; screenHeight = height; }
 extern "C" size_t RRTestLineCount() { return lineCount; }
@@ -34,6 +42,20 @@ extern "C" bool RRTestLastOutline(float* rectangle, uint32_t* color) {
     std::memcpy(rectangle, lastOutline.data(), sizeof(lastOutline));
     *color = lastOutlineColor;
     return true;
+}
+extern "C" bool RRTestHasDrawnText(const char* exactText) {
+    if (!exactText) return false;
+    for (size_t i = 0; i < drawnTextCount; ++i) {
+        if (std::strcmp(drawnTexts[i].data(), exactText) == 0) return true;
+    }
+    return false;
+}
+extern "C" bool RRTestHasDrawnTextContaining(const char* needle) {
+    if (!needle || !*needle) return false;
+    for (size_t i = 0; i < drawnTextCount; ++i) {
+        if (std::strstr(drawnTexts[i].data(), needle) != nullptr) return true;
+    }
+    return false;
 }
 
 // Feature tests isolate scheduling and model updates from a graphics device and
@@ -76,9 +98,9 @@ void DrawGlowLine(float x1, float y1, float x2, float y2, float, uint32_t, uint3
     ++drawCalls;
     if (lineCount < lines.size()) lines[lineCount++] = {x1, y1, x2, y2, 0};
 }
-void DrawText(float, float, uint32_t, const char*, float) { ++drawCalls; }
-void DrawTextRegular(float, float, uint32_t, const char*, float) { ++drawCalls; }
-void DrawTextShadowed(float, float, uint32_t, const char*, float) { ++drawCalls; }
+void DrawText(float, float, uint32_t, const char* text, float) { ++drawCalls; RecordText(text); }
+void DrawTextRegular(float, float, uint32_t, const char* text, float) { ++drawCalls; RecordText(text); }
+void DrawTextShadowed(float, float, uint32_t, const char* text, float) { ++drawCalls; RecordText(text); }
 bool DrawImageRgba(const uint32_t*, uint32_t, uint32_t, float, float, float, float,
                   float, float, float, float, uint32_t) { ++drawCalls; return true; }
 float MeasureTextWidth(const char* text, float scale) {

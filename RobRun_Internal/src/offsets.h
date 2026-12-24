@@ -135,7 +135,9 @@ namespace rva {
     constexpr uintptr_t RandomLootObject_get_Item                    = 0x41FB3F0;
     constexpr uintptr_t RandomLootObject_get_IsEmpty                 = 0x41FB3A0;
     constexpr uintptr_t RealmAssetsValue_GetInvItemAssetsValue       = 0x316BCD0;
+    constexpr uintptr_t RealmAssetsValue_GetItemAssetsValue          = 0x316BD80;
     constexpr uintptr_t RealmAssetsValue_GetInvAssetsValue           = 0x316B550;
+    constexpr uintptr_t WeaponDescExt_GetItem                        = 0x31773C0;
     constexpr uintptr_t MainBuildingExt_GetBreachedStorages          = 0x33F4910;
     constexpr uintptr_t OutbuildingExt_GetBreachedStorages           = 0x33FD150;
 }
@@ -317,14 +319,37 @@ namespace field {
     // UpdateCharactersRuntimeModelsUpdater
     constexpr uint32_t UpdateCharsUpdater_PlayerEntityId   = 0x20;
 
-    // Additional BattleCharacter fields
+    // Additional BattleCharacter, PrivateModel & Held/Equip Item fields
+    constexpr uint32_t BattleChar_Data                     = 0x40;
     constexpr uint32_t BattleChar_Weapon                   = 0x150;
     constexpr uint32_t BattleChar_ItemInHands              = 0x170;
+    constexpr uint32_t BattleChar_UsableItem               = 0x1A0;
+    constexpr uint32_t BattleChar_ThrowableItem            = 0x1A8;
     constexpr uint32_t BattleChar_HasArmor                 = 0x1B8;
     constexpr uint32_t BattleChar_Nickname                 = 0x1C0;
     constexpr uint32_t BattleChar_CustomizationModel       = 0x238;
     constexpr uint32_t BattleChar_RobberInventoryCostModel = 0x270;
     constexpr uint32_t BattleChar_CargoModel               = 0x2F0;
+    constexpr uint32_t BattleChar_BribeModel               = 0x340;
+    // BribeModel._coinsAmount (+0x10) is an IPrimitiveData<int>* heap pointer, NOT a raw int32_t!
+    constexpr uint32_t BribeModel_CoinsAmount              = 0x10;
+    constexpr uint32_t BribeModel_CoinsAmountData          = 0x10;
+    constexpr uint32_t BattleCharData_CommonData         = 0x20;
+    constexpr uint32_t BattleCharData_PrivateData        = 0x28;
+    constexpr uint32_t BattleCharPrivate_Inventory         = 0x150;
+    constexpr uint32_t BattleCharPrivate_EquipSlots        = 0x158;
+    constexpr uint32_t BattleCharPrivate_EquipAmmo         = 0x160;
+    constexpr uint32_t BattleCharPrivate_Pockets           = 0x170;
+    constexpr uint32_t BattleCharPrivateData_InvItems      = 0x20;
+    constexpr uint32_t InvItemsData_Inventory              = 0x20;
+    constexpr uint32_t InvItemsData_EquipSlots             = 0x28;
+    constexpr uint32_t InvItemsData_EquipAmmo              = 0x30;
+    constexpr uint32_t InvItemsData_Pockets                = 0x38;
+    constexpr uint32_t EquipSlotModel_ItemModel            = 0x18;
+    constexpr uint32_t EquipSlotModel_DurabilityModel      = 0x20;
+    constexpr uint32_t PocketsModel_BeltItem               = 0x10;
+    constexpr uint32_t PocketsModel_Slots                  = 0x20;
+    constexpr uint32_t ItemInHands_Current                 = 0x10;
     constexpr uint32_t CharacterCargo_Data                 = 0x10;
     constexpr uint32_t CharacterCargoData_Prop             = 0x20;
 
@@ -337,6 +362,7 @@ namespace field {
 
     // Models.Models.WorldEntities.WorldEntitiesModel
     constexpr uint32_t WorldEntities_Loots                 = 0x38;
+    constexpr uint32_t WorldEntities_VehicleLoots          = 0x40;
     constexpr uint32_t WorldEntities_StaticLootObjects     = 0x98;
     constexpr uint32_t WorldEntities_RandomLootObjects     = 0xA0;
     constexpr uint32_t WorldEntities_InteractEntities      = 0xA8;
@@ -344,6 +370,10 @@ namespace field {
     constexpr uint32_t WorldEntities_Cargos                = 0xC8;
     constexpr uint32_t WorldEntities_CollectionCargos      = 0xD0;
     constexpr uint32_t WorldEntities_Collections           = 0xD8;
+    constexpr uint32_t WorldEntities_CargoOpenWorkbenches  = 0xE0;
+    constexpr uint32_t WorldEntities_CargoOpenWBSlots      = 0xE8;
+    constexpr uint32_t WorldEntities_CargoExchangeWorkbenches = 0xF0;
+    constexpr uint32_t WorldEntities_CargoExchangeWBSlots  = 0xF8;
     constexpr uint32_t WorldEntities_BuildingCargos        = 0x100;
     constexpr uint32_t WorldEntities_Storages              = 0x128;
     constexpr uint32_t WorldEntities_StorageInventories    = 0x130;
@@ -353,21 +383,39 @@ namespace field {
     constexpr uint32_t WorldEntities_Plots                 = 0x150;
     constexpr uint32_t WorldEntities_MoneyWorkbenches      = 0x158;
     constexpr uint32_t WorldEntities_LootInventories       = 0x160;
+    constexpr uint32_t WorldEntities_ContainerInventories  = 0x168;
+    constexpr uint32_t WorldEntities_VehicleLootInventories = 0x170;
+    constexpr uint32_t WorldEntities_CargoOpenWBSlotInventories = 0x178;
     constexpr uint32_t WorldEntities_PlotCars              = 0x1D8;
     constexpr uint32_t WorldEntities_PlotHelicopters       = 0x1E0;
     constexpr uint32_t WorldEntities_PlotVehicleTrunks     = 0x1E8;
     constexpr uint32_t WorldEntities_VehicleTrunkInventories = 0x1F0;
+    constexpr uint32_t WorldEntities_FurnitureLoots        = 0x220;
+    constexpr uint32_t WorldEntities_FurnitureLootEntityInventories = 0x228;
+    constexpr uint32_t WorldEntities_FurnitureLootInventories = 0x230;
+    constexpr uint32_t WorldEntities_BuildingLoots         = 0x238;
+    constexpr uint32_t WorldEntities_BuilderLootEntityInventories = 0x240;
+    constexpr uint32_t WorldEntities_BuilderLootInventories = 0x248;
     constexpr uint32_t WorldEntities_LocationEventCargoSpawnPoints = 0x260;
     constexpr uint32_t WorldEntities_CashLootNodes         = 0x268;
     constexpr uint32_t WorldEntities_DefenseBlockPublicModels  = 0x278;
     constexpr uint32_t WorldEntities_DefenseBlockPrivateModels = 0x280;
     constexpr uint32_t WorldEntities_CargoProdWorkbenches  = 0x2C0;
     constexpr uint32_t WorldEntities_CargoProdResultSlots  = 0x2C8;
+    constexpr uint32_t WorldEntities_CargoChargeWorkbenches = 0x2D0;
     constexpr uint32_t WorldEntities_PlotLoots             = 0x2F0;
     constexpr uint32_t WorldEntities_Bots                  = 0x318;
+    constexpr uint32_t WorldEntities_BuildingsByCumulativeChargers = 0x350;
+    constexpr uint32_t WorldEntities_CargoBuildings        = 0x360;
     constexpr uint32_t WorldEntities_SlotPlotModels        = 0x380;
+    constexpr uint32_t WorldEntities_CargoOpenWBSlotByInv  = 0x3B0;
+    constexpr uint32_t WorldEntities_StorageByInventory    = 0x3B8;
+    constexpr uint32_t WorldEntities_PlotContainerByInventory = 0x3C0;
+    constexpr uint32_t WorldEntities_CargoOpenWBBySlot     = 0x3C8;
     constexpr uint32_t WorldEntities_OutbuildingByPlotCar  = 0x400;
     constexpr uint32_t WorldEntities_OutbuildingByPlotHeli = 0x408;
+    constexpr uint32_t WorldEntities_OutbuildingByCargoProdWB = 0x410;
+    constexpr uint32_t WorldEntities_BuildingLootByInventory = 0x438;
     constexpr uint32_t WorldEntities_CargoProdWBByResultSlot = 0x480;
 
     // HashSet<int> & WorldEntitiesSetModel
@@ -384,13 +432,20 @@ namespace field {
     constexpr uint32_t PlotModel_Id                        = 0x18;
     constexpr uint32_t PlotModel_PlotSlotDescription       = 0x20;
     constexpr uint32_t PlotModel_PlotDescription           = 0x28;
+    constexpr uint32_t PlotModel_MainBuildingSlot          = 0x50;
     constexpr uint32_t PlotModel_MainBuilding              = 0x58;
+    constexpr uint32_t PlotModel_CompoundWallSlot          = 0x60;
     constexpr uint32_t PlotModel_CompoundWall              = 0x68;
+    constexpr uint32_t PlotModel_OutbuildingSlots          = 0x70;
     constexpr uint32_t PlotModel_Outbuildings              = 0x78;
     constexpr uint32_t PlotModel_OutbuildingList           = 0x80;
+    constexpr uint32_t PlotModel_MainBuildingLoot          = 0x88;
+    constexpr uint32_t PlotModel_CompoundWallLoot          = 0x90;
+    constexpr uint32_t PlotModel_OutbuildingLoots          = 0x98;
     constexpr uint32_t PlotData_OwnerPublicId              = 0x28;
 
     constexpr uint32_t PlotDesc_Position                   = 0x10;
+    constexpr uint32_t PlotDesc_Aabb                       = 0x38;
     constexpr uint32_t PlotDesc_MainBuildingSlot           = 0xA0;
     constexpr uint32_t PlotDesc_CompoundWallSlot           = 0xB0;
     constexpr uint32_t PlotDesc_OutbuildingSlots           = 0xC0;
@@ -410,6 +465,7 @@ namespace field {
     constexpr uint32_t PlotClient_IsUnderConstruction      = 0x28;
 
     constexpr uint32_t MainBuilding_DescriptionModel       = 0x10;
+    constexpr uint32_t MainBuilding_InitializeModel        = 0x18;
     constexpr uint32_t MainBuilding_CollectionTable        = 0x30;
     constexpr uint32_t MainBuilding_StorageSlots           = 0x38;
     constexpr uint32_t MainBuilding_Storages               = 0x40;
@@ -419,8 +475,11 @@ namespace field {
     constexpr uint32_t MainBuilding_MoneyWorkbench         = 0x60;
     constexpr uint32_t MainBuilding_PlotContainers         = 0x90;
     constexpr uint32_t MainBuilding_DefenseBlockPublic     = 0xA8;
+    constexpr uint32_t MainBuilding_CargoOpenWB            = 0xC0;
+    constexpr uint32_t MainBuilding_CargoExchangeWB        = 0xC8;
 
     constexpr uint32_t Outbuilding_DescriptionModel        = 0x10;
+    constexpr uint32_t Outbuilding_InitializeModel         = 0x18;
     constexpr uint32_t Outbuilding_CollectionTable         = 0x30;
     constexpr uint32_t Outbuilding_CarGarage               = 0x38;
     constexpr uint32_t Outbuilding_HelicopterGarage        = 0x40;
@@ -429,15 +488,52 @@ namespace field {
     constexpr uint32_t Outbuilding_ShelvingSlots           = 0x58;
     constexpr uint32_t Outbuilding_Shelvings               = 0x60;
     constexpr uint32_t Outbuilding_DefenseBlockPublic      = 0x98;
+    constexpr uint32_t Outbuilding_CargoOpenWB             = 0xB0;
+    constexpr uint32_t Outbuilding_CargoExchangeWB         = 0xB8;
+    constexpr uint32_t Outbuilding_CargoProdWB             = 0xC8;
+    constexpr uint32_t Outbuilding_CargoChargeWB           = 0xD0;
 
     constexpr uint32_t CompoundWall_DescriptionModel       = 0x10;
+    constexpr uint32_t CompoundWall_InitializeModel        = 0x18;
     constexpr uint32_t CompoundWall_DefenseBlockPublic     = 0x68;
+
+    constexpr uint32_t InitializeMainBuilding_SlotModel    = 0x18;
+    constexpr uint32_t InitializeOutbuilding_SlotDesc      = 0x18;
+    constexpr uint32_t InitializeCompoundWall_SlotModel    = 0x18;
+
+    constexpr uint32_t CompoundWallDesc_DefenseBlock       = 0x38;
+    constexpr uint32_t OutbuildingDesc_DefenseBlock        = 0x68;
+    constexpr uint32_t MainBuildingDesc_DefenseBlock       = 0x88;
+    constexpr uint32_t LocCompoundWallDesc_Aabb            = 0x20;
+    constexpr uint32_t LocCompoundWallDesc_DefenseBlock    = 0x38;
+    constexpr uint32_t LocOutbuildingDesc_StoragePoints    = 0x40;
+    constexpr uint32_t LocOutbuildingDesc_ShelvingPoints   = 0x48;
+    constexpr uint32_t LocOutbuildingDesc_Aabb             = 0x60;
+    constexpr uint32_t LocOutbuildingDesc_DefenseBlock     = 0x78;
+    constexpr uint32_t LocMainBuildingDesc_StoragePoints   = 0x38;
+    constexpr uint32_t LocMainBuildingDesc_ShelvingPoints  = 0x48;
+    constexpr uint32_t LocMainBuildingDesc_Aabb            = 0x98;
+    constexpr uint32_t LocMainBuildingDesc_DefenseBlock    = 0xB0;
+    constexpr uint32_t LocStorageDesc_EntityIds            = 0x10;
+    constexpr uint32_t LocPlotContainerDesc_EntityIds      = 0x18;
+    constexpr uint32_t StorageEntityIds_ModelEntityId      = 0x10;
+    constexpr uint32_t StorageEntityIds_InventoryEntityId  = 0x14;
+    constexpr uint32_t PlotContainer_Description           = 0x10;
+    constexpr uint32_t BuildingLoot_Description            = 0x10;
+    constexpr uint32_t StorageBox_DescriptionModel         = 0x20;
+    constexpr uint32_t ShelvingModel_DescriptionModel      = 0x18;
 
     constexpr uint32_t DefenseBlockPublic_DescModel        = 0x10;
     constexpr uint32_t DefenseBlockPublic_IsRaided         = 0x20;
     constexpr uint32_t DefenseBlockPrivate_Id              = 0x10;
     constexpr uint32_t DefenseBlockPrivate_BasePoints      = 0x14;
+    constexpr uint32_t DefenseBlockPrivate_DefensePoints   = 0x28;
     constexpr uint32_t DefenseBlockDesc_BasePoints         = 0x20;
+
+    constexpr uint32_t PrimitiveModel_Data                 = 0x10;
+    constexpr uint32_t BasePrimitiveData_Value             = 0x18;
+    constexpr uint32_t StorageBox_BreachState              = 0x40;
+    constexpr uint32_t BreachState_Data                    = 0x10;
 
     constexpr uint32_t MoneyWorkbench_Data                 = 0x10;
     constexpr uint32_t MoneyWorkbenchData_DirtyAmount      = 0x20;
@@ -483,6 +579,12 @@ namespace field {
     constexpr uint32_t CargoModel_CumulativePoints         = 0x58;
     constexpr uint32_t CargoDesc_Rare                      = 0x20;
     constexpr uint32_t CargoDesc_ExchangeCoinsReward       = 0x34;
+    constexpr uint32_t CargoDesc_ExchangeCargoFunc         = 0x58;
+    constexpr uint32_t CargoDesc_ImprovedExchangeCargoFunc = 0x60;
+    constexpr uint32_t CargoDesc_ProductionRecipeFunc      = 0x70;
+    constexpr uint32_t CargoDesc_ChargedCollectRewardFunc  = 0x80;
+    constexpr uint32_t ChargedReward_RewardItemFunc        = 0x28;
+    constexpr uint32_t ChargedReward_MinItems              = 0x30;
     constexpr uint32_t EventCargoSpawn_IsActive            = 0x10;
     constexpr uint32_t EventCargoSpawn_IsOpened            = 0x18;
     constexpr uint32_t EventCargoSpawn_Desc                = 0x20;
@@ -490,11 +592,56 @@ namespace field {
     constexpr uint32_t BuildingCargo_StateOrCargo          = 0x10;
     constexpr uint32_t BuildingCargo_Description           = 0x18;
     constexpr uint32_t BuildingCargoDesc_Position          = 0x24;
+    constexpr uint32_t CargoSlotData_CargoProp             = 0x20;
+    constexpr uint32_t ShelvingModel_CargoInventory        = 0x20;
+    constexpr uint32_t CargoOpenWB_LocationDesc            = 0x20;
+    constexpr uint32_t CargoOpenWB_Slots                   = 0x28;
+    constexpr uint32_t CargoOpenSlot_Data                  = 0x10;
+    constexpr uint32_t CargoOpenSlot_InteractPos           = 0x20;
+    constexpr uint32_t CargoOpenSlotInv_Inventory          = 0x18;
+    constexpr uint32_t CargoExchangeWB_LocationDesc        = 0x20;
+    constexpr uint32_t CargoExchangeWB_Slots               = 0x40;
+    constexpr uint32_t CargoExchangeSlot_Data              = 0x10;
+    constexpr uint32_t CargoExchangeSlotData_Cargo         = 0x20;
+    constexpr uint32_t CargoProdWB_LocationDesc            = 0x20;
+    constexpr uint32_t CargoProdWB_Recipe                  = 0x40;
+    constexpr uint32_t CargoProdWB_ResultCountLeft         = 0x50;
+    constexpr uint32_t CargoProdWB_ResultSlots             = 0x60;
+    constexpr uint32_t LocCargoProdWBDesc_Position         = 0x20;
+    constexpr uint32_t LocCargoProdWBDesc_LootSpawnPos     = 0x58;
+    constexpr uint32_t CargoChargeWB_LocationDesc          = 0x20;
+    constexpr uint32_t CargoChargeWB_CargoInventory        = 0x40;
+    constexpr uint32_t LocCargoChargeWBDesc_Position       = 0x20;
+    constexpr uint32_t LocCargoChargeWBDesc_LootSpawnPos   = 0x50;
+    constexpr uint32_t InventoryPages_Inventories          = 0x20;
+    constexpr uint32_t CargoInvPages_Inventories           = 0x28;
+    constexpr uint32_t FurnitureLoot_PositionModel         = 0x18;
+    constexpr uint32_t FurnitureLoot_InteractPositionModel = 0x20;
+    constexpr uint32_t FurnitureLootInv_InvPages           = 0x28;
+    constexpr uint32_t FurnitureLootInv_CargoPages         = 0x30;
+    constexpr uint32_t BuildingLoot_PositionModel          = 0x18;
+    constexpr uint32_t PlotLoot_PositionModel              = 0x18;
+    constexpr uint32_t VehicleLoot_Transform               = 0x20;
+    constexpr uint32_t VehicleLoot_InteractPos             = 0x28;
+    constexpr uint32_t BuilderLootInv_InvPages             = 0x20;
+    constexpr uint32_t BuilderLootInv_CargoPages           = 0x28;
+    constexpr uint32_t PlotVehicle_Data                    = 0x10;
+    constexpr uint32_t PlotVehicle_DescModel               = 0x20;
+    constexpr uint32_t PlotVehicleData_IsSpawned           = 0x20;
+    constexpr uint32_t PlotVehicleData_Description         = 0x28;
+    constexpr uint32_t PlotVehicleTrunk_Inventory          = 0x20;
+    constexpr uint32_t PlotVehicleTrunk_CargoInventory     = 0x38;
+    constexpr uint32_t VehicleLootInv_Inventory            = 0x18;
+    constexpr uint32_t VehicleLootInv_CargoInventory       = 0x28;
+    constexpr uint32_t LocPlotSpots_Preset                 = 0x38;
     constexpr uint32_t CargoProdResultSlot_Cargo           = 0x18;
     constexpr uint32_t CargoProdWB_Description             = 0x18;
     constexpr uint32_t CargoProdWBDesc_SpawnLootPoint      = 0x50;
     constexpr uint32_t CollectionTable_DescModel           = 0x10;
     constexpr uint32_t CollectionTable_RewardModel         = 0x30;
+    constexpr uint32_t CollectionTable_SlotModels          = 0x38;
+    constexpr uint32_t CollectionTableSlot_Data            = 0x18;
+    constexpr uint32_t CollectionTableSlotData_Items       = 0x28;
     constexpr uint32_t CollectionTableDesc_Position        = 0x3C;
     constexpr uint32_t CollectionTableDesc_RewardPos       = 0x50;
 

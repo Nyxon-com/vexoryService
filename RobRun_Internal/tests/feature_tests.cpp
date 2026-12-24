@@ -20,6 +20,8 @@ extern "C" void RRTestSetViewport(int width, int height);
 extern "C" size_t RRTestLineCount();
 extern "C" bool RRTestGetLine(size_t index, float* coordinates, uint32_t* color);
 extern "C" bool RRTestLastOutline(float* rectangle, uint32_t* color);
+extern "C" bool RRTestHasDrawnText(const char* exactText);
+extern "C" bool RRTestHasDrawnTextContaining(const char* needle);
 
 namespace {
 using rr::il2cpp::Il2CppAssembly;
@@ -244,6 +246,7 @@ Il2CppClass* AddExtraClass(const char* image, const char* namespc, const char* n
     entry.klass.image = image;
     entry.klass.namespc = namespc;
     entry.klass.name = name;
+    entry.klass.runtime.Set(0x10, name);
     return entry.klass.ptr();
 }
 
@@ -515,7 +518,7 @@ struct World {
     Object<0xF0> entities;
     Object<0x30> localEntity;
     Object<0x38> client;
-    Object<0x300> localCharacter;
+    Object<0x360> localCharacter;
     Object<0x228> localPrivate;
     Object<0x50> localWeaponSpreadArgs;
     Object<0x20> serverTransform;
@@ -523,14 +526,14 @@ struct World {
     Object<0x20> movement;
     Object<0x38> setMovement;
     Object<0x30> remoteEntity;
-    Object<0x300> remoteCharacter;
+    Object<0x360> remoteCharacter;
     Object<0x228> remotePrivate;
     Object<0x50> remoteWeaponSpreadArgs;
     Object<0x20> remoteTransform;
     Object<0x30> dictionary;
     Object<0x20 + kActorCapacity * 0x18> entries;
     std::array<Object<0x30>, kActorCapacity - 1> extraEntities;
-    std::array<Object<0x300>, kActorCapacity - 1> extraCharacters;
+    std::array<Object<0x360>, kActorCapacity - 1> extraCharacters;
     std::array<Object<0x20>, kActorCapacity - 1> extraTransforms;
 
     void SetActorCount(size_t count) {
@@ -2050,6 +2053,209 @@ int main() {
         RRTestSetViewport(savedW, savedH);
         g_status.hasLocalPlayer = savedHasLocal;
         g_cfg = savedConfig;
+        aimbot::OnMainThreadTick();
+    }
+    // Verify BribeModel pointer dereference & real inventory/cargo/bribe ESP value calculation.
+    {
+        ResetExtraFakeTypes();
+        auto* bribeCls = AddExtraClass("Models.dll", "Models.Models.Bribe", "BribeModel");
+        auto* intDataCls = AddExtraClass("Models.dll", "Models.Data", "IntData");
+        auto* costCls = AddExtraClass("Models.dll", "Models.Models.RobberInventoryCost", "RobberInventoryCostModel");
+        auto* cargoModelCls = AddExtraClass("Models.dll", "Models.Models.Cargo", "CharacterCargoModel");
+        auto* cargoDescCls = AddExtraClass("Models.dll", "Models.References", "CargoDescription");
+        auto* refDataCls = AddExtraClass("Models.dll", "Models.Data", "ReferenceData`1");
+        auto* usableModelCls = AddExtraClass("Models.dll", "Models.Models.UsableItem", "UsableItemModel");
+        auto* invItemDescCls = AddExtraClass("Models.dll", "Models.References", "InventoryItemDescription");
+        auto* realmAssetsCls = AddExtraClass("Models.dll", "Models.Utils.Extensions", "RealmAssetsValueExtensions");
+
+        auto bribeGetCoins = +[](void* obj, const void*) -> int32_t {
+            if (!obj) return 0;
+            void* pData = nullptr;
+            std::memcpy(&pData, static_cast<unsigned char*>(obj) + 0x10, sizeof(pData));
+            if (!pData) return 0;
+            int32_t v = 0;
+            std::memcpy(&v, static_cast<unsigned char*>(pData) + 0x18, sizeof(v));
+            return v;
+        };
+        auto bribeHasOffer = +[](void* obj, const void*) -> bool {
+            if (!obj) return false;
+            void* pData = nullptr;
+            std::memcpy(&pData, static_cast<unsigned char*>(obj) + 0x10, sizeof(pData));
+            if (!pData) return false;
+            int32_t v = 0;
+            std::memcpy(&v, static_cast<unsigned char*>(pData) + 0x18, sizeof(v));
+            return v > 0;
+        };
+        auto cargoGet = +[](void* obj, const void*) -> void* {
+            if (!obj) return nullptr;
+            void* pData = nullptr;
+            std::memcpy(&pData, static_cast<unsigned char*>(obj) + 0x10, sizeof(pData));
+            if (!pData) return nullptr;
+            void* pProp = nullptr;
+            std::memcpy(&pProp, static_cast<unsigned char*>(pData) + 0x20, sizeof(pProp));
+            if (!pProp) return nullptr;
+            void* desc = nullptr;
+            std::memcpy(&desc, static_cast<unsigned char*>(pProp) + 0x18, sizeof(desc));
+            return desc;
+        };
+        auto usableHasValue = +[](void* obj, const void*) -> bool {
+            if (!obj) return false;
+            uint8_t hasVal = 0;
+            std::memcpy(&hasVal, static_cast<unsigned char*>(obj) + 0x10, sizeof(hasVal));
+            return hasVal != 0;
+        };
+        auto usableGetValue = +[](void* obj, const void*) -> void* {
+            if (!obj) return nullptr;
+            void* val = nullptr;
+            std::memcpy(&val, static_cast<unsigned char*>(obj) + 0x18, sizeof(val));
+            return val;
+        };
+        auto realmGetInvItemVal = +[](void* itemDesc, int32_t count, int32_t, int32_t, const void*) -> int32_t {
+            return itemDesc ? 1200 * (count > 0 ? count : 1) : 0;
+        };
+        AddExtraMethod(bribeCls, "get_HasOffer", 0, reinterpret_cast<void*>(bribeHasOffer));
+        AddExtraMethod(bribeCls, "get_CoinsAmount", 0, reinterpret_cast<void*>(bribeGetCoins));
+        AddExtraMethod(cargoModelCls, "get_Cargo", 0, reinterpret_cast<void*>(cargoGet));
+        AddExtraMethod(usableModelCls, "get_HasValue", 0, reinterpret_cast<void*>(usableHasValue));
+        AddExtraMethod(usableModelCls, "get_Value", 0, reinterpret_cast<void*>(usableGetValue));
+        AddExtraMethod(realmAssetsCls, "GetInventoryItemAssetsValue", 4, reinterpret_cast<void*>(realmGetInvItemVal));
+
+        Object<0x30> bribeNoOffer{};
+        Object<0x30> intDataZero{};
+        bribeNoOffer.Set(0, bribeCls);
+        intDataZero.Set(0, intDataCls);
+        intDataZero.Set(rr::offsets::field::BasePrimitiveData_Value, int32_t{0});
+        bribeNoOffer.Set(rr::offsets::field::BribeModel_CoinsAmountData, intDataZero.ptr());
+
+        Object<0x30> bribeOffer{};
+        Object<0x30> intData2500{};
+        bribeOffer.Set(0, bribeCls);
+        intData2500.Set(0, intDataCls);
+        intData2500.Set(rr::offsets::field::BasePrimitiveData_Value, int32_t{2500});
+        bribeOffer.Set(rr::offsets::field::BribeModel_CoinsAmountData, intData2500.ptr());
+
+        Object<0x30> costModel{};
+        costModel.Set(0, costCls);
+        costModel.Set(rr::offsets::field::RobberInvCost_CharacterEquip, int32_t{4000});
+        costModel.Set(rr::offsets::field::RobberInvCost_CharacterInventoryItems, int32_t{3500});
+
+        Object<0x40> cargoDesc{};
+        cargoDesc.Set(0, cargoDescCls);
+        cargoDesc.Set(rr::offsets::field::CargoDesc_ExchangeCoinsReward, int32_t{1500});
+        Object<0x30> cargoProp{};
+        cargoProp.Set(0, refDataCls);
+        cargoProp.Set(rr::offsets::field::BasePrimitiveData_Value, cargoDesc.ptr());
+        Object<0x30> cargoData{};
+        cargoData.Set(0, cargoModelCls);
+        cargoData.Set(rr::offsets::field::CharacterCargoData_Prop, cargoProp.ptr());
+        Object<0x20> cargoModel{};
+        cargoModel.Set(0, cargoModelCls);
+        cargoModel.Set(rr::offsets::field::CharacterCargo_Data, cargoData.ptr());
+
+        // Regression fixture for phantom $553: ReferenceData._value is null while _serializer (+0x10)
+        // contains bytes that previously decrypted as CargoDescription.ExchangeCoinsReward = 553.
+        Object<0x50> fakeSerializer{};
+        fakeSerializer.Set(0, intDataCls);
+        fakeSerializer.Set(rr::offsets::field::CargoDesc_ExchangeCoinsReward, int32_t{553});
+        Object<0x30> emptyCargoProp{};
+        emptyCargoProp.Set(0, refDataCls);
+        emptyCargoProp.Set(0x10, fakeSerializer.ptr());
+        emptyCargoProp.Set(rr::offsets::field::BasePrimitiveData_Value, static_cast<void*>(nullptr));
+        Object<0x30> emptyCargoData{};
+        emptyCargoData.Set(0, refDataCls);
+        emptyCargoData.Set(rr::offsets::field::CharacterCargoData_Prop, emptyCargoProp.ptr());
+        Object<0x20> emptyCargoModel{};
+        emptyCargoModel.Set(0, cargoModelCls);
+        emptyCargoModel.Set(rr::offsets::field::CharacterCargo_Data, emptyCargoData.ptr());
+
+        Object<0xA0> usableItemDesc{};
+        usableItemDesc.Set(0, invItemDescCls);
+        usableItemDesc.Set(rr::offsets::field::InventoryItemDesc_HasDurability, uint8_t{0});
+
+        Object<0x30> emptyUsableModel{};
+        emptyUsableModel.Set(0, usableModelCls);
+        emptyUsableModel.Set(0x10, uint8_t{0});
+        emptyUsableModel.Set(0x18, usableItemDesc.ptr());
+
+        Object<0x30> activeUsableModel{};
+        activeUsableModel.Set(0, usableModelCls);
+        activeUsableModel.Set(0x10, uint8_t{1});
+        activeUsableModel.Set(0x18, usableItemDesc.ptr());
+
+        const auto savedCfg = g_cfg;
+        const bool savedHasLocal = g_status.hasLocalPlayer;
+        const auto savedViewport = cameraViewport;
+        const int savedW = renderer::GetScreenWidth();
+        const int savedH = renderer::GetScreenHeight();
+        const auto savedRemotePos = world.remoteTransform.Get<Vec3>(offsets::field::CharTransform_X);
+        RRTestSetViewport(800, 600);
+        cameraViewport = {};
+        g_status.hasLocalPlayer = true;
+        g_cfg.espEnabled = true;
+        g_cfg.espBoxes = true;
+        g_cfg.espInventoryValue = true;
+        g_cfg.espMaxDistance = 200.0f;
+        world.SetActorCount(3);
+        world.remoteTransform.Set(offsets::field::CharTransform_X, Vec3{-20.0f, 0.0f, 15.0f});
+        world.extraTransforms[0].Set(offsets::field::CharTransform_X, Vec3{-6.0f, 0.0f, 15.0f});
+        world.extraTransforms[1].Set(offsets::field::CharTransform_X, Vec3{8.0f, 0.0f, 15.0f});
+
+        // Distinct fresh entity IDs & BattleCharacterEntityModel class ensure remote players evaluate inventory values.
+        auto setRemotePlayerActor = [&](size_t idx, int32_t id) {
+            using namespace rr::offsets::field;
+            world.extraEntities[idx - 1].Set(0, classes[3].ptr());
+            world.extraEntities[idx - 1].Set(0x10, id);
+            world.extraEntities[idx - 1].Set(BattleCharEntity_ServerModel, world.extraCharacters[idx - 1].ptr());
+            world.extraCharacters[idx - 1].Set(BattleChar_Id, id);
+            const size_t offset = Array_Data + idx * DictIntObj_Stride;
+            world.entries.Set(offset + DictIntObj_EntryHash, id);
+            world.entries.Set(offset + DictIntObj_EntryKey, id);
+        };
+        setRemotePlayerActor(1, 501);
+        setRemotePlayerActor(2, 502);
+
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_BribeModel, bribeNoOffer.ptr());
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_CargoModel, emptyCargoModel.ptr());
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_UsableItem, emptyUsableModel.ptr());
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_BribeModel, bribeOffer.ptr());
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_RobberInventoryCostModel, costModel.ptr());
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_CargoModel, cargoModel.ptr());
+
+        aimbot::OnCameraRender(g_status.mainCamera);
+        RRTestResetDrawCalls();
+        aimbot::RenderOverlay();
+        Check(RRTestHasDrawnText("$0"),
+            "empty player renders $0 instead of phantom _serializer $553 or unequipped usable item");
+        Check(!RRTestHasDrawnTextContaining("$553"),
+            "null ReferenceData._value never leaks _serializer bytes as $553");
+        Check(RRTestHasDrawnText("$11,500"),
+            "player ESP sums replicated cost, carried cargo, and genuine bribe offer cleanly");
+        Check(!RRTestHasDrawnTextContaining("$1,5"),
+            "no corrupted pointer value rendered on player ESP");
+
+        // Also verify active UsableItemModel (get_HasValue() == true) prices held item when RobberInventoryCostModel == 0.
+        setRemotePlayerActor(1, 503);
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_UsableItem, activeUsableModel.ptr());
+        aimbot::OnCameraRender(g_status.mainCamera);
+        RRTestResetDrawCalls();
+        aimbot::RenderOverlay();
+        Check(RRTestHasDrawnText("$1,200"),
+            "active UsableItemModel with get_HasValue() == true prices held InventoryItemDescription");
+
+        g_cfg = savedCfg;
+        g_status.hasLocalPlayer = savedHasLocal;
+        cameraViewport = savedViewport;
+        RRTestSetViewport(savedW, savedH);
+        world.remoteTransform.Set(offsets::field::CharTransform_X, savedRemotePos);
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_BribeModel, static_cast<void*>(nullptr));
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_CargoModel, static_cast<void*>(nullptr));
+        world.extraCharacters[0].Set(rr::offsets::field::BattleChar_UsableItem, static_cast<void*>(nullptr));
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_BribeModel, static_cast<void*>(nullptr));
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_RobberInventoryCostModel, static_cast<void*>(nullptr));
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_CargoModel, static_cast<void*>(nullptr));
+        world.extraCharacters[1].Set(rr::offsets::field::BattleChar_UsableItem, static_cast<void*>(nullptr));
+        world.SetActorCount(1);
+        ResetExtraFakeTypes();
         aimbot::OnMainThreadTick();
     }
     TestProtectedLazySpreadHooks();

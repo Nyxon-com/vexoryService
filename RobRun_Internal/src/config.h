@@ -157,6 +157,10 @@ struct Config {
     float espItemMinValue = 0.0f;
     bool espCargo = false;
     bool espCargoIcons = true;
+    bool espCargoShowEventSpawns = true;
+    int espCargoFilterMask0 = 0x3FFFFFFF; // Per-cargo visibility bits 0..29
+    int espCargoFilterMask1 = 0x3FFFFFFF; // Per-cargo visibility bits 30..59
+    int espCargoFilterMask2 = 0x3FFFFFFF; // Per-cargo visibility bits 60..89
     bool espBases = false;
     bool espBasesHideEmpty = true;
     float espWorldMaxDistance = 350.0f;

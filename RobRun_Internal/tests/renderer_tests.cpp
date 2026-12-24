@@ -1,6 +1,7 @@
 #include "renderer.h"
 #include "hook_engine.h"
 #include "config.h"
+#include "input.h"
 #include "menu.h"
 #include "appearance.h"
 #include "esp_visuals.h"
@@ -15,6 +16,7 @@
 #include <filesystem>
 #include <limits>
 #include <string>
+#include <thread>
 #include <vector>
 namespace {
 int checks = 0;
@@ -774,6 +776,99 @@ void CheckPolledInput(Surface& surface) {
     SelectPage(surface, 0); SelectSubpage(surface, 0);
 }
 
+void CheckProtectedInputFallback(Surface& surface) {
+    using namespace rr;
+    const Config config = g_cfg;
+    const bool protectedBefore = g_cfg.protectedLaunch;
+    g_cfg.protectedLaunch = true;
+    g_cfg.menuOpen = true;
+    g_cfg.toggleMenuKey = VK_INSERT;
+    SelectPage(surface, 0); SelectSubpage(surface, 0);
+
+    // Part A: Main-thread PollWindowThread populates g_keyBits readable from worker threads.
+    std::array<BYTE, 256> prevKeyboard{};
+    Check(GetKeyboardState(prevKeyboard.data()) != FALSE, "save keyboard state for protected input test");
+    std::array<BYTE, 256> simKeyboard = prevKeyboard;
+    simKeyboard[VK_F4] = 0x80;
+    simKeyboard[VK_LBUTTON] = 0x80;
+    Check(SetKeyboardState(simKeyboard.data()) != FALSE, "simulate held keys in window thread table");
+    input::Reset();
+    input::PollWindowThread(surface.window);
+    std::array<bool, 256> threadSnap{};
+    std::thread([&]() {
+        input::SnapshotKeys(surface.window, false, threadSnap, true);
+    }).join();
+    Check(threadSnap[VK_F4] && threadSnap[VK_LBUTTON],
+        "worker thread SnapshotKeys reads fresh main-thread PollWindowThread snapshot in protected mode");
+    Check(SetKeyboardState(prevKeyboard.data()) != FALSE, "restore thread keyboard state");
+
+    // Part B: Zero PollWindowThread ticks (obfuscated/unhooked main updater) -> async fallback in protected mode.
+    static std::array<bool, 256> s_asyncKeys{};
+    s_asyncKeys.fill(false);
+    input::Reset();
+    input::SetAsyncQueryForTest(+[](int vk) -> SHORT {
+        return (vk >= 0 && vk < 256 && s_asyncKeys[static_cast<size_t>(vk)]) ? static_cast<SHORT>(0x8000) : SHORT{0};
+    });
+
+    s_asyncKeys[VK_F4] = true;
+    bool asyncIsDown = false;
+    std::thread([&]() { asyncIsDown = input::IsKeyDown(VK_F4, true); }).join();
+    Check(asyncIsDown, "IsKeyDown honors async fallback in protected mode when window snapshot is stale");
+    s_asyncKeys[VK_F4] = false;
+
+    menu::InputSnapshot snap{};
+    snap.focused = true;
+    snap.timeMs = 5000;
+    menu::testing::ResetInput(surface.window);
+    const auto workerFrame = [&](ULONGLONG elapsed = 16) {
+        snap.timeMs += elapsed;
+        std::thread([&]() {
+            input::SnapshotKeys(surface.window, false, snap.down, true);
+        }).join();
+        menu::testing::PollInput(surface.window, snap);
+    };
+    const auto workerTap = [&](int vk) {
+        s_asyncKeys[static_cast<size_t>(vk)] = true;
+        workerFrame();
+        s_asyncKeys[static_cast<size_t>(vk)] = false;
+        workerFrame();
+    };
+
+    workerFrame();
+    workerTap(VK_INSERT);
+    Check(!g_cfg.menuOpen, "protected fallback INS closes the open menu on render thread");
+    workerTap(VK_INSERT);
+    Check(g_cfg.menuOpen, "protected fallback INS reopens the closed menu on render thread");
+
+    workerTap(VK_F4);
+    Check(!g_cfg.menuOpen, "protected fallback F4 closes the open menu on render thread");
+    workerTap(VK_F4);
+    Check(g_cfg.menuOpen, "protected fallback F4 reopens the closed menu on render thread");
+
+    float aimRequireBounds[4]{};
+    Check(menu::testing::ControlBounds(&g_cfg.aimRequireKey, aimRequireBounds),
+        "locate control bounds for protected fallback click test");
+    const auto packed = ClientPoint(surface.window,
+        aimRequireBounds[0] + aimRequireBounds[2] * 0.5f,
+        aimRequireBounds[1] + aimRequireBounds[3] * 0.5f);
+    snap.cursor = {static_cast<SHORT>(LOWORD(packed)), static_cast<SHORT>(HIWORD(packed))};
+    snap.pointerValid = true;
+    const bool beforeClick = g_cfg.aimRequireKey;
+    workerFrame();
+    workerTap(VK_LBUTTON);
+    Check(g_cfg.aimRequireKey != beforeClick,
+        "protected fallback VK_LBUTTON click toggles control when main-thread polling is absent");
+
+    s_asyncKeys.fill(false);
+    input::SetAsyncQueryForTest(nullptr);
+    input::Reset();
+    menu::testing::ResetInput(surface.window);
+    g_cfg = config;
+    g_cfg.protectedLaunch = protectedBefore;
+    surface.swap->Present(0, 0);
+    SelectPage(surface, 0); SelectSubpage(surface, 0);
+}
+
 void CheckPageMotion(Surface& surface) {
     using namespace rr;
     using namespace rr::menu::testing;
@@ -1323,6 +1418,7 @@ int main() {
     CheckPageMemoryAndChoices(first);
     CheckUiInteractions(first);
     CheckPolledInput(first);
+    CheckProtectedInputFallback(first);
     CheckHostPipeline(first);
     CheckDenseFrame(first);
     CheckImagePipeline(first);

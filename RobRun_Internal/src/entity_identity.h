@@ -25,10 +25,11 @@ bool AreAllies(const Identity& first, const Identity& second);
 // hubber are 0..6 respectively; an unreadable or unknown role is -1.
 int ReadRole(void* battleCharacter);
 
-// Civilians are the non-combatant semantic roles. Unknown roles remain false so
-// callers fail open when metadata is temporarily unavailable.
+// Civilians are the non-combatant semantic roles (citizen, hubber). Settlers (0)
+// hold plots and participate in combat, so exclude them from civilian filtering.
+// Unknown roles remain false so callers fail open when metadata is unavailable.
 constexpr bool IsCivilianRole(int role) noexcept {
-    return role == 0 || role == 1 || role == 6;
+    return role == 1 || role == 6;
 }
 
 } // namespace rr::identity
